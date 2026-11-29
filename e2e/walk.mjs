@@ -1,0 +1,89 @@
+// Walks through every part of a lesson and answers each question type generically.
+// Usage: node e2e/walk.mjs <lessonId> [baseUrl]
+// Reports console errors and page errors. Used to check that all content renders.
+import { chromium } from '@playwright/test';
+
+const lessonId = process.argv[2] ?? '00.1';
+const base = process.argv[3] ?? 'http://localhost:4173';
+const b = await chromium.launch();
+const p = await b.newPage({ viewport: { width: 360, height: 800 } });
+const errors = [];
+p.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+p.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`));
+
+// Unlock: mark all earlier lessons as mastered through IndexedDB is complex; instead open lessons in order from a fresh profile by seeding progress.
+await p.goto(base + '/');
+await p.evaluate(async (target) => {
+  const req = indexedDB.open('backend-mastery');
+  await new Promise((res) => (req.onsuccess = res));
+  const db = req.result;
+  const ids = [];
+  for (let m = 0; m <= 5; m++) for (let k = 1; k <= 9; k++) ids.push(`0${m}.${k}`);
+  const tx = db.transaction('lessons', 'readwrite');
+  for (const id of ids) {
+    if (id === target) break;
+    tx.objectStore('lessons').put({ lessonId: id, moduleId: 'M' + id.slice(0, 2), status: 'mastered', lastScore: 1, bestScore: 1, attempts: 1, pretestScore: null, masteredAt: Date.now(), updatedAt: Date.now() });
+  }
+  await new Promise((res) => (tx.oncomplete = res));
+}, lessonId);
+
+await p.goto(`${base}/lesson/${lessonId}`);
+await p.waitForTimeout(300);
+
+async function answerQuestion() {
+  const q = p.locator('section.question').last();
+  if (!(await q.count())) return false;
+  // Drill: multiple steps.
+  for (let guard = 0; guard < 12; guard++) {
+    if (await q.locator('.option input').count()) {
+      const first = q.locator('.option').first();
+      if (!(await first.locator('input').isDisabled())) await first.click();
+    }
+    if (await q.locator('.numeric input').count()) await q.locator('.numeric input').fill('100');
+    for (const s of await q.locator('.match select').all()) await s.selectOption({ index: 1 });
+    if (await q.locator('.artifact__pick').count()) await q.locator('.artifact__pick').nth(1).click();
+    if (await q.locator('textarea').count()) {
+      const ta = q.locator('textarea').first();
+      if (await ta.isEnabled()) await ta.fill('This is my answer with enough words for the check.');
+    }
+    const conf = q.locator('.segmented__item').nth(2);
+    if (await conf.count()) if (!(await conf.locator('input').isDisabled())) await conf.click();
+    for (const name of ['Compare with the model answer', 'Apply this action', 'Next step', 'Finish the drill', 'Check']) {
+      const btn = q.getByRole('button', { name, exact: true });
+      if ((await btn.count()) && (await btn.isEnabled())) {
+        await btn.click();
+        await p.waitForTimeout(80);
+      }
+    }
+    const cont = q.locator('.feedback .btn-primary');
+    if (await cont.count()) {
+      await cont.click();
+      await p.waitForTimeout(120);
+      return true;
+    }
+  }
+  errors.push('could not finish a question');
+  return false;
+}
+
+for (let step = 0; step < 60; step++) {
+  const title = await p.locator('.part__title').textContent().catch(() => null);
+  if (title === 'Result and checklist') break;
+  // Expand diagrams' step-through and ask blocks.
+  for (const s of await p.getByRole('button', { name: 'Start' }).all()) await s.click().catch(() => {});
+  for (const s of await p.getByRole('button', { name: 'Show the answer' }).all()) await s.click().catch(() => {});
+  for (const s of await p.getByRole('button', { name: 'Show the step' }).all()) await s.click().catch(() => {});
+  if (await p.locator('section.question').count()) {
+    await answerQuestion();
+    continue;
+  }
+  const cont = p.getByRole('button', { name: 'Continue', exact: true });
+  if ((await cont.count()) && (await cont.isEnabled())) {
+    await cont.click();
+    await p.waitForTimeout(100);
+  } else break;
+}
+const final = await p.locator('.part__title').textContent().catch(() => '?');
+await p.screenshot({ path: `/tmp/claude-1000/shots/walk-${lessonId}.png`, fullPage: true });
+console.log(JSON.stringify({ lessonId, final, errors }));
+await b.close();

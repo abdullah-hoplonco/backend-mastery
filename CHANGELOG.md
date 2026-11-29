@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes. Dates are ISO 8601.
+
+## [0.1.0] — 2026-11-30
+
+### Added
+- Curriculum map v0.1 (`docs/CURRICULUM.md`): 4 levels, 34 modules, 215 lessons.
+- Curriculum depth audit: 6 expert reviews, adversarial verification, synthesis and critic. Result: proposal v0.2 (`docs/CURRICULUM-v0.2.md`) and lesson-level detail for Levels 2–4 (`docs/curriculum/`).
+- Design system (`docs/DESIGN-SYSTEM.md`) and tokens (`src/styles/tokens.css`): IBM Plex Sans + Mono, neutral palette, one accent, semantic colors, light and dark modes.
+- Content schema v1 (`src/content/schema.ts`) and authoring guide (`docs/CONTENT-GUIDE.md`). Modules load automatically from `src/content/modules/`.
+- Content validation (`src/content/validate.ts`, `src/content/ste.ts`): ids, references, diagram grammar, question structure, ASD-STE100 sentence and paragraph limits, forbidden words, no frontend references.
+- Engine (`src/engine/`): FSRS scheduling (ts-fsrs) with confidence mapping, high-confidence error flags, interleaved daily queue, mastery gating, level exams, adaptive placement test, fading of worked examples.
+- Storage (`src/storage/`): IndexedDB (Dexie), JSON export and import with validation, reset.
+- UI: daily review home, course map, lesson player (10-part template), review session, placement test, level exams, glossary with first-use tooltips, settings. SVG diagram renderer with step-through, pan and zoom. Metric charts and trace waterfalls for failure drills.
+- PWA: offline precache of all content, installable manifest, update prompt.
+- Tests: Vitest (engine, storage, content), Playwright smoke tests (phone 360px and laptop).
+- Deployment: `vercel.json` (SPA rewrites, `assetlinks.json` headers). Android packaging guide (`docs/ANDROID.md`).
