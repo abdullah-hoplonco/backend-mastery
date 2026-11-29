@@ -47,7 +47,7 @@ export const diagrams: Diagram[] = [
         failed: ['e-charged'],
       },
       {
-        caption: 'checkout-api returns an error. The order is not in the database, but the money is gone from the card.',
+        caption: 'checkout-api returns an error. The order is not in the database, but the card is charged.',
         active: ['lb', 'client', 'e-resp', 'db'],
         failed: ['db'],
         packet: 'e-resp',
@@ -437,6 +437,11 @@ export const lesson: Lesson = {
           question: 'In the diagram, what happens if the provider charges the card but the reply arrives after the 10 s {{term:timeout}}?',
           answer: 'checkout-api treats the call as failed and stores no order. The customer has paid for nothing. If the client then sends a {{term:retry}} without an {{term:idempotency-key}}, the provider charges the card a second time.',
         },
+        {
+          kind: 'notice',
+          level: 'warning',
+          text: 'A retry of a charge without an idempotency key can charge a customer twice. Do not approve a retry on a payment call until you find the key.',
+        },
       ],
     },
     {
@@ -471,8 +476,8 @@ export const lesson: Lesson = {
               '    Observed: charge is retried 3 times; no idempotency key is sent.',
               '    Fix: send Idempotency-Key = order id on every attempt.',
               'F2  charge.ts:22',
-              '    Observed: no timeout on the provider call.',
-              '    Question: what is the provider p99? Spec says caller p99 < 2 s.',
+              '    Observed: the provider call waits up to 10 s. Spec says caller p99 < 2 s.',
+              '    Question: what is the provider p99? Which timeout meets the spec?',
             ],
           },
         },
@@ -514,11 +519,11 @@ export const lesson: Lesson = {
         fade: 1,
       },
       {
-        text: '**Paths.** Failure path: a deploy or a crash restarts the pods, and all counts return to zero. Timing path: the window is fixed, so an attacker can send 5 attempts before each clear and 5 more after it.',
+        text: '**Paths.** Failure path: a deploy or a crash restarts the pods, and all counts return to zero. Window edge: the window is fixed, so an attacker can send 5 attempts before each clear and 5 more after it.',
         fade: 1,
       },
       {
-        text: '**Paths, second look.** The key is the email, not the client. Any attacker can lock out a real user with 5 wrong passwords. This is a trade-off that the spec must state.',
+        text: '**Paths, second look.** The key is the email, not the client. After the counter is fixed, any attacker can lock out a real user with 5 wrong passwords. The spec must state this trade-off.',
         fade: 1,
       },
       {
@@ -531,7 +536,7 @@ export const lesson: Lesson = {
       },
     ],
     result:
-      'Three findings: the per-process counter, the reset on deploy, and the account lockout trade-off. The unit test is weak evidence, because it does not test the multi-replica condition.',
+      'Four findings: the per-process counter, the reset on deploy, the burst at the edge of the fixed window, and the account lockout trade-off. The unit test is weak evidence, because it does not test the multi-replica condition.',
   },
   failureModes: [
     {
@@ -539,22 +544,22 @@ export const lesson: Lesson = {
       symptom:
         'The change passes review. In the first week, the payment provider has a slow minute, and customers pay twice for one order.',
       signals:
-        'Logs show `error: charge failed: ETIMEDOUT after 10000ms order=ord_8812` and a retry 200 ms later for the same order. The counter `payco_charges_total` grows faster than `orders_created_total`.',
+        'Logs show `error: charge failed: timeout after 10000 ms cart=c_8812` and a retry 200 ms later for the same cart. The counter `payco_charges_total` grows faster than `orders_created_total`.',
       fix: 'Trace a failure path for each external call. Require an explicit answer for the timeout, the retry rule, and duplicate protection, such as an idempotency key.',
     },
     {
       title: 'An agent claim accepted as evidence',
       symptom:
-        'The design note says "load tested". After the release, p99 latency of `GET /orders` goes from 80 ms to 4 s for large customers.',
+        'The design note says "load tested". After the release, p99 latency of `GET /orders` goes from 80 ms to 4 s.',
       signals:
-        'PostgreSQL logs `LOG:  duration: 4213.551 ms  statement: SELECT * FROM orders WHERE customer_email = $1`. The query plan shows `Seq Scan on orders` with `rows=48210533`.',
+        'PostgreSQL logs `LOG:  duration: 4213.551 ms  execute <unnamed>: SELECT * FROM orders WHERE customer_email = $1`. The query plan shows a `Seq Scan` on `orders`, the full table of 48 million rows.',
       fix: 'Ask for repeatable evidence under the claimed condition: `EXPLAIN (ANALYZE, BUFFERS)` on production-size data, or a load test at the peak rate.',
     },
     {
       title: 'A hidden single-instance assumption',
       symptom: 'A nightly invoice job runs in each replica. Every customer gets three invoice emails at 02:00.',
       signals:
-        'Three pods log the same line at the same second: `02:00:00 job=send-invoices started pod=billing-7d9f-x2k4`, then `pod=billing-7d9f-q8mz` and `pod=billing-7d9f-t5hn`.',
+        'Three pods log the same line at the same second: `02:00:00 job=send-invoices started pod=billing-7d9f8c6b5-x2k4q`, then `pod=billing-7d9f8c6b5-q8mzt` and `pod=billing-7d9f8c6b5-t5hnw`.',
       fix: 'In the assumptions step, read the replica count. Run scheduled work once, for example in a Kubernetes CronJob with `concurrencyPolicy: Forbid`, or under a database lock.',
     },
   ],
@@ -580,8 +585,8 @@ export const lesson: Lesson = {
         '- Expected volume: 40 events/s at peak.',
         '',
         '## Handler: POST /webhooks/payco',
-        '1. Read the raw request body. Verify the signature header against it.',
-        '2. Read the signing secret from AWS Secrets Manager.',
+        '1. Read the signing secret from AWS Secrets Manager. Cache it for 5 minutes.',
+        '2. Read the raw request body. Verify the signature header against it.',
         '3. Parse the event. Ignore types other than payment.succeeded.',
         "4. UPDATE orders SET status = 'paid' WHERE id = event.order_id.",
         '5. Call fulfillment-service POST /shipments (its p99 is 4 s).',
@@ -605,7 +610,7 @@ export const lesson: Lesson = {
       {
         lines: [17, 18],
         title: 'A slow call runs before the 200 reply',
-        why: 'fulfillment-service has a p99 of 4 s, and PayCo waits only 3 s. More than 1% of events time out at PayCo and are sent again, while the first attempt still runs. A fulfillment outage also makes every webhook fail.',
+        why: 'fulfillment-service has a p99 of 4 s, and PayCo waits only 3 s. At least 1% of events time out at PayCo and are sent again, while the first attempt still runs. A fulfillment outage also makes every webhook fail.',
         fix: 'Write the event to the database in one transaction and return 200. Create the shipment from a queue or an outbox worker, outside the webhook request.',
       },
       {
@@ -617,7 +622,7 @@ export const lesson: Lesson = {
     ],
     decoys: [
       {
-        lines: [13],
+        lines: [14],
         why: 'This is correct. HMAC verification must use the raw bytes. A body that is parsed and serialized again can change, and the signature check then fails.',
       },
       {
@@ -733,7 +738,7 @@ export const lesson: Lesson = {
       type: 'numeric',
       exercise: 'estimate',
       prompt:
-        'checkout-api handles an average of 10 requests per second. In 0.1% of charge calls, the provider charges the card, but the reply arrives after the client timeout. The client retries once, with no idempotency key, and the retry succeeds. How many duplicate charges happen per day?',
+        'checkout-api handles an average of 10 requests per second. Each request makes one charge call. In 0.1% of charge calls, the provider charges the card, but the reply arrives after the client timeout. The client retries once, with no idempotency key, and the retry succeeds. How many duplicate charges happen per day?',
       unit: 'charges/day',
       answer: 864,
       tolerance: { kind: 'abs', value: 10 },
@@ -754,13 +759,13 @@ export const lesson: Lesson = {
       modelAnswer: [
         'Location: design note, "Sessions" line.',
         'Observed: the note assumes Redis is always available. This is a hidden assumption with no evidence.',
-        'Failure path: if Redis restarts or fails over, all sessions are lost, and every user is logged out.',
+        'Failure path: while Redis is down, every request that needs a session fails. A restart without persistence, or a failover, can lose sessions and log users out.',
         'Question: what is the Redis persistence and failover setup, and what is the expected behavior when Redis is down?',
       ],
       rubric: [
         { id: 'loc', text: 'Gives the location of the line.' },
         { id: 'assume', text: 'Names "always available" as an assumption without evidence.' },
-        { id: 'path', text: 'Describes the failure path: Redis restart or failover loses the sessions.' },
+        { id: 'path', text: 'Describes the failure path: a Redis outage, restart, or failover.' },
         { id: 'impact', text: 'States the effect on users: forced logout or failed requests.' },
         { id: 'ask', text: 'Asks for evidence or a defined behavior, not only "add a fallback".' },
       ],

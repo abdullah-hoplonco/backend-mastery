@@ -15,7 +15,7 @@ export const diagrams: Diagram[] = [
       { id: 'orders', kind: 'service', label: 'orders-api', sub: 'new: no LIMIT', col: 1, row: 0 },
       { id: 'inv', kind: 'service', label: 'inventory-svc', sub: 'no change', col: 1, row: 1 },
       { id: 'bill', kind: 'service', label: 'billing-svc', sub: 'no change', col: 1, row: 2 },
-      { id: 'pgb', kind: 'balancer', label: 'PgBouncer', sub: 'pool: 20 conns', col: 2, row: 1 },
+      { id: 'pgb', kind: 'balancer', label: 'PgBouncer', sub: 'pool 20, one user', col: 2, row: 1 },
       { id: 'db', kind: 'datastore', label: 'PostgreSQL', sub: 'shared primary', col: 3, row: 1 },
     ],
     edges: [
@@ -39,7 +39,7 @@ export const diagrams: Diagram[] = [
         packet: 'e-p-d',
       },
       {
-        caption: 'The client times out and retries. The repeated calls soon hold all 20 server connections of PgBouncer.',
+        caption: 'The client times out and retries. The first query still runs. The repeated calls soon hold all 20 server connections of the shared pool.',
         active: ['clients', 'orders', 'pgb', 'e-c-o', 'e-o-p'],
         failed: ['pgb'],
         packet: 'e-c-o',
@@ -90,7 +90,7 @@ export const glossary: GlossaryTerm[] = [
     id: 'major-defect',
     term: 'Major defect',
     definition:
-      'A defect that causes wrong results or degraded service, but with a rare trigger, a small blast radius, or a safe workaround. Fix it before release, or accept the risk in writing.',
+      'A defect that changes production behavior in a harmful way but is not a blocker. Examples: wrong results, degraded service, or serious harm that needs a rare trigger. Fix it before release, or accept the risk in writing.',
   },
   {
     id: 'minor-defect',
@@ -114,7 +114,7 @@ export const glossary: GlossaryTerm[] = [
     id: 'connection-pool',
     term: 'Connection pool',
     definition:
-      'A fixed set of open database connections that a process or a proxy reuses. When all connections are in use, new work waits for a free one.',
+      'A set of open database connections, with a maximum size, that a process or a proxy reuses. When all connections are in use, new work waits for a free one.',
     aws: 'Amazon RDS Proxy',
     azure: 'Built-in PgBouncer in Azure Database for PostgreSQL flexible server',
   },
@@ -183,7 +183,7 @@ export const lesson: Lesson = {
         },
         {
           id: 'b',
-          text: '"charge.ts:42 retries the charge with no idempotency key. When the reply is late, the card is charged twice, about 860 times a day. Fix: send one key per payment attempt. Test: delayed reply gives one charge."',
+          text: '"charge.ts:42 retries the charge with no idempotency key. When the reply is late, the card is charged twice, about 860 times a day. Fix: create one idempotency key per charge and send it on every retry. Test: delayed reply gives one charge."',
           correct: true,
           why: 'It gives the location, the trigger, the impact with a number, a cause-level fix, and a test. The agent can act on it, and you can verify the result.',
         },
@@ -252,7 +252,7 @@ export const lesson: Lesson = {
           ordered: true,
           items: [
             'Can it lose or corrupt data, expose data or secrets, make a money error, or cause an outage, with a normal trigger? Then it is a {{term:blocker}}.',
-            'Can it give wrong results or degrade service, but only with a rare trigger, a small blast radius, or a safe workaround? Then it is a {{term:major-defect|major defect}}.',
+            'Can it change production behavior in any other harmful way? Examples are wrong results, degraded service, or serious harm with only a rare trigger. Then it is a {{term:major-defect|major defect}}.',
             'Does it leave production behavior unchanged? Then it is a {{term:minor-defect|minor defect}}.',
           ],
         },
@@ -261,7 +261,7 @@ export const lesson: Lesson = {
           head: ['Class', 'Merge decision', 'Examples'],
           rows: [
             ['Blocker', 'Do not merge until fixed', 'Duplicate charge on retry; lost update on stock; secret in logs'],
-            ['Major', 'Fix before release, or the lead accepts the risk in writing with an owner and a date', 'Slow export for one large tenant; missing metric on a new endpoint'],
+            ['Major', 'Fix before release, or the lead accepts the risk in writing with an owner and a date', 'Slow export for one large tenant; wrong sort order in an internal report'],
             ['Minor', 'Fix when cheap; never blocks', 'Poor name; old comment; small duplication'],
           ],
         },
@@ -283,7 +283,7 @@ export const lesson: Lesson = {
       blocks: [
         {
           kind: 'p',
-          text: 'The blast radius often includes services that did not change. Shared resources carry the defect to them: a database, a {{term:connection-pool}}, a queue, a cache, or a rate limit of a vendor. In review, ask which shared resource the changed code uses.',
+          text: 'The blast radius often includes services that did not change. Shared resources carry the defect to them: a database, a {{term:connection-pool}}, a queue, a cache, or the {{term:rate-limit|rate limit}} of a vendor. In review, ask which shared resource the changed code uses.',
         },
         {
           kind: 'diagram',
@@ -293,7 +293,7 @@ export const lesson: Lesson = {
         {
           kind: 'ask',
           question: 'Why does a defect in orders-api cause timeouts in billing-svc?',
-          answer: 'Both services get their database connections from the same PgBouncer pool. The slow, repeated queries of orders-api hold all 20 server connections. billing-svc then waits for a connection that does not come free in time.',
+          answer: 'PgBouncer keeps one pool for each database and user pair. All three services connect with the same user, so they share one pool of 20 server connections. The slow, repeated queries of orders-api hold all 20, and billing-svc waits for a connection that does not come free in time.',
         },
       ],
     },
@@ -303,7 +303,7 @@ export const lesson: Lesson = {
       blocks: [
         {
           kind: 'p',
-          text: 'A {{term:defect-report}} turns a finding into work that someone can do and check. Write one defect per report, so that each one can be fixed, tested, and closed alone. Give the impact as a number when you can.',
+          text: 'A {{term:defect-report}} turns a finding into work that someone can do and check. Write one defect per report, so that the team can fix, test, and close each one alone. Give the impact as a number when you can.',
         },
         {
           kind: 'table',
@@ -332,7 +332,7 @@ export const lesson: Lesson = {
               '- Evidence: EXPLAIN ANALYZE on a production copy: 41,870 ms, rows=3104552.',
               '- Fix:      keyset pagination, index on (customer_id, id):',
               '            WHERE customer_id = $1 AND id < $2 ORDER BY id DESC LIMIT 100.',
-              "            Also set statement_timeout = '5s' for the orders-api role.",
+              "            Also limit each query: SET LOCAL statement_timeout = '5s'.",
               '- Verify:   test with 3 million rows: at most 100 rows, p99 < 200 ms.',
             ],
           },
@@ -351,10 +351,10 @@ export const lesson: Lesson = {
           kind: 'table',
           head: ['Defect', 'Weak fix (hides the symptom)', 'Strong fix (removes the cause)'],
           rows: [
-            ['Duplicate charge on retry', 'Retry only once', 'One idempotency key per payment attempt'],
-            ['Timeout to a slow dependency', 'Increase the timeout to 30 s', 'Short timeout, fallback, and a limit on concurrent calls'],
+            ['Duplicate charge on {{term:retry}}', 'Retry only once', 'One {{term:idempotency-key|idempotency key}} per charge, sent on every retry'],
+            ['{{term:timeout|Timeout}} to a slow dependency', 'Increase the timeout to 30 s', 'Short timeout, fallback, and a limit on concurrent calls'],
             ['Connection leak', 'Increase the pool size', 'Release the connection in `finally`'],
-            ['Lost update on stock', 'Retry the update on conflict', 'One atomic conditional `UPDATE`'],
+            ['Lost update on stock', 'A lock in process memory (one replica only)', 'One atomic conditional `UPDATE`'],
           ],
         },
         {
@@ -365,7 +365,7 @@ export const lesson: Lesson = {
         {
           kind: 'ask',
           question: 'Why is "increase the timeout from 2 s to 30 s" a weak fix for a timeout defect?',
-          answer: 'The dependency is still slow. Each waiting request now holds a connection and memory 15 times longer. Under load, the service fills its pools and fails for all callers, not only for this dependency.',
+          answer: 'The dependency is still slow. Each waiting request now holds a connection and memory up to 15 times longer. Under load, the service fills its pools and fails for all callers, not only for this dependency.',
         },
       ],
     },
@@ -418,16 +418,16 @@ export const lesson: Lesson = {
         fade: 1,
       },
       {
-        text: '**Fix.** Send one idempotency key per payment attempt, for example `order.id` plus the attempt number. Use the same key on each retry, so PayCo returns the first charge. The retries are then safe.',
+        text: '**Fix.** Create one idempotency key per charge before the first attempt, for example from `order.id`. Send the same key on every retry, so PayCo returns the first charge. The retries are then safe.',
         fade: 2,
       },
       {
-        text: '**Verify.** Use a fake PayCo that completes the charge and replies after 6 s. Assert one charge and one paid order after all retries.',
+        text: '**Verify.** Use a fake PayCo that stores charges by idempotency key and replies after 6 s. Assert one charge and one paid order after all retries.',
         fade: 2,
       },
     ],
     result:
-      'Report: BLOCKER at payments/charge.ts lines 5 to 11. Trigger: a late reply. Impact: about 864 duplicate charges per day. Fix: one idempotency key per payment attempt. Verify: a delayed fake provider gives one charge.',
+      'Report: BLOCKER at payments/charge.ts lines 5 to 11. Trigger: a late reply. Impact: about 864 duplicate charges per day. Fix: one idempotency key per charge, sent on every retry. Verify: a delayed fake provider gives one charge.',
   },
   failureModes: [
     {
@@ -499,13 +499,13 @@ export const lesson: Lesson = {
     },
     defects: [
       {
-        lines: [25, 26],
+        lines: [14, 24, 25, 26],
         title: 'Blocker: lost update when two requests reserve at the same time',
         why: 'This is a {{term:race-condition}}. Two requests read `available = 3`, and each writes `3 - qty`. Both succeed, so the shop sells stock it does not have. Concurrent requests are a normal trigger in a sale.',
         fix: 'Use one atomic statement: `UPDATE stock SET available = available - $1 WHERE sku = $2 AND available >= $1 RETURNING available`. Zero rows returned means not enough stock.',
       },
       {
-        lines: [22],
+        lines: [21, 22],
         title: 'Blocker: the 409 path never releases the connection',
         why: 'Each "not enough stock" reply keeps one pool connection forever. After 10 such replies, `pool.connect()` waits with no timeout, and every request hangs. A sold-out item in a sale triggers this in minutes.',
         fix: 'Put the work in `try` and call `client.release()` in `finally`. This also covers a query that throws. Set `connectionTimeoutMillis` so a full pool fails fast.',
@@ -616,7 +616,7 @@ export const lesson: Lesson = {
       },
       modelAnswer: [
         'Severity: BLOCKER. It is a data exposure with a normal trigger.',
-        'Location: users/get.ts lines 2 to 4. The query uses the id from the path and never checks who asks.',
+        'Location: users/get.ts lines 1 to 4. The query uses the id from the path and never checks who asks.',
         'Trigger and impact: any logged-in user requests another id. Because ids are sequential, one script can read the email and address of all 2 million users.',
         'Fix: allow the read only when `req.params.id` equals `req.user.id` or the caller has an admin role. Otherwise return 404.',
         'Verify: a test where user A requests user B gets 404, and user A requests user A gets 200.',
