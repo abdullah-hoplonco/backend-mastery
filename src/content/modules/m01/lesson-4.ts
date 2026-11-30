@@ -313,9 +313,10 @@ export const lesson: Lesson = {
   ],
   drill: {
     id: '01.4.d',
+    proofs: ['b'],
     type: 'defect',
     exercise: 'defect',
-    prompt: 'An agent wrote this PDF export endpoint for a Node.js API. The pod has 2 vCPU and 2 GiB of memory. Each render takes about 1.5 s of CPU and 80 MiB of memory. Find the defects.',
+    prompt: 'An agent wrote this PDF export endpoint for a Node.js 22 API on Express 5. The pod has 2 vCPU and 2 GiB of memory. Each render takes about 1.5 s of CPU and 80 MiB of memory. Find the defects.',
     artifact: {
       title: 'src/exports/pdf.ts',
       language: 'ts',
@@ -368,6 +369,7 @@ export const lesson: Lesson = {
   retrieval: [
     {
       id: '01.4.r1',
+      proofs: ['c', 'd'],
       type: 'choice',
       exercise: 'tradeoff',
       justify: true,
@@ -382,6 +384,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.4.r2',
+      proofs: ['c'],
       type: 'written',
       exercise: 'spec',
       prompt: 'Write the execution-model section of a spec for an agent. The endpoint imports a 50 MB CSV file and validates it, which takes about 3 s of CPU. The service is Node.js on pods with 2 vCPU and 2 GiB of memory.',
@@ -405,6 +408,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.4.r3',
+      proofs: ['a'],
       type: 'match',
       exercise: 'label',
       diagramId: 'd01-node-runtime',
@@ -419,6 +423,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.4.r4',
+      proofs: ['d'],
       type: 'numeric',
       exercise: 'estimate',
       prompt: 'A host has 8 cores. Each task computes for 10 ms and waits for 40 ms on a remote call. About how many threads does the pool need to keep the cores busy?',
@@ -434,6 +439,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.4.r5',
+      proofs: ['a'],
       type: 'choice',
       exercise: 'predict',
       prompt: 'A Node.js service uses async `bcrypt` (on the libuv pool, 4 threads). Each hash takes 250 ms. Logins rise to 30 per second. What happens to outbound HTTP calls from the same process?',

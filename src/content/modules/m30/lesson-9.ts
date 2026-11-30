@@ -1,0 +1,983 @@
+import type { Diagram, GlossaryTerm, Lesson } from '../../schema';
+
+export const glossary: GlossaryTerm[] = [
+  {
+    id: 'edge-protection',
+    term: 'Edge protection',
+    definition:
+      'The controls in front of the origin that absorb or filter attacks: a CDN, DDoS protection, a web application firewall, and rate limits. They protect only the traffic that passes through them.',
+  },
+  {
+    id: 'volumetric-attack',
+    term: 'Volumetric attack',
+    definition:
+      'A DDoS attack at layer 3 that fills network capacity with traffic, often by reflection and amplification (for example DNS or NTP). Measured in bits per second.',
+  },
+  {
+    id: 'protocol-attack',
+    term: 'Protocol attack',
+    definition:
+      'A DDoS attack at layer 4 that uses up connection state in servers or middleboxes, such as a SYN flood. Measured in packets per second.',
+  },
+  {
+    id: 'http-flood',
+    term: 'Application-layer (HTTP) flood',
+    definition:
+      'A DDoS attack at layer 7 with valid HTTP requests, often from many IPs, that uses up origin CPU, connections, or money. Network DDoS protection does not stop it.',
+  },
+  {
+    id: 'waf-web-acl',
+    term: 'Web ACL (AWS WAF)',
+    definition:
+      'The AWS WAF resource that holds an ordered list of rules and a default action. You attach it to a CloudFront distribution, an ALB, or an API Gateway stage.',
+    aws: 'AWS WAF web ACL',
+    gcp: 'Cloud Armor security policy',
+    azure: 'Azure WAF policy (Front Door or Application Gateway)',
+  },
+  {
+    id: 'managed-rule-group',
+    term: 'Managed rule group',
+    definition:
+      'A set of WAF rules that a vendor writes and updates, such as the AWS core rule set, known bad inputs, or IP reputation lists.',
+    aws: 'AWS Managed Rules for AWS WAF',
+    gcp: 'Cloud Armor preconfigured WAF rules',
+    azure: 'Azure WAF default rule set (DRS)',
+  },
+  {
+    id: 'waf-aggregation-key',
+    term: 'Aggregation key (rate-based rule)',
+    definition:
+      'The value that a rate-based rule counts per: the source IP, a forwarded IP, a header such as an API key, or a custom combination.',
+  },
+  {
+    id: 'waf-count-mode',
+    term: 'Count mode (WAF)',
+    definition:
+      'A rule action that records matches but does not block. Use it to test a new rule against real traffic before you switch it to Block.',
+  },
+  {
+    id: 'body-inspection-limit',
+    term: 'Body inspection limit',
+    definition:
+      'The number of body bytes that AWS WAF inspects. It is 8 KB on an ALB, and 16 KB by default on CloudFront (up to 64 KB for a fee). Later bytes are not inspected.',
+  },
+  {
+    id: 'oversize-handling',
+    term: 'Oversize handling',
+    definition:
+      'The WAF setting for a body or header over the inspection limit. `CONTINUE` inspects only the first part. `MATCH` treats it as a match, and `NO_MATCH` as no match.',
+  },
+  {
+    id: 'shield-standard',
+    term: 'AWS Shield Standard',
+    definition:
+      'The DDoS protection that every AWS customer gets at no cost on CloudFront, Route 53, and AWS edge networks. It handles layer 3 and 4 attacks, not HTTP floods.',
+    aws: 'AWS Shield Standard',
+    gcp: 'Cloud Armor standard network protection',
+    azure: 'Azure DDoS infrastructure protection',
+  },
+  {
+    id: 'shield-advanced',
+    term: 'AWS Shield Advanced',
+    definition:
+      'A paid DDoS service: $3,000 per month per organization with a 1-year commitment, plus data transfer fees. It adds the response team, cost protection, and WAF fees for protected resources.',
+    aws: 'AWS Shield Advanced',
+    gcp: 'Cloud Armor Enterprise',
+    azure: 'Azure DDoS Network Protection',
+  },
+  {
+    id: 'shield-response-team',
+    term: 'Shield Response Team (SRT)',
+    definition: 'The AWS team that helps Shield Advanced customers during an attack, for example by writing WAF rules for the attack traffic.',
+  },
+  {
+    id: 'origin-lock-down',
+    term: 'Origin lock-down',
+    definition:
+      'Controls that make the origin accept only traffic from your own edge, so no client can skip the CDN and the WAF.',
+  },
+  {
+    id: 'origin-bypass',
+    term: 'Origin bypass',
+    definition:
+      'A path that reaches the origin without the edge. Examples: a public load balancer name, an `origin.` DNS record, a second listener, an old IP, or another CDN distribution.',
+  },
+  {
+    id: 'cloudfront-origin-prefix-list',
+    term: 'CloudFront origin-facing managed prefix list',
+    definition:
+      'The AWS-managed prefix list `com.amazonaws.global.cloudfront.origin-facing` with the IP ranges that CloudFront uses toward origins. It matches every distribution, also one that an attacker owns.',
+  },
+  {
+    id: 'cloudfront-vpc-origin',
+    term: 'CloudFront VPC origin',
+    definition:
+      'A CloudFront feature that reaches an internal ALB, NLB, or EC2 instance in private subnets. The origin has no public address, so no client can reach it directly.',
+    aws: 'CloudFront VPC origins',
+    gcp: 'Cloud Run ingress "internal and Cloud Load Balancing"',
+    azure: 'Azure Front Door Premium with Private Link origins',
+  },
+  {
+    id: 'origin-verify-header',
+    term: 'Origin verification header',
+    definition:
+      'A secret header, such as `X-Origin-Verify`, that your CDN adds to each origin request. The load balancer rejects requests without the correct value. Rotate the secret.',
+    azure: 'Front Door `X-Azure-FDID` header check',
+  },
+  {
+    id: 'certificate-transparency-log',
+    term: 'Certificate transparency log',
+    definition:
+      'A public, append-only log of every TLS certificate that a public CA issues. Anyone can search it, so it reveals host names such as `origin.example.com`.',
+  },
+];
+
+export const diagrams: Diagram[] = [
+  {
+    id: 'd30-edge-layers',
+    title: 'Edge layers and the attack each one stops',
+    cols: 4,
+    rows: 2,
+    nodes: [
+      { id: 'cl', kind: 'client', label: 'Clients', col: 0, row: 0 },
+      { id: 'dns', kind: 'service', label: 'Route 53', sub: 'Shield Standard', col: 1, row: 0 },
+      { id: 'cf', kind: 'balancer', label: 'CloudFront', sub: 'L3/L4: Shield Std', col: 2, row: 0 },
+      { id: 'waf', kind: 'process', label: 'AWS WAF', sub: 'L7: rules, rates', col: 3, row: 0 },
+      { id: 'alb', kind: 'balancer', label: 'ALB', sub: 'origin limits', col: 3, row: 1 },
+      { id: 'svc', kind: 'service', label: 'quotes-api', sub: 'per-client quota', col: 2, row: 1 },
+    ],
+    edges: [
+      { id: 'e1', from: 'cl', to: 'dns', kind: 'sync', label: 'resolve' },
+      { id: 'e2', from: 'dns', to: 'cf', kind: 'sync' },
+      { id: 'e3', from: 'cf', to: 'waf', kind: 'sync' },
+      { id: 'e4', from: 'waf', to: 'alb', kind: 'sync', label: 'allowed' },
+      { id: 'e5', from: 'alb', to: 'svc', kind: 'sync' },
+    ],
+  },
+  {
+    id: 'd30-origin-bypass',
+    title: 'Origin lock-down: prefix list and secret header',
+    cols: 3,
+    rows: 2,
+    nodes: [
+      { id: 'cl', kind: 'client', label: 'Client', col: 0, row: 0 },
+      { id: 'cf', kind: 'balancer', label: 'Your CloudFront', sub: '+ X-Origin-Verify', col: 1, row: 0 },
+      { id: 'alb', kind: 'balancer', label: 'ALB', sub: 'SG + header rule', col: 2, row: 0 },
+      { id: 'atk', kind: 'external', label: 'Attacker', sub: 'origin. record', col: 0, row: 1 },
+      { id: 'acf', kind: 'external', label: 'Attacker CF dist', sub: 'no secret', col: 1, row: 1 },
+      { id: 'deny', kind: 'note', label: '403', sub: 'header missing', col: 2, row: 1 },
+    ],
+    edges: [
+      { id: 'o1', from: 'cl', to: 'cf', kind: 'sync' },
+      { id: 'o2', from: 'cf', to: 'alb', kind: 'sync', label: 'secret header' },
+      { id: 'o3', from: 'atk', to: 'alb', kind: 'sync', label: 'direct' },
+      { id: 'o4', from: 'atk', to: 'acf', kind: 'sync' },
+      { id: 'o5', from: 'acf', to: 'alb', kind: 'sync', label: 'CF IP range' },
+      { id: 'o6', from: 'alb', to: 'deny', kind: 'link' },
+    ],
+    steps: [
+      {
+        caption: 'Normal path: the client reaches CloudFront, the WAF runs, and CloudFront adds the secret header to the origin request.',
+        active: ['cl', 'cf', 'alb', 'o1', 'o2'],
+        packet: 'o2',
+      },
+      {
+        caption: 'Bypass: the attacker found `origin.quotes.example.com` in a certificate transparency log. With `0.0.0.0/0` on the security group, the request skips the WAF.',
+        active: ['atk', 'alb', 'o3'],
+        failed: ['o3'],
+        packet: 'o3',
+      },
+      {
+        caption: 'A security group with the CloudFront prefix list blocks the direct path. But the attacker creates a distribution with your ALB as its origin, and its traffic comes from CloudFront IPs.',
+        active: ['atk', 'acf', 'alb', 'o4', 'o5'],
+        failed: ['o5'],
+        packet: 'o5',
+      },
+      {
+        caption: 'The listener rule checks the secret header, which the attacker distribution does not know, so the ALB returns 403. A VPC origin removes the public path.',
+        active: ['alb', 'deny', 'o6'],
+      },
+    ],
+  },
+  {
+    id: 'd30-waf-eval',
+    title: 'WAF rules run in priority order',
+    cols: 4,
+    rows: 2,
+    nodes: [
+      { id: 'req', kind: 'note', label: 'Request', col: 0, row: 0 },
+      { id: 'r0', kind: 'process', label: 'IP reputation', sub: 'priority 0', col: 1, row: 0 },
+      { id: 'r1', kind: 'process', label: 'Core rule set', sub: 'priority 1', col: 2, row: 0 },
+      { id: 'r2', kind: 'process', label: 'Rate per IP', sub: 'priority 2', col: 3, row: 0 },
+      { id: 'r3', kind: 'process', label: 'Rate per API key', sub: 'priority 3', col: 3, row: 1 },
+      { id: 'act', kind: 'note', label: 'Default: Allow', col: 2, row: 1 },
+      { id: 'big', kind: 'note', label: 'Body > 8 KB', sub: 'CONTINUE: unseen', col: 1, row: 1 },
+    ],
+    edges: [
+      { id: 'w1', from: 'req', to: 'r0', kind: 'sync' },
+      { id: 'w2', from: 'r0', to: 'r1', kind: 'sync', label: 'no match' },
+      { id: 'w3', from: 'r1', to: 'r2', kind: 'sync' },
+      { id: 'w4', from: 'r2', to: 'r3', kind: 'sync' },
+      { id: 'w5', from: 'r3', to: 'act', kind: 'sync' },
+      { id: 'w6', from: 'r1', to: 'big', kind: 'link', label: 'oversize' },
+    ],
+    steps: [
+      { caption: 'Each rule runs in priority order. The first rule with a terminating action (Allow, Block, CAPTCHA, Challenge) ends the evaluation.', active: ['req', 'r0', 'w1'], packet: 'w1' },
+      {
+        caption: 'On an ALB, body rules inspect only the first 8 KB. With oversize handling `CONTINUE`, the rest passes with no inspection.',
+        active: ['r1', 'big', 'w6'],
+        failed: ['w6'],
+      },
+      {
+        caption: 'Rate rules count per key over a 1, 2, 5, or 10-minute window. Key by IP for requests with no API key, and by the API key for requests that carry one.',
+        active: ['r2', 'r3', 'w3', 'w4'],
+        packet: 'w4',
+      },
+      { caption: 'A request that matches no terminating rule gets the default action of the web ACL.', active: ['r3', 'act', 'w5'], packet: 'w5' },
+    ],
+  },
+  {
+    id: 'd30-edge-cost',
+    title: 'Monthly edge cost at 300 M requests (us-east-1 list prices)',
+    cols: 2,
+    rows: 4,
+    nodes: [
+      { id: 'a0', kind: 'note', label: 'WAF only', col: 0, row: 0 },
+      { id: 'a1', kind: 'note', label: '$5 ACL + 5 rules', sub: '$10', col: 0, row: 1 },
+      { id: 'a2', kind: 'note', label: '300M x $0.60', sub: '$180', col: 0, row: 2 },
+      { id: 'a3', kind: 'note', label: 'Total ~$190/mo', col: 0, row: 3 },
+      { id: 'b0', kind: 'note', label: 'WAF + Shield Adv', col: 1, row: 0 },
+      { id: 'b1', kind: 'note', label: 'Shield $3,000', sub: '1-year commit', col: 1, row: 1 },
+      { id: 'b2', kind: 'note', label: 'WAF fees incl.', sub: 'protected res.', col: 1, row: 2 },
+      { id: 'b3', kind: 'note', label: 'Total ~$3,000/mo', sub: '+ transfer fees', col: 1, row: 3 },
+    ],
+    edges: [],
+  },
+];
+
+export const lesson: Lesson = {
+  id: '30.9',
+  title: 'Edge protection: WAF, DDoS, and origin lock-down',
+  minutes: 25,
+  objectives: [
+    'Find an origin that clients can reach without the edge, and select the edge controls for a public API with their cost.',
+    'Estimate the monthly AWS WAF cost of a public API from web ACLs, rules, and request volume, and decide for or against Shield Advanced.',
+    'Diagnose an attack that skips the edge from CloudFront, WAF, and ALB metrics with false leads, and select the first mitigation.',
+  ],
+  pretest: [
+    {
+      id: '30.9.p1',
+      type: 'choice',
+      exercise: 'predict',
+      prompt:
+        'An API runs behind CloudFront with AWS WAF. The ALB is internet-facing, and its security group allows 443 from `0.0.0.0/0`. An attacker sends requests straight to the ALB DNS name. What happens?',
+      options: [
+        {
+          id: 'a',
+          text: 'The requests reach the service with no WAF rule and no CloudFront limit.',
+          correct: true,
+          why: 'The WAF is attached to the distribution. Traffic that does not pass through the distribution is not inspected.',
+        },
+        {
+          id: 'b',
+          text: 'AWS WAF inspects them, because it protects the whole account.',
+          correct: false,
+          why: 'A web ACL protects only the resources it is attached to. Here that is the distribution, not the ALB.',
+        },
+        {
+          id: 'c',
+          text: 'Shield Standard blocks them.',
+          correct: false,
+          why: 'Shield Standard stops network and protocol floods. Valid HTTPS requests at layer 7 pass it.',
+        },
+        {
+          id: 'd',
+          text: 'The ALB rejects them, because the host name does not match.',
+          correct: false,
+          why: 'An ALB with a default forward action accepts any host name. Only an explicit rule would reject it.',
+        },
+      ],
+      explanation: 'Edge controls protect only the traffic that passes through the edge. Lock the origin, or the edge is optional for attackers.',
+    },
+    {
+      id: '30.9.p2',
+      type: 'choice',
+      exercise: 'recall',
+      prompt: 'Which attack does AWS Shield Standard handle at no extra cost?',
+      options: [
+        {
+          id: 'a',
+          text: 'A SYN flood or a UDP reflection attack against CloudFront.',
+          correct: true,
+          why: 'Shield Standard handles layer 3 and 4 attacks on the AWS edge for every customer.',
+        },
+        {
+          id: 'b',
+          text: 'An HTTP flood of valid `POST /v1/quotes` requests from 20,000 IPs.',
+          correct: false,
+          why: 'Layer 7 floods look like normal requests. They need WAF rules, such as rate-based rules.',
+        },
+        {
+          id: 'c',
+          text: 'Promo farming with valid accounts.',
+          correct: false,
+          why: 'This is business-logic abuse. It needs limits on the scarce resource (lesson 30.2).',
+        },
+        {
+          id: 'd',
+          text: 'Credential stuffing on the login endpoint.',
+          correct: false,
+          why: 'This is valid HTTP traffic. It needs WAF fraud rules, rate limits, and MFA.',
+        },
+      ],
+      explanation: 'Map each attack class to its layer. Shield Standard covers the network layers; the WAF and the app cover layer 7.',
+    },
+  ],
+  scenario: [
+    {
+      kind: 'p',
+      text: '`quotes-api` runs behind CloudFront and AWS WAF. During a sale, the ALB `RequestCount` is 9 times the CloudFront `Requests`. WAF `BlockedRequests` is flat.',
+    },
+    {
+      kind: 'p',
+      text: 'ECS CPU is at 95%, and p99 latency is 4 s. The attacker found `origin.quotes.example.com`, an A record that points to the internet-facing ALB, in a certificate transparency log.',
+    },
+    {
+      kind: 'p',
+      text: 'Your edge was paid for and configured. It did nothing, because the attack went around it. You must find such paths in review, and choose the edge controls with their cost.',
+    },
+  ],
+  segments: [
+    {
+      id: '30.9.s1',
+      heading: 'Edge layers and the attack each one stops',
+      blocks: [
+        {
+          kind: 'p',
+          text: 'Attack classes: a {{term:volumetric-attack}} (L3), a {{term:protocol-attack}} (L4, such as a SYN flood), and an {{term:http-flood|application-layer HTTP flood}} (L7). {{term:edge-protection|Edge protection}} puts one layer against each class.',
+        },
+        { kind: 'diagram', diagramId: 'd30-edge-layers', caption: 'Each layer and the attack class it stops.' },
+        {
+          kind: 'list',
+          items: [
+            'The CDN edge with {{term:shield-standard}} absorbs volumetric and protocol attacks for all AWS customers at no cost.',
+            'AWS WAF handles L7: {{term:managed-rule-group|managed rule groups}}, rate-based rules, bot rules, and geo rules.',
+            'The gateway handles per-client quotas (lesson 26.4). The origin keeps its own limits.',
+          ],
+        },
+      ],
+    },
+    {
+      id: '30.9.s2',
+      heading: 'Origin lock-down',
+      blocks: [
+        {
+          kind: 'p',
+          text: 'The edge protects only traffic that goes through it. An {{term:origin-bypass}} can be a public ALB DNS name, an `origin.` record, a second listener, or an old IP. A {{term:certificate-transparency-log}} lists every public certificate, so it reveals host names.',
+        },
+        { kind: 'diagram', diagramId: 'd30-origin-bypass', caption: 'Step through the bypass, the prefix list, and the header check.' },
+        {
+          kind: 'p',
+          text: '{{term:origin-lock-down|Origin lock-down}}, best first: a {{term:cloudfront-vpc-origin}} with an internal ALB in private subnets. Or a security group with the {{term:cloudfront-origin-prefix-list}} plus an {{term:origin-verify-header}} that an ALB listener rule checks.',
+        },
+        {
+          kind: 'notice',
+          level: 'warning',
+          text: 'The prefix list alone is not enough. It matches every CloudFront distribution, also one that an attacker creates with your ALB as its origin. Add the header check, and rotate the secret.',
+        },
+      ],
+    },
+    {
+      id: '30.9.s3',
+      heading: 'WAF rules and their limits',
+      blocks: [
+        {
+          kind: 'p',
+          text: 'A {{term:waf-web-acl|web ACL}} runs its rules in priority order. Each rule has an action: Allow, Block, Count, CAPTCHA, or Challenge. Start each new rule in {{term:waf-count-mode|Count mode}} and check the matches before Block.',
+        },
+        { kind: 'diagram', diagramId: 'd30-waf-eval', caption: 'Step through the evaluation and the oversize branch.' },
+        {
+          kind: 'p',
+          text: 'A {{term:waf-rate-based-rule|rate-based rule}} counts per {{term:waf-aggregation-key|key}} over a 1, 2, 5, or 10-minute window. Many users behind one NAT share an IP, so key by the API key for requests that carry one. The client sends the key value, so the service must reject an unknown key at its first check: each random key gets its own counter.',
+        },
+        {
+          kind: 'p',
+          text: 'The {{term:body-inspection-limit}} is 8 KB on an ALB and 16 KB by default on CloudFront. With {{term:oversize-handling}} `CONTINUE`, the rest of the body passes with no inspection.',
+        },
+        {
+          kind: 'ask',
+          question: 'A large customer sends 300 API keys through one NAT IP. What does a rate rule of 2,000 per 5 minutes per IP do to it?',
+          answer:
+            'It blocks the customer as one client, because all 300 keys share the IP. Key the rule by the `x-api-key` header for requests that carry a key. Keep the IP key for requests with no key.',
+        },
+      ],
+    },
+    {
+      id: '30.9.s4',
+      heading: 'Cost and the Shield Advanced decision',
+      blocks: [
+        {
+          kind: 'p',
+          text: 'AWS WAF costs $5 per web ACL per month, $1 per rule or rule group per month, and $0.60 per million requests. Bot Control and the fraud rule groups add fees. Check the current price page.',
+        },
+        {
+          kind: 'p',
+          text: '{{term:shield-advanced}} costs $3,000 per month per organization, with a 1-year commitment, plus data transfer fees. It adds the {{term:shield-response-team}}, cost protection for scale-out during an attack, and WAF fees for protected resources.',
+        },
+        { kind: 'diagram', diagramId: 'd30-edge-cost', caption: 'At this volume, Shield Advanced is about 16 times the WAF cost.' },
+        {
+          kind: 'p',
+          text: 'Decide by the revenue at risk per hour, the attack history, and the on-call capacity. A flood that passes the edge also grows the compute bill: this is denial of wallet (lesson 31.5).',
+        },
+      ],
+    },
+  ],
+  worked: {
+    title: 'Close the bypass of quotes-api, choose the rules, and estimate the cost',
+    problem: [
+      {
+        kind: 'p',
+        text: 'Use the scenario. `quotes-api` serves 300 million requests per month. Close the bypass, choose the WAF rules, estimate the monthly cost, and decide on Shield Advanced.',
+      },
+    ],
+    steps: [
+      {
+        text: 'Find the bypass: the ALB is internet-facing with `0.0.0.0/0` on 443, and the `origin.` record points to it.',
+        fade: 1,
+      },
+      {
+        text: 'Fix: move to a CloudFront VPC origin, or use the prefix list plus a secret header that a listener rule checks. Delete the `origin.` record only after the distribution stops using it as its origin name.',
+        fade: 0,
+      },
+      {
+        text: 'Rules: the core rule set, known bad inputs, and IP reputation. Add a rate rule of 2,000 per 5 minutes per IP for requests with no API key. Add a rate rule per API key for requests with a key.',
+        fade: 0,
+      },
+      { text: 'Run the new rules in Count for 24 hours, check the sampled matches, then switch to Block.', fade: 0 },
+      { text: 'Cost: $5 + 5 × $1 + 300 × $0.60 = $190 per month.', fade: 1 },
+      {
+        text: 'Decide: no Shield Advanced now, because $3,000 per month is above the expected loss. Record a trigger to revisit: a second attack, or revenue above a stated amount per hour.',
+        fade: 2,
+      },
+    ],
+    result:
+      'The origin accepts only your distribution. Five rules cost about $190 per month. The Shield Advanced decision has a reason and a trigger.',
+  },
+  failureModes: [
+    {
+      title: 'An edge bypass',
+      symptom: 'The origin is overloaded while the edge metrics look calm.',
+      signals:
+        'ALB `RequestCount` is much higher than CloudFront `Requests` for the same paths. ALB access logs show client IPs outside the CloudFront ranges and `domain_name` = `origin.quotes.example.com`. The service logs show no `X-Amz-Cf-Id` header on most requests.',
+      fix: 'Use a VPC origin, or the prefix list plus the header check. Delete origin DNS records that the distribution does not use. A hidden name is not a control, because the ALB name and IPs stay reachable.',
+    },
+    {
+      title: 'The WAF blocks good traffic',
+      symptom: 'A customer integration starts to fail after a rule change.',
+      signals:
+        'After a managed rule group goes to Block, the 403 rate on `POST /v1/quotes` goes from 0.1% to 6%. Sampled requests match `SizeRestrictions_BODY`: bodies over 8 KB.',
+      fix: 'Set that rule to Count, or scope it down for the path. Start each new rule in Count.',
+    },
+    {
+      title: 'A rate limit by IP behind a shared NAT',
+      symptom: 'One large customer gets bursts of 403 responses.',
+      signals: 'WAF logs show one IP with 300 different API keys, and the rate rule `per-ip-2000` matches it every few minutes.',
+      fix: 'Key the rate rule by the API key header for requests that carry a key. Keep the IP key for requests with no key.',
+    },
+  ],
+  drill: {
+    id: '30.9.d',
+    type: 'defect',
+    exercise: 'defect',
+    proofs: ['b', 'a'],
+    prompt:
+      'An agent wrote the edge Terraform for `quotes-api`: the CloudFront distribution, the WAF web ACL, the ALB listeners, and the security group. Review them together. Mark the lines with defects.',
+    artifact: {
+      title: 'infra/edge.tf (AWS provider 5.x)',
+      language: 'hcl',
+      lines: [
+        'resource "aws_cloudfront_distribution" "quotes" {',
+        '  enabled    = true',
+        '  aliases    = ["quotes.example.com"]',
+        '  web_acl_id = aws_wafv2_web_acl.quotes.arn',
+        '  origin {',
+        '    origin_id   = "alb"',
+        '    domain_name = "origin.quotes.example.com"',
+        '    custom_origin_config {',
+        '      http_port              = 80',
+        '      https_port             = 443',
+        '      origin_protocol_policy = "https-only"',
+        '      origin_ssl_protocols   = ["TLSv1.2"]',
+        '    }',
+        '    custom_header {',
+        '      name  = "X-Origin-Verify"',
+        '      value = var.origin_verify_secret',
+        '    }',
+        '  }',
+        '  # default_cache_behavior, viewer_certificate, restrictions omitted',
+        '}',
+        '',
+        'resource "aws_wafv2_web_acl" "quotes" {',
+        '  provider = aws.us_east_1',
+        '  name     = "quotes-edge"',
+        '  scope    = "CLOUDFRONT"',
+        '  default_action {',
+        '    allow {}',
+        '  }',
+        '  # visibility_config blocks omitted in this excerpt',
+        '  rule {',
+        '    name     = "aws-core"',
+        '    priority = 1',
+        '    override_action {',
+        '      count {} # testing',
+        '    }',
+        '    statement {',
+        '      managed_rule_group_statement {',
+        '        name        = "AWSManagedRulesCommonRuleSet"',
+        '        vendor_name = "AWS"',
+        '      }',
+        '    }',
+        '  }',
+        '  rule {',
+        '    name     = "per-ip-no-key"',
+        '    priority = 2',
+        '    action {',
+        '      block {}',
+        '    }',
+        '    statement {',
+        '      rate_based_statement {',
+        '        limit                 = 2000',
+        '        evaluation_window_sec = 300',
+        '        aggregate_key_type    = "IP"',
+        '        scope_down_statement {',
+        '          not_statement {',
+        '            statement {',
+        '              size_constraint_statement {',
+        '                comparison_operator = "GT"',
+        '                size                = 0',
+        '                field_to_match {',
+        '                  single_header {',
+        '                    name = "x-api-key"',
+        '                  }',
+        '                }',
+        '                text_transformation {',
+        '                  priority = 0',
+        '                  type     = "NONE"',
+        '                }',
+        '              }',
+        '            }',
+        '          }',
+        '        }',
+        '      }',
+        '    }',
+        '  }',
+        '  rule {',
+        '    name     = "per-api-key"',
+        '    priority = 3',
+        '    action {',
+        '      block {}',
+        '    }',
+        '    statement {',
+        '      rate_based_statement {',
+        '        limit                 = 6000',
+        '        evaluation_window_sec = 300',
+        '        aggregate_key_type    = "CUSTOM_KEYS"',
+        '        custom_key {',
+        '          header {',
+        '            name = "x-api-key"',
+        '            text_transformation {',
+        '              priority = 0',
+        '              type     = "NONE"',
+        '            }',
+        '          }',
+        '        }',
+        '      }',
+        '    }',
+        '  }',
+        '}',
+        '',
+        'resource "aws_lb_listener" "https" {',
+        '  load_balancer_arn = aws_lb.quotes.arn',
+        '  port              = 443',
+        '  protocol          = "HTTPS"',
+        '  certificate_arn   = aws_acm_certificate.origin.arn',
+        '  default_action {',
+        '    type             = "forward"',
+        '    target_group_arn = aws_lb_target_group.quotes.arn',
+        '  }',
+        '}',
+        'resource "aws_lb_listener" "http" {',
+        '  load_balancer_arn = aws_lb.quotes.arn',
+        '  port              = 80',
+        '  protocol          = "HTTP"',
+        '  default_action {',
+        '    type             = "forward"',
+        '    target_group_arn = aws_lb_target_group.quotes.arn',
+        '  }',
+        '}',
+        '',
+        'resource "aws_security_group" "alb" {',
+        '  name   = "quotes-alb"',
+        '  vpc_id = var.vpc_id',
+        '  ingress {',
+        '    from_port       = 443',
+        '    to_port         = 443',
+        '    protocol        = "tcp"',
+        '    prefix_list_ids = [data.aws_ec2_managed_prefix_list.cloudfront_origin.id]',
+        '  }',
+        '  ingress {',
+        '    from_port   = 80',
+        '    to_port     = 80',
+        '    protocol    = "tcp"',
+        '    cidr_blocks = ["0.0.0.0/0"]',
+        '  }',
+        '}',
+      ],
+    },
+    defects: [
+      {
+        lines: [7, 111, 113, 116, 134],
+        title: 'A second listener on port 80 forwards to the same targets, open to the internet',
+        why: 'CloudFront uses only 443 (`https-only`). The port 80 listener forwards to the same target group, and the security group allows 80 from `0.0.0.0/0`. Anyone who resolves `origin.quotes.example.com` reaches the service on port 80 with no WAF and no TLS.',
+        fix: 'Delete the port 80 listener and the port 80 ingress rule. If a redirect is needed, put it on CloudFront.',
+      },
+      {
+        lines: [106, 107, 128],
+        title: 'The origin sends the secret header, but no listener rule checks it',
+        why: 'The 443 listener forwards every request. The security group allows the CloudFront prefix list, which matches every distribution, so an attacker distribution with this ALB as origin skips your WAF.',
+        fix: 'Set the default action to a fixed 403 response. Add a listener rule that forwards only when `X-Origin-Verify` equals the secret. Better: use a CloudFront VPC origin with an internal ALB.',
+      },
+      {
+        lines: [33, 34],
+        title: 'The core rule set is in Count mode with no end date',
+        why: '`override_action { count {} }` makes every rule in the group count instead of block. The comment says "testing", but nothing ends the test, so the core protections block nothing.',
+        fix: 'Review the sampled matches, then set `override_action { none {} }`. Exclude or scope down single rules that block good traffic, such as `SizeRestrictions_BODY` for one path.',
+      },
+    ],
+    decoys: [
+      {
+        lines: [52, 53, 86, 89],
+        why: 'The rate rules use a 5-minute window. Requests with no `x-api-key` header get 2,000 per IP on every path. Requests with a key get a custom key on that header, so customers behind one NAT do not share a counter. This is correct.',
+      },
+    ],
+    explanation:
+      'Each resource looks complete alone. The CloudFront block even sends the secret header. The defects sit between resources: a listener that CloudFront never uses, a header that nobody checks, and a rule group that only counts.',
+  },
+  retrieval: [
+    {
+      id: '30.9.r1',
+      type: 'drill',
+      exercise: 'drill',
+      proofs: ['e', 'a'],
+      prompt:
+        'Incident drill. During a sale, `quotes-api` p99 latency is 4 s and target 5xx errors rise. Find the cause in noisy data and choose the first mitigation. State the evidence for each choice.',
+      steps: [
+        {
+          id: 's1',
+          situation: [
+            {
+              kind: 'metric',
+              chart: {
+                title: 'Requests per second, quotes-api',
+                unit: 'req/s',
+                x: ['13:00', '13:10', '13:20', '13:30', '13:40', '13:50', '14:00'],
+                series: [
+                  { label: 'CloudFront Requests', points: [3000, 3050, 2980, 3020, 3010, 2990, 3040] },
+                  { label: 'ALB RequestCount', points: [3010, 3060, 9800, 21000, 27000, 27200, 26900] },
+                  { label: 'WAF BlockedRequests', points: [10, 12, 140, 390, 400, 410, 395] },
+                ],
+              },
+            },
+            {
+              kind: 'p',
+              text: 'A deploy of `quotes-api` 1.18 finished at 11:20. Its canary metrics were clean for 90 minutes. ECS CPU is at 95% on 20 tasks.',
+            },
+          ],
+          prompt: 'What does the data show?',
+          options: [
+            {
+              id: 'a',
+              text: 'About 24,000 req/s reach the ALB without passing CloudFront, so they skip the WAF.',
+              correct: true,
+              why: 'Every request through CloudFront also appears at the ALB, so ALB minus CloudFront is traffic from another path. The gap appears at 13:20 and grows to 9 times.',
+            },
+            {
+              id: 'b',
+              text: 'The WAF is under attack: blocked requests rose 40 times.',
+              correct: false,
+              why: 'This is a false lead. 400 blocks per second is a scanner that the managed rules stop. It is small next to the 24,000 extra req/s at the ALB.',
+            },
+            {
+              id: 'c',
+              text: 'The 1.18 deploy causes retries that multiply the requests.',
+              correct: false,
+              why: 'This is a false lead. The deploy finished two hours earlier with clean canary metrics, and client retries would also pass CloudFront.',
+            },
+            {
+              id: 'd',
+              text: 'The CloudFront cache hit ratio dropped, so more requests go to the origin.',
+              correct: false,
+              why: 'Cache misses can raise origin requests up to the CloudFront request count, never above it. The ALB sees 9 times more.',
+            },
+          ],
+        },
+        {
+          id: 's2',
+          situation: [
+            {
+              kind: 'artifact',
+              artifact: {
+                title: 'ALB access log (sample, 13:41) and quotes-api log',
+                language: 'log',
+                lines: [
+                  'https 2026-11-30T13:41:02.118Z app/quotes-alb/7c1d 203.0.113.77:51122 10.0.12.40:8080 0.000 3.912 0.000 200 200 412 1880 "POST https://origin.quotes.example.com:443/v1/quotes HTTP/1.1" "python-httpx/0.27.0" TLS_AES_128_GCM_SHA256 TLSv1.3 arn:aws:elasticloadbalancing:us-east-1:111122223333:targetgroup/quotes/9a1 "Root=1-674b1a2e-3f0c9d1e2b7a" "origin.quotes.example.com" "arn:aws:acm:us-east-1:111122223333:certificate/5e7" 0 2026-11-30T13:40:58.205Z "forward" "-" "-" "10.0.12.40:8080" "200" "-" "-"',
+                  'https 2026-11-30T13:41:02.130Z app/quotes-alb/7c1d 130.176.12.88:40310 10.0.13.17:8080 0.000 3.887 0.000 200 200 398 1902 "POST https://quotes.example.com:443/v1/quotes HTTP/1.1" "Amazon CloudFront" TLS_AES_128_GCM_SHA256 TLSv1.3 arn:aws:elasticloadbalancing:us-east-1:111122223333:targetgroup/quotes/9a1 "Root=1-674b1a2e-8d2e4c" "quotes.example.com" "arn:aws:acm:us-east-1:111122223333:certificate/5e7" 0 2026-11-30T13:40:58.243Z "forward" "-" "-" "10.0.13.17:8080" "200" "-" "-"',
+                  '{"level":"info","route":"POST /v1/quotes","status":200,"duration_ms":3890,"client_ip":"203.0.113.77","cf_id":null,"host":"origin.quotes.example.com"}',
+                  '{"level":"info","route":"POST /v1/quotes","status":200,"duration_ms":3871,"client_ip":"130.176.12.88","cf_id":"kX3n9Q2b...","host":"quotes.example.com"}',
+                ],
+              },
+            },
+            {
+              kind: 'p',
+              text: 'A count over 5 minutes: 89% of ALB requests have `domain_name` = `origin.quotes.example.com` and a client IP outside the CloudFront prefix list.',
+            },
+          ],
+          prompt: 'Which statement does this evidence support?',
+          options: [
+            {
+              id: 'a',
+              text: 'The attack uses the `origin.` host name and connects to the ALB directly, from non-CloudFront IPs with no `X-Amz-Cf-Id`.',
+              correct: true,
+              why: 'The SNI and host are the origin name, the client IP is not a CloudFront address, and the service sees no CloudFront ID. All three point to the bypass.',
+            },
+            {
+              id: 'b',
+              text: 'CloudFront forwards the attack, because both log lines reach the same target group.',
+              correct: false,
+              why: 'Only the second line comes from CloudFront: user agent "Amazon CloudFront", a CloudFront IP, and a `cf_id`. The attack lines have none of these.',
+            },
+            {
+              id: 'c',
+              text: 'The service is slow for one tenant, because both requests take about 3.9 s.',
+              correct: false,
+              why: 'Both requests are slow because the tasks are saturated. The slowness is the effect, not the cause.',
+            },
+            {
+              id: 'd',
+              text: 'The ALB TLS policy is broken, because both connections use TLS 1.3.',
+              correct: false,
+              why: 'TLS 1.3 is correct. It says nothing about the path of the request.',
+            },
+          ],
+        },
+        {
+          id: 's3',
+          situation: [
+            {
+              kind: 'p',
+              text: 'The ALB security group allows 443 from `0.0.0.0/0`. The distribution already sends `X-Origin-Verify`. Route 53 has `origin.quotes.example.com` as an A alias to the ALB, and the distribution uses that name as its origin.',
+            },
+          ],
+          prompt: 'What is the first mitigation?',
+          options: [
+            {
+              id: 'a',
+              text: 'Close the origin: restrict the security group to the CloudFront prefix list, and add the listener rule that checks the secret header. Then all traffic passes the WAF, and you add a rate rule.',
+              correct: true,
+              why: 'The attack depends on the direct path. Closing it moves the traffic through the WAF, where rate rules can stop it. Do not delete the `origin.` record now: the distribution uses it, so your real traffic would fail too.',
+            },
+            {
+              id: 'b',
+              text: 'Scale the ECS service from 20 to 80 tasks.',
+              correct: false,
+              why: 'This is the "restart refills the pool" kind of action. The attacker scales too, the bill grows four times, and the WAF still sees nothing.',
+            },
+            {
+              id: 'c',
+              text: 'Roll back the 1.18 deploy.',
+              correct: false,
+              why: 'The deploy is a false lead. Its canary was clean, and the extra traffic does not come from your clients.',
+            },
+            {
+              id: 'd',
+              text: 'Add a rate-based rule of 500 per IP to the web ACL.',
+              correct: false,
+              why: 'The attack traffic does not pass the web ACL, so the rule never sees it. Close the bypass first.',
+            },
+          ],
+        },
+      ],
+      debrief: [
+        'The ratio of ALB requests to CloudFront requests found the bypass in one step.',
+        'The WAF block spike and the earlier deploy were false leads: one was a small scanner, the other had clean canary data.',
+        'The access log fields (client IP, `domain_name`, user agent) and the missing CloudFront ID confirmed the path.',
+        'The first mitigation closed the origin. Scaling out would only have grown the bill. After the fix, the WAF rate rules face the attack.',
+        'A DNS record is not a control. The attacker still knows the ALB name and IPs, so the security group and the header check do the work.',
+      ],
+      explanation:
+        'When the origin sees more traffic than the edge, look for a path around the edge before you tune the edge.',
+    },
+    {
+      id: '30.9.r2',
+      type: 'numeric',
+      exercise: 'estimate',
+      proofs: ['d'],
+      prompt:
+        'Estimate the monthly AWS WAF cost. There are 2 web ACLs (production and staging), 6 rules or rule groups in each, and 900 million requests per month in total. WAF costs $5 per web ACL, $1 per rule per month, and $0.60 per million requests. No Bot Control.',
+      unit: '$/month',
+      answer: 562,
+      tolerance: { kind: 'ratio', factor: 2 },
+      steps: [
+        'Web ACLs: 2 × $5 = $10.',
+        'Rules: 12 × $1 = $12.',
+        'Requests: 900 × $0.60 = $540.',
+        'Total: about $562 per month. The request fee dominates, so the cost grows with traffic, also attack traffic.',
+      ],
+      explanation:
+        'WAF cost is mostly the request fee at volume. Bot Control and fraud rule groups add per-request fees on top, so state which groups the design uses.',
+    },
+    {
+      id: '30.9.r3',
+      type: 'choice',
+      exercise: 'tradeoff',
+      proofs: ['c'],
+      justify: true,
+      prompt:
+        '`quotes-api` earns about $4,000 per hour at peak. Last year, one L7 attack caused 2 hours of degraded service. The team has 24/7 on-call and a tested WAF rate rule. Shield Advanced costs $3,000 per month with a 1-year commitment. What do you decide?',
+      options: [
+        {
+          id: 'a',
+          text: 'No Shield Advanced now. Keep WAF with rate rules and origin lock-down, and record a trigger to revisit, such as a second attack or higher revenue per hour.',
+          correct: true,
+          why: 'Expected loss is about $8,000 per year against $36,000 per year for the service. The team can respond itself. The trigger makes the decision reversible.',
+        },
+        {
+          id: 'b',
+          text: 'Buy Shield Advanced, because any DDoS risk is too high.',
+          correct: false,
+          why: 'The cost is four times the expected loss. The decision needs numbers, not fear.',
+        },
+        {
+          id: 'c',
+          text: 'Buy Shield Advanced for the cost protection on scale-out.',
+          correct: false,
+          why: 'Cost protection credits scale-out charges during an attack. With origin lock-down and rate rules, scale-out stays small, so the credit is worth less than the fee.',
+        },
+        {
+          id: 'd',
+          text: 'Remove the WAF and rely on Shield Standard to save $190 per month.',
+          correct: false,
+          why: 'Shield Standard does not stop HTTP floods. The WAF is the L7 control.',
+        },
+      ],
+      explanation:
+        'Compare the yearly cost with the expected yearly loss, and add the value of the response team for your on-call capacity. Record the trigger that changes the answer.',
+    },
+    {
+      id: '30.9.r4',
+      type: 'choice',
+      exercise: 'predict',
+      proofs: ['a'],
+      prompt:
+        'The ALB security group allows 443 only from the CloudFront origin-facing prefix list. No listener rule checks a header. An attacker creates their own CloudFront distribution with your ALB DNS name as its origin. What happens to their requests?',
+      options: [
+        {
+          id: 'a',
+          text: 'They reach your ALB from CloudFront IPs, pass the security group, and skip your WAF.',
+          correct: true,
+          why: 'The prefix list holds the IP ranges of all CloudFront distributions. The security group cannot tell your distribution from theirs.',
+        },
+        {
+          id: 'b',
+          text: 'The security group blocks them, because the distribution is not yours.',
+          correct: false,
+          why: 'Security groups match IP ranges. All distributions share the CloudFront ranges.',
+        },
+        {
+          id: 'c',
+          text: 'CloudFront refuses to use an origin in another account.',
+          correct: false,
+          why: 'CloudFront accepts any public host name as a custom origin.',
+        },
+        {
+          id: 'd',
+          text: 'Your WAF inspects them, because they pass through CloudFront.',
+          correct: false,
+          why: 'Your web ACL is attached to your distribution. Their distribution has no WAF, or their own.',
+        },
+      ],
+      explanation: 'The prefix list proves "from CloudFront", not "from my distribution". The secret header or a VPC origin proves the second.',
+    },
+    {
+      id: '30.9.r5',
+      type: 'defect',
+      exercise: 'defect',
+      proofs: ['b'],
+      prompt: 'An agent changed the DNS records for `quotes.example.com` as part of the lock-down. Review the file. Mark the lines with defects, or approve it.',
+      artifact: {
+        title: 'infra/dns.tf',
+        language: 'hcl',
+        lines: [
+          'data "aws_route53_zone" "main" {',
+          '  name = "example.com"',
+          '}',
+          '',
+          'resource "aws_route53_record" "quotes_a" {',
+          '  zone_id = data.aws_route53_zone.main.zone_id',
+          '  name    = "quotes.example.com"',
+          '  type    = "A"',
+          '  alias {',
+          '    name                   = aws_cloudfront_distribution.quotes.domain_name',
+          '    zone_id                = aws_cloudfront_distribution.quotes.hosted_zone_id',
+          '    evaluate_target_health = false',
+          '  }',
+          '}',
+          '',
+          'resource "aws_route53_record" "quotes_aaaa" {',
+          '  zone_id = data.aws_route53_zone.main.zone_id',
+          '  name    = "quotes.example.com"',
+          '  type    = "AAAA"',
+          '  alias {',
+          '    name                   = aws_cloudfront_distribution.quotes.domain_name',
+          '    zone_id                = aws_cloudfront_distribution.quotes.hosted_zone_id',
+          '    evaluate_target_health = false',
+          '  }',
+          '}',
+          '',
+          '# origin.quotes.example.com removed in this change; CloudFront uses a VPC origin',
+        ],
+      },
+      defects: [],
+      explanation:
+        'Approve. Both records alias the public name to the CloudFront distribution, and no record points to the ALB. `evaluate_target_health = false` is required for CloudFront alias targets. The AAAA record is correct when the distribution has IPv6 on, which is the default. The comment on line 27 matches the VPC origin design.',
+    },
+  ],
+  checklist: [
+    'Can any client reach the origin by a path that skips the edge (public ALB, other listeners, origin DNS records, other CloudFront distributions)?',
+    'Does the origin require proof of the edge: a VPC origin, or the prefix list plus a secret header?',
+    'Do new WAF rules start in Count, and does any rule stay in Count with no end date?',
+    'Does each rate-based rule use a key that matches the client identity?',
+    'Does the design state the monthly WAF cost and the reason for or against Shield Advanced?',
+  ],
+  glossary: [
+    'edge-protection',
+    'volumetric-attack',
+    'protocol-attack',
+    'http-flood',
+    'waf-web-acl',
+    'managed-rule-group',
+    'waf-aggregation-key',
+    'waf-count-mode',
+    'body-inspection-limit',
+    'oversize-handling',
+    'shield-standard',
+    'shield-advanced',
+    'shield-response-team',
+    'origin-lock-down',
+    'origin-bypass',
+    'cloudfront-origin-prefix-list',
+    'cloudfront-vpc-origin',
+    'origin-verify-header',
+    'certificate-transparency-log',
+  ],
+};

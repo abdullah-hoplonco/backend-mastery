@@ -47,6 +47,51 @@ export const diagrams: Diagram[] = [
     ],
   },
   {
+    id: 'd03-2-tail-loss',
+    title: 'A lost last segment waits 200 ms',
+    cols: 3,
+    rows: 4,
+    nodes: [
+      { id: 'c0', kind: 'client', label: 'Client t=0', sub: 'sends request', col: 0, row: 0 },
+      { id: 'lost', kind: 'note', label: 'Dropped', sub: 'no ACK comes back', col: 1, row: 0 },
+      { id: 'c1', kind: 'client', label: 'Client t=200 ms', sub: 'RTO fires', col: 0, row: 1 },
+      { id: 's2', kind: 'service', label: 'Server', sub: 'gets request', col: 2, row: 2 },
+      { id: 'c3', kind: 'client', label: 'Client', sub: 'about 200 ms late', col: 0, row: 3 },
+    ],
+    edges: [
+      { id: 'req', from: 'c0', to: 'lost', kind: 'sync', label: 'request' },
+      { id: 'wait', from: 'c0', to: 'c1', kind: 'link', label: 'waits' },
+      { id: 'retx', from: 'c1', to: 's2', kind: 'sync', label: 'retransmit' },
+      { id: 'resp', from: 's2', to: 'c3', kind: 'reply', label: 'response' },
+    ],
+    groups: [
+      { id: 'gcl', label: 'client host', col: 0, row: 0, w: 1, h: 4 },
+      { id: 'gsv', label: 'server host', col: 2, row: 0, w: 1, h: 4 },
+    ],
+    steps: [
+      {
+        caption: 'The client sends a small request in one segment on a pooled connection. A congested hop drops the segment.',
+        active: ['c0', 'lost', 'req'],
+        failed: ['req'],
+        packet: 'req',
+      },
+      {
+        caption: 'No later segment reaches the server, so the server sends no duplicate ACK. Fast retransmit cannot start.',
+        active: ['c0', 'c1', 'wait'],
+      },
+      {
+        caption: 'The loss probe timer or the retransmission timer fires. With one segment in flight, both wait at least 200 ms. The kernel sends the segment again.',
+        active: ['c1', 's2', 'retx'],
+        packet: 'retx',
+      },
+      {
+        caption: 'The server answers as usual. The call succeeds, but it took about 200 ms more than normal. No log shows an error.',
+        active: ['s2', 'c3', 'resp'],
+        packet: 'resp',
+      },
+    ],
+  },
+  {
     id: 'd03-tcp-flow-window',
     title: 'Flow control with the receive window',
     cols: 3,
@@ -112,7 +157,13 @@ export const glossary: GlossaryTerm[] = [
     id: 'retransmission-timeout',
     term: 'Retransmission timeout (RTO)',
     definition:
-      'The time a TCP sender waits for an acknowledgment before it sends a segment again. On Linux the minimum is 200 ms, and the first SYN waits 1 s. The timeout doubles after each retry.',
+      'The time a TCP sender waits for an acknowledgment before it sends a segment again. On Linux it is the smoothed RTT plus at least 200 ms. The first SYN waits 1 s. The timeout doubles after each retry.',
+  },
+  {
+    id: 'fast-retransmit',
+    term: 'Fast retransmit',
+    definition:
+      'Loss recovery that resends a segment when later segments arrive and the receiver sends duplicate ACKs. It costs about one extra RTT. It cannot work when the lost segment is the last one in flight.',
   },
   {
     id: 'receive-window',
@@ -154,12 +205,12 @@ export const glossary: GlossaryTerm[] = [
 
 export const lesson: Lesson = {
   id: '03.2',
-  title: 'TCP: handshake, reliability, flow and congestion control',
+  title: 'TCP: handshake and reliability',
   minutes: 25,
   objectives: [
-    'Calculate the minimum time to open a TCP connection from the round-trip time.',
-    'Calculate how many round trips a response needs on a new connection, from the slow start rule.',
-    'Identify retransmission, zero-window and connect-timeout problems from kernel counters and logs.',
+    'Calculate connection setup time from the round-trip time, and predict the delay that one lost packet adds to tail latency.',
+    'Identify retransmission timeouts, SYN retries and zero-window stalls from kernel counters and logs.',
+    'Find a latency budget or a timeout that ignores the cost of packet loss.',
   ],
   pretest: [
     {
@@ -200,39 +251,61 @@ export const lesson: Lesson = {
       id: '03.2.p2',
       type: 'choice',
       exercise: 'predict',
-      prompt: 'The RTT is 100 ms. A client downloads a 1 MB file twice: once on a new TCP connection, and once on a connection that sent data a moment ago. Which is faster?',
+      prompt:
+        'An internal call has an RTT of 0.5 ms and normally takes 3 ms. The request and the response fit in one segment each. The network drops the response segment once. About how long does this call take?',
       options: [
         {
           id: 'a',
-          text: 'The recent connection, by several round trips.',
+          text: 'About 200 ms.',
           correct: true,
-          why: 'A new connection pays one round trip for the handshake. Then slow start needs about 7 round trips for 1 MB. A recent connection already has a large congestion window.',
+          why: 'No later segment follows the lost one, so no duplicate ACKs arrive. The server waits for its loss probe or retransmission timer. With one segment in flight, both wait at least 200 ms on Linux.',
         },
         {
           id: 'b',
-          text: 'Both take the same time after the handshake, because the link bandwidth is the same.',
+          text: 'About 3.5 ms, because TCP resends after one extra RTT.',
           correct: false,
-          why: 'Bandwidth is not the limit at first. The congestion window limits a new connection, and it grows only once per round trip.',
+          why: 'One extra RTT is the cost of fast retransmit. It needs later segments to trigger duplicate ACKs, and a one-segment response has none.',
         },
         {
           id: 'c',
-          text: 'The new connection, because its buffers are empty.',
+          text: 'About 1 s.',
           correct: false,
-          why: 'Empty buffers do not help the sender. The small starting congestion window is the bottleneck.',
+          why: '1 s is the first timeout for a SYN, before the kernel has an RTT sample. On an open connection, the timeout starts near 200 ms.',
+        },
+        {
+          id: 'd',
+          text: 'The call fails with a connection error.',
+          correct: false,
+          why: 'TCP recovers the loss without telling the application. The call succeeds, only later, so error metrics show nothing.',
         },
       ],
       explanation:
-        'A new connection pays for the handshake and for slow start. On long paths, slow start often costs more than the handshake.',
+        'On a fast network, one lost packet can make a call 60 times slower. The loss shows up in tail latency, not in error rates.',
     },
   ],
   scenario: [
     {
       kind: 'p',
-      text: 'An orders service in `eu-west-1` calls a payments API in `us-east-1`. The RTT is 70 ms. The payments server reports 20 ms per request, but the orders service measures 240 ms at p50.',
+      text: 'The orders service calls the inventory service in the same zone. After a change to the node pool, p99 latency rises from 11 ms to 212 ms. The p50 stays at 4 ms, and the error rate is flat.',
+    },
+    {
+      kind: 'artifact',
+      artifact: {
+        title: 'orders node: nstat -az (counters since boot; the node started at the change)',
+        language: 'shell',
+        lines: [
+          '$ nstat -az TcpRetransSegs TcpExtTCPTimeouts TcpExtTCPLossProbes TcpExtTCPSynRetrans',
+          '#kernel',
+          'TcpRetransSegs                  48211              0.0',
+          'TcpExtTCPTimeouts               20877              0.0',
+          'TcpExtTCPLossProbes             19504              0.0',
+          'TcpExtTCPSynRetrans             1630               0.0',
+        ],
+      },
     },
     {
       kind: 'p',
-      text: 'The client opens a new connection for each call. One round trip goes to the TCP handshake, one to TLS, and one to the request. The agent that wrote the client set a 100 ms connect timeout, and 2% of calls fail at peak.',
+      text: 'A team member wants to add pods. The lead must explain the step of exactly 200 ms first. It is the cost of one lost packet, and more pods do not remove it.',
     },
   ],
   segments: [
@@ -245,18 +318,18 @@ export const lesson: Lesson = {
           text: '{{term:tcp}} gives a reliable, ordered byte stream between two sockets. IP can drop, reorder or duplicate packets. TCP numbers each byte, waits for acknowledgments, and sends lost data again.',
         },
         {
-          kind: 'p',
-          text: 'TCP also protects the receiver and the network. Flow control stops a fast sender from filling a slow receiver. Congestion control stops all senders together from filling the network.',
-        },
-        {
           kind: 'table',
           head: ['Mechanism', 'Protects', 'Cost you can see'],
           rows: [
             ['Handshake', 'Both ends agree on state', '1 RTT per new connection'],
-            ['ACK and retransmission', 'Data integrity and order', 'About 1 RTT per loss, 200 ms or more on a timeout'],
+            ['ACK and retransmission', 'Data integrity and order', '1 RTT per loss, or 200 ms and more on a timeout'],
             ['Receive window', 'The receiver buffer', 'Throughput cap of window / RTT'],
             ['Congestion window', 'The network', 'Several RTTs to reach full speed'],
           ],
+        },
+        {
+          kind: 'p',
+          text: 'The application sees none of this. A loss that TCP repairs looks like a slow call, not like an error. So reliability problems show first in latency percentiles.',
         },
       ],
     },
@@ -291,15 +364,19 @@ export const lesson: Lesson = {
     },
     {
       id: '03.2.s3',
-      heading: 'Reliability: acknowledgments and retransmission',
+      heading: 'How TCP recovers a lost segment',
       blocks: [
         {
           kind: 'p',
-          text: 'The receiver acknowledges the bytes it has. If three duplicate ACKs arrive, the sender assumes a loss and sends the segment again at once. This fast retransmit costs about one extra RTT. Linux also detects loss from ACK timing (RACK), with a similar cost. If no ACK arrives at all, the sender waits for the {{term:retransmission-timeout}}.',
+          text: 'The receiver acknowledges the bytes it has. When a segment is missing, each later segment makes the receiver send a duplicate ACK. Three duplicates start {{term:fast-retransmit}}, which costs about one extra RTT. Linux also detects loss from ACK timing (RACK), with a similar cost.',
         },
         {
           kind: 'p',
-          text: 'On Linux the minimum RTO is 200 ms. A lost SYN is worse: the first retry waits 1 s, and each retry doubles the wait. With the default `net.ipv4.tcp_syn_retries = 6`, `connect()` gives up after about 127 s.',
+          text: 'When no ACK arrives at all, the sender waits for the {{term:retransmission-timeout}}. Linux sets it to the smoothed RTT plus a variance term of at least 200 ms. So on a 0.5 ms path, `ss -ti` shows `rto:201`, not `rto:2`.',
+        },
+        {
+          kind: 'p',
+          text: 'A lost SYN or SYN-ACK is worse. The kernel has no RTT sample yet, so the first retry waits 1 s. Each retry doubles the wait. With the default `net.ipv4.tcp_syn_retries = 6`, `connect()` gives up after about 127 s.',
         },
         {
           kind: 'table',
@@ -316,13 +393,52 @@ export const lesson: Lesson = {
           kind: 'ask',
           question: 'Why does a latency histogram show a peak at about 1 s and another at about 3 s?',
           answer:
-            'These are connections that lost one or two SYN packets. The first SYN retry happens after 1 s, and the second after 3 s in total. The peaks point to packet loss or a full SYN queue on the server.',
+            'These are connections that lost one or two SYN or SYN-ACK packets. The first retry happens after 1 s, and the second after 3 s in total. The peaks point to packet loss or a full SYN queue on the server.',
         },
       ],
     },
     {
       id: '03.2.s4',
-      heading: 'Flow control and the bandwidth-delay product',
+      heading: 'One lost packet in the tail',
+      blocks: [
+        {
+          kind: 'p',
+          text: 'Most service calls are small. The request and the response often fit in one segment each. When such a segment is lost, no later segment exists to cause duplicate ACKs. The sender must wait for the timeout.',
+        },
+        {
+          kind: 'diagram',
+          diagramId: 'd03-2-tail-loss',
+          caption: 'A one-segment message has no fast path for recovery. The call waits for the 200 ms timer.',
+        },
+        {
+          kind: 'table',
+          head: ['Lost packet', 'Recovery', 'Added delay'],
+          rows: [
+            ['A segment in the middle of a large response', 'Fast retransmit or RACK', 'About 1 RTT'],
+            ['The last segments of a multi-segment response', 'Tail loss probe, else RTO', 'A few RTT, else 200 ms or more'],
+            ['A one-segment request or response', 'Tail loss probe or RTO', 'About 200 ms or more'],
+            ['A SYN or SYN-ACK', 'SYN timer', '1 s, then 3 s'],
+            ['A pure ACK', 'The next ACK covers it', 'Usually none'],
+          ],
+        },
+        {
+          kind: 'p',
+          text: 'Linux first tries a tail loss probe: it sends the last segment again after about 2 RTT, and `TcpExtTCPLossProbes` counts it. With only one segment in flight, the probe waits 2 RTT plus 200 ms, because the receiver can delay its ACK. The probe never waits longer than the RTO. So a lost one-segment message costs about 200 ms either way.',
+        },
+        {
+          kind: 'p',
+          text: 'To predict the tail, multiply the packet loss rate by the data packets per call. That is the share of calls that wait for a timer. If the share is above 1%, p99 moves up by about 200 ms. If it is between 0.1% and 1%, only p99.9 moves.',
+        },
+        {
+          kind: 'notice',
+          level: 'caution',
+          text: 'A client timeout below about 200 ms turns each of these slow calls into an error. A retry then adds load, often on the same lossy path.',
+        },
+      ],
+    },
+    {
+      id: '03.2.s5',
+      heading: 'Flow control and congestion control, in short',
       blocks: [
         {
           kind: 'p',
@@ -335,163 +451,147 @@ export const lesson: Lesson = {
         },
         {
           kind: 'p',
-          text: 'The window also limits throughput on long paths. Maximum throughput is window / RTT. To fill a path, the window must be at least the {{term:bandwidth-delay-product}}. For 1 Gbit/s and 70 ms, that is 8.75 MB, which is more than the Linux default maximum of 6 MB in `net.ipv4.tcp_rmem`.',
-        },
-      ],
-    },
-    {
-      id: '03.2.s5',
-      heading: 'Congestion control and slow start',
-      blocks: [
-        {
-          kind: 'p',
-          text: 'The sender also keeps a {{term:congestion-window}}. It sends at most the smaller of cwnd and rwnd. A new connection starts in {{term:slow-start}} with 10 segments. Each segment carries up to one {{term:mss}} of payload, 1460 bytes when the {{term:mtu}} is 1500.',
-        },
-        {
-          kind: 'metric',
-          chart: {
-            title: 'cwnd of one new connection (CUBIC, one loss)',
-            unit: 'segments',
-            x: ['RTT 1', 'RTT 2', 'RTT 3', 'RTT 4', 'RTT 5', 'RTT 6', 'RTT 7', 'RTT 8'],
-            series: [{ label: 'cwnd', points: [10, 20, 40, 80, 160, 112, 118, 126] }],
-          },
+          text: 'Maximum throughput is window / RTT. To fill a path, the window must be at least the {{term:bandwidth-delay-product}}. For 1 Gbit/s and 70 ms, that is 8.75 MB, more than the Linux default maximum of 6 MB in `net.ipv4.tcp_rmem`.',
         },
         {
           kind: 'p',
-          text: 'The window doubles each RTT until a loss occurs. CUBIC, the Linux default, then cuts it to 70% and grows it more slowly. By default, Linux also resets cwnd after the connection is idle for longer than one RTO (`tcp_slow_start_after_idle = 1`).',
+          text: 'The sender also keeps a {{term:congestion-window}} that protects the network. A new connection starts in {{term:slow-start}} with 10 segments of one {{term:mss}} each, about 14 KB when the {{term:mtu}} is 1500. The window doubles each RTT. A loss cuts it, so loss also lowers throughput after the recovery.',
         },
         {
           kind: 'notice',
           level: 'note',
-          text: 'Slow start is why a reused, recently active connection is much faster for large responses. Module M04 covers connection reuse and pools.',
+          text: 'Lesson 04.4 counts the slow start rounds of a large response on a cold connection. Here, remember the direction: new connections and loss both make transfers slower.',
         },
       ],
     },
   ],
   worked: {
-    title: 'Time for a 60 KB response on a new connection',
+    title: 'Predict p99 for an internal call with packet loss',
     problem: [
       {
         kind: 'p',
-        text: 'A service in Frankfurt calls a service in Virginia over plain TCP. The RTT is 90 ms. The response is 60 KB (61,440 bytes). The MSS is 1460 bytes and the initial cwnd is 10 segments. Ignore server time.',
+        text: 'The orders service calls inventory in the same zone. The RTT is 0.5 ms, and a call takes 4 ms at p50. Calls use pooled connections. The request and the response are one segment each. A faulty node drops 0.8% of packets. 2% of calls open a new connection.',
       },
     ],
     steps: [
       {
-        text: 'Handshake: the client can send the request after 1 RTT = 90 ms.',
+        text: 'Setup cost of a new connection: 1 RTT = 0.5 ms before the request. Inside one zone, this cost is small.',
         fade: 0,
       },
       {
-        text: 'Count the segments: 61,440 / 1460 ≈ 42.1, so the response needs 43 segments.',
+        text: 'Count the data packets per call: one request segment and one response segment. Share of calls with a lost data packet: 2 × 0.8% = 1.6%.',
         fade: 1,
       },
       {
-        text: 'Slow start rounds: round 1 sends 10 segments, round 2 sends 20 (30 in total), round 3 sends the last 13. The response needs 3 rounds.',
+        text: 'Find the recovery: each message is one segment, so no duplicate ACKs arrive. The loss probe or the RTO fires after about 200 ms. These calls take about 204 ms.',
+        fade: 1,
+      },
+      {
+        text: 'Place the slow calls: 1.6% is more than 1%, so the p99 call is one of them. Predict p99 at about 204 ms, while p50 stays at 4 ms.',
         fade: 2,
       },
       {
-        text: 'Each round costs 1 RTT, because the sender waits for ACKs to grow the window. Data time = 3 × 90 ms = 270 ms.',
-        fade: 1,
+        text: 'Add SYN loss: 2% of calls are new, with a SYN and a SYN-ACK each. 2 × 0.8% × 2% ≈ 0.03% of calls wait 1 s. That is below 0.1%, so it shows only beyond p99.9.',
+        fade: 2,
       },
       {
-        text: 'Total: 90 ms handshake + 270 ms data = 360 ms, which is 4 RTT.',
-        fade: 0,
-      },
-      {
-        text: 'Compare with a warm connection whose cwnd is above 43 segments: the response arrives in 1 RTT = 90 ms.',
+        text: 'Select the action: find and remove the lossy hop. More pods do not change the loss rate, and retries do not help a call that succeeds slowly.',
         fade: 0,
       },
     ],
     result:
-      'The new connection needs 360 ms. The warm connection needs 90 ms. On long paths, the handshake and slow start cost more than the server work.',
+      'Predict p99 at about 204 ms and a small 1 s tail. The step size of 200 ms identifies a timeout after packet loss. The fix is on the network path, not in capacity.',
   },
   failureModes: [
     {
-      title: 'Packet loss and retransmissions',
-      symptom: 'p50 latency is normal, but p99 latency increases by steps of 200 ms or 1 s. Large transfers become slow.',
+      title: 'Packet loss raises tail latency',
+      symptom: 'p50 latency is normal, but p99 latency increases by steps of about 200 ms or 1 s. Error rates do not change.',
       signals:
-        '`nstat` shows `TcpRetransSegs` and `TcpTimeouts` increasing. `ss -ti` shows lines such as `rto:204 retrans:0/37`. A host on the path logs `nf_conntrack: table full, dropping packet`.',
-      fix: 'Find the hop that drops packets: a full conntrack table, an overloaded NAT, or a bad link. Fix that hop. Retries in the application do not fix loss; they add load.',
+        '`nstat` shows `TcpRetransSegs` and `TcpExtTCPTimeouts` increasing. `ss -ti` shows lines such as `rto:204 retrans:0/37`. A host on the path logs `nf_conntrack: nf_conntrack: table full, dropping packet`.',
+      fix: 'Find the hop that drops packets: a full conntrack table, an overloaded NAT, or a bad link. Fix that hop. Alert on the rate of `TcpExtTCPTimeouts` per node, so loss shows before p99 does.',
     },
     {
       title: 'Connect hangs on an unreachable host',
       symptom: 'A dependency host disappears. Requests to the caller pile up and memory grows. After about two minutes, a wave of errors arrives.',
       signals:
         '`ss -tn state syn-sent` shows hundreds of sockets. Logs show `Error: connect ETIMEDOUT 10.0.4.12:5432` about 127 s after each attempt.',
-      fix: 'Set an application connect timeout. Inside a region, 1 to 3 s is common. Across regions, use several RTTs, so that one lost SYN does not fail the call.',
+      fix: 'Set an application connect timeout. Inside a region, 1 to 3 s is common. A shorter timeout turns each lost SYN into an error, so pair it with a retry to another endpoint.',
     },
     {
       title: 'Throughput cap on a long path',
       symptom: 'A cross-region backup copies at 40 Mbit/s on a 10 Gbit/s link with an RTT of 80 ms. CPU and disk are idle.',
       signals:
         'Throughput is close to window / RTT: 400 KB / 0.08 s = 40 Mbit/s. `ss -ti` shows a small `rcv_space` or `snd_wnd`. If throughput is near 64 KB / RTT, a middlebox removed the window scale option from the SYN.',
-      fix: 'Keep window scaling on and increase the maximum of `net.ipv4.tcp_rmem` and `tcp_wmem` to the bandwidth-delay product. Use parallel streams if you cannot change the buffers.',
+      fix: 'Keep window scaling on, and increase the maximum of `net.ipv4.tcp_rmem` and `tcp_wmem` to the bandwidth-delay product. Use parallel streams if you cannot change the buffers.',
     },
   ],
   drill: {
     id: '03.2.d',
     type: 'defect',
     exercise: 'defect',
+    proofs: ['b', 'a', 'd'],
     prompt:
-      'An agent wrote a latency budget for a cross-region call. The checkout SLO for this step is 250 ms. Mark the lines with wrong calculations or settings that fail under real conditions.',
+      'An agent wrote a latency budget for a cross-region call. The SLO for this step is 250 ms at p50 and 400 ms at p99. Mark the lines with wrong calculations or settings that fail under real conditions.',
     artifact: {
       title: 'design-notes/orders-to-payments.md',
       language: 'markdown',
       lines: [
         '## Design note: orders -> payments (cross-region)',
         'Path: orders (eu-west-1) -> payments API (us-east-1). Measured RTT: 72 ms.',
+        'Measured packet loss on the path: 0.5% (site-to-site VPN over the internet).',
         '',
-        '### Latency budget per call (p50)',
+        '### Latency budget per call',
         '- TCP handshake: 36 ms (client sends data after half a round trip)',
         '- TLS 1.3 handshake: 72 ms (one round trip)',
-        '- Request and response: 72 ms + 20 ms server time',
-        '- Response body: 180 KB receipt PDF, included in the line above',
-        '- Total: 200 ms. Fits the 250 ms SLO.',
+        '- Request and response, 1 segment each: 72 ms + 20 ms server time',
+        '- p50 total: 200 ms. Fits the 250 ms SLO.',
+        '- p99 total: 272 ms. A lost packet costs one extra RTT, because TCP retransmits fast.',
         '',
         '### Client settings',
         '- Calls are rare (2 per minute per pod). Each call opens a new connection.',
         '- Connect timeout: 100 ms. Fail fast and retry once.',
-        '- Server uses default kernel settings (CUBIC, initial cwnd 10).',
+        '- Linux 6.x defaults on both sides (tcp_syn_retries = 6, CUBIC, initial cwnd 10).',
       ],
     },
     defects: [
       {
-        lines: [5],
+        lines: [6, 9],
         title: 'The handshake costs a full round trip',
-        why: 'The client can send data only after the SYN-ACK arrives. That takes one full RTT, 72 ms, not 36 ms.',
-        fix: 'Count 1 RTT for the TCP handshake.',
+        why: 'The client can send data only after the SYN-ACK arrives. That takes one full RTT, 72 ms, not 36 ms. The real p50 is about 236 ms, close to the SLO.',
+        fix: 'Count 1 RTT for the TCP handshake and recalculate the p50 total.',
       },
       {
-        lines: [8],
-        title: 'The 180 KB body needs several round trips on a new connection',
-        why: '180 KB is about 126 segments. Slow start sends 10, 20, 40 and 80 segments in four rounds. The body needs about 4 RTT, not part of 1 RTT. The real total is about 72 + 72 + 4 × 72 + 20 = 452 ms.',
-        fix: 'Count slow start rounds for large responses. Send a small reply and fetch the PDF out of the critical path, or keep a warm connection.',
+        lines: [10],
+        title: 'The p99 ignores timeout-based recovery',
+        why: 'The request and the response are one segment each, so a lost one waits for the RTO: about 72 + 200 ms or more. A lost SYN waits 1 s. With about 8 packets per new connection at 0.5% loss, roughly 4% of calls hit a loss. So the p99 is several hundred milliseconds to over 1 s.',
+        fix: 'Budget p99 with RTO and SYN timeouts. Reduce loss on the path, or keep a warm connection so that calls skip the SYN.',
       },
       {
-        lines: [13],
-        title: 'The connect timeout is barely above one RTT',
-        why: 'A normal handshake takes 72 ms. Jitter above 28 ms fails the call, and a lost SYN waits 1 s for its retry. The retry adds load at the moment the path is weak.',
-        fix: 'Set the connect timeout to several RTTs across regions, for example 1 to 2 s. Keep one total deadline for the call.',
+        lines: [14],
+        title: 'The connect timeout turns jitter and SYN loss into errors',
+        why: 'A normal handshake takes 72 ms, so jitter above 28 ms fails the call. A lost SYN retries only after 1 s, so each one becomes an error. The retry opens a new connection on the same lossy path.',
+        fix: 'Set the connect timeout to several RTTs and above the 1 s SYN retry across regions, for example 1.5 to 2 s. Keep one total deadline for the call.',
       },
     ],
     decoys: [
       {
-        lines: [6],
+        lines: [7],
         why: 'TLS 1.3 needs one round trip for a full handshake. This line is correct.',
       },
       {
-        lines: [14],
-        why: 'CUBIC and an initial cwnd of 10 segments are the Linux defaults. The line is correct, and it is the input for the slow start count.',
+        lines: [15],
+        why: 'These are the Linux defaults. The line is correct, and it is the input for the SYN retry and RTO numbers.',
       },
     ],
     explanation:
-      'Latency budgets for long paths must count round trips: the handshake, TLS, and slow start for large bodies. A timeout close to the RTT turns normal jitter into errors.',
+      'Latency budgets for long paths must count round trips, and p99 budgets must count timeouts after loss. A timeout close to the RTT turns normal jitter into errors.',
   },
   retrieval: [
     {
       id: '03.2.r1',
       type: 'numeric',
       exercise: 'estimate',
+      proofs: ['d'],
       prompt:
         'The RTT between two services is 40 ms. A client opens a new plain TCP connection and sends a small request. The server time is 0. When does the first response byte arrive?',
       unit: 'ms',
@@ -508,6 +608,7 @@ export const lesson: Lesson = {
       id: '03.2.r2',
       type: 'choice',
       exercise: 'predict',
+      proofs: ['a'],
       prompt:
         'A Linux 6.x client connects to a host that silently drops all SYN packets. The kernel settings are default and the application sets no connect timeout. When does `connect()` fail?',
       options: [
@@ -541,8 +642,81 @@ export const lesson: Lesson = {
     },
     {
       id: '03.2.r3',
+      type: 'choice',
+      exercise: 'predict',
+      proofs: ['a', 'd'],
+      prompt:
+        'Service calls in one zone take 2 ms at p50. Each call sends one request segment and gets one response segment on a pooled connection. The path drops 0.3% of packets. What do you predict for p99 and p99.9?',
+      options: [
+        {
+          id: 'a',
+          text: 'p99 stays near the normal value. p99.9 is about 200 ms.',
+          correct: true,
+          why: 'About 2 × 0.3% = 0.6% of calls lose a segment and wait for the RTO. That is less than 1% but more than 0.1%, so only p99.9 lands on a slow call.',
+        },
+        {
+          id: 'b',
+          text: 'p99 is about 200 ms. p99.9 is about 200 ms.',
+          correct: false,
+          why: 'p99 moves only when more than 1% of calls are slow. Here 0.6% are slow, so the p99 call is still a normal one.',
+        },
+        {
+          id: 'c',
+          text: 'Both rise by about 0.5 ms, one extra RTT.',
+          correct: false,
+          why: 'One extra RTT is the cost of fast retransmit. One-segment messages cannot trigger it, so each loss costs the 200 ms timer.',
+        },
+        {
+          id: 'd',
+          text: 'Both stay normal, because 0.3% loss is too small to matter.',
+          correct: false,
+          why: 'Each loss costs 100 times the normal call time. Even a small loss rate shows clearly in the far tail.',
+        },
+      ],
+      explanation:
+        'Share of slow calls = loss rate × data packets per call. Compare the share with 1% and 0.1% to see which percentile moves, and by about 200 ms.',
+    },
+    {
+      id: '03.2.r4',
+      type: 'choice',
+      exercise: 'recall',
+      proofs: ['a'],
+      prompt:
+        'On a Linux 6.x host, `ss -ti` shows `rtt:0.42/0.1` and `rto:201` for a connection inside one zone. Why is the retransmission timeout nearly 500 times the RTT?',
+      options: [
+        {
+          id: 'a',
+          text: 'Linux adds a variance term of at least 200 ms to the smoothed RTT.',
+          correct: true,
+          why: 'The 200 ms floor protects against false retransmissions from delayed ACKs and short stalls. On fast paths it dominates the RTO.',
+        },
+        {
+          id: 'b',
+          text: 'The kernel measured a very unstable path.',
+          correct: false,
+          why: 'A variance of 0.1 ms is small. The 200 ms comes from the fixed floor, not from the measurement.',
+        },
+        {
+          id: 'c',
+          text: 'The RTO is always exactly 200 ms, on every path.',
+          correct: false,
+          why: 'The RTO grows with the RTT. On a 72 ms path it is about 272 ms or more. 200 ms is only the floor of the variance term.',
+        },
+        {
+          id: 'd',
+          text: 'The connection is still in the handshake, so the 1 s SYN timer applies.',
+          correct: false,
+          why: 'The connection has an RTT sample, so it is open. The 1 s timer applies only before the first RTT sample.',
+        },
+      ],
+      explanation:
+        'On fast networks, one timeout costs hundreds of RTTs. This is why a small loss rate has a large effect on tail latency.',
+    },
+    {
+      id: '03.2.r5',
       type: 'numeric',
       exercise: 'estimate',
+      proofs: ['d'],
       prompt:
         'A connection has a fixed window of 64 KiB (65,536 bytes) because window scaling is off. The RTT is 100 ms. What is the maximum throughput in Mbit/s?',
       unit: 'Mbit/s',
@@ -557,24 +731,10 @@ export const lesson: Lesson = {
         'The window caps throughput at window / RTT. On long paths, window scaling and large buffers are necessary.',
     },
     {
-      id: '03.2.r4',
-      type: 'order',
-      exercise: 'order',
-      prompt: 'Put the congestion control events of one new Linux TCP connection in order.',
-      items: [
-        { id: 'a', text: 'The connection starts with a congestion window of 10 segments.' },
-        { id: 'b', text: 'The window doubles every round trip in slow start.' },
-        { id: 'c', text: 'Three duplicate ACKs arrive, and the sender detects a loss.' },
-        { id: 'd', text: 'The sender retransmits the lost segment and cuts the window to 70%.' },
-        { id: 'e', text: 'The window grows again, more slowly than in slow start.' },
-      ],
-      explanation:
-        'Slow start grows fast until loss. CUBIC then reduces the window by 30% and grows it with a cubic curve. A timeout, unlike duplicate ACKs, resets the window to a small value.',
-    },
-    {
-      id: '03.2.r5',
+      id: '03.2.r6',
       type: 'choice',
       exercise: 'recall',
+      proofs: ['a'],
       prompt: 'Which mechanism stops a fast sender from overflowing the buffer of a slow receiving application?',
       options: [
         {
@@ -608,16 +768,18 @@ export const lesson: Lesson = {
   ],
   checklist: [
     'Latency budgets count 1 RTT for each new TCP connection and the TLS round trips on top.',
-    'Large responses on new or idle connections include slow start rounds in the budget.',
-    'Every client sets a connect timeout of several RTTs, not the 127 s kernel default and not one RTT.',
+    'p99 budgets state the packet loss rate, and count about 200 ms for each RTO and 1 s for a lost SYN.',
+    'Every client sets a connect timeout of several RTTs. A timeout below 1 s comes with a retry to another endpoint.',
+    'Client timeouts are not below the 200 ms RTO floor, or the design accepts the resulting errors.',
     'Retries have a total deadline, so that packet loss does not multiply load.',
-    'Bulk transfers on long paths have buffers sized to the bandwidth-delay product.',
+    'Dashboards show the retransmission and timeout rates per node next to p99 latency.',
   ],
   glossary: [
     'tcp',
     'round-trip-time',
     'three-way-handshake',
     'retransmission-timeout',
+    'fast-retransmit',
     'receive-window',
     'bandwidth-delay-product',
     'congestion-window',

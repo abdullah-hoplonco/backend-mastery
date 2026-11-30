@@ -1520,3 +1520,10 @@ fieldset:disabled .option {
     transition: none;
   }
 }
+
+/* Long vendor and metric names (for example compute.googleapis.com/instance/cpu/utilization) must wrap on phones. */
+.glossary dd,
+.glossary .vendors,
+.term__pop {
+  overflow-wrap: anywhere;
+}

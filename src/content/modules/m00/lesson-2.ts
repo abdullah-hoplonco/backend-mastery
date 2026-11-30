@@ -273,7 +273,7 @@ export const lesson: Lesson = {
         {
           kind: 'notice',
           level: 'note',
-          text: 'Defect severity is not incident severity. Levels such as SEV1 describe a live incident. Module M30 teaches them.',
+          text: 'Defect severity is not incident severity. Levels such as SEV1 describe a live incident. Lessons 25.8 and 32.1 teach them.',
         },
       ],
     },
@@ -436,7 +436,7 @@ export const lesson: Lesson = {
         'The reviewer marks most findings as blockers. The team stops reading the labels, and a real blocker merges with the rest.',
       signals:
         'Review data for one quarter: 70% of findings are marked blocker, and 45% close as "won\'t fix". The median time from review to merge goes from 1 day to 4 days.',
-      fix: 'Use the three ordered questions. Mark a blocker only with a stated money, data, security, or outage effect and a normal trigger.',
+      fix: 'Use the three ordered questions. Mark a blocker only with a stated money, data, security, or outage effect and a normal trigger. Lesson 00.4 adds the proof each blocker needs.',
     },
     {
       title: 'Severity set by the size of the fix',
@@ -459,6 +459,7 @@ export const lesson: Lesson = {
     id: '00.2.d',
     type: 'defect',
     exercise: 'defect',
+    proofs: ['b'],
     prompt:
       'Find the defects in this agent handler. For each defect, decide the class before you read the feedback. The pool is a node-postgres `Pool` with `max: 10` and default timeouts.',
     artifact: {
@@ -529,6 +530,7 @@ export const lesson: Lesson = {
       id: '00.2.r1',
       type: 'choice',
       exercise: 'tradeoff',
+      proofs: ['c', 'b'],
       justify: true,
       prompt:
         'The release is in 1 hour. You found a major defect: the admin export has no pagination. For the largest tenant it takes 90 s and times out. Four staff users run it once a week and can export by date range. The fix takes one day. What do you decide?',
@@ -565,6 +567,7 @@ export const lesson: Lesson = {
       id: '00.2.r2',
       type: 'match',
       exercise: 'review',
+      proofs: ['b'],
       prompt: 'Match each defect to its severity class.',
       pairs: [
         { id: 'a', left: 'Two concurrent requests can both reserve the last item in stock.', right: 'Blocker' },
@@ -582,6 +585,7 @@ export const lesson: Lesson = {
       id: '00.2.r3',
       type: 'match',
       exercise: 'label',
+      proofs: ['b'],
       diagramId: 'd00-blast-radius',
       prompt:
         'In the diagram, orders-api ships a query with no `LIMIT`. Match each element to its role in the blast radius.',
@@ -598,6 +602,7 @@ export const lesson: Lesson = {
       id: '00.2.r4',
       type: 'written',
       exercise: 'review',
+      proofs: ['b'],
       prompt:
         'Write a defect report for this agent handler. User ids are sequential integers, and the service has 2 million users. Give severity, location, trigger, impact, fix, and verify.',
       artifact: {
@@ -637,6 +642,7 @@ export const lesson: Lesson = {
       id: '00.2.r5',
       type: 'choice',
       exercise: 'review',
+      proofs: ['b'],
       prompt:
         'A service times out when it calls a slow tax service. The agent fixes it by changing the timeout from 2 s to 30 s. Which statement is correct?',
       options: [
@@ -672,6 +678,7 @@ export const lesson: Lesson = {
       id: '00.2.r6',
       type: 'numeric',
       exercise: 'estimate',
+      proofs: ['b'],
       prompt:
         'A service runs 6 pods. Each pod has a database pool with a maximum of 10 connections. The service gets 30 requests per second, spread evenly. 2% of requests never release their connection. How many seconds pass until every pool is full?',
       unit: 's',

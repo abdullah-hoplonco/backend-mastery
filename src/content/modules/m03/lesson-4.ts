@@ -446,6 +446,7 @@ export const lesson: Lesson = {
   ],
   drill: {
     id: '03.4.d',
+    proofs: ['b', 'a'],
     type: 'defect',
     exercise: 'defect',
     prompt:
@@ -510,6 +511,7 @@ export const lesson: Lesson = {
   retrieval: [
     {
       id: '03.4.r1',
+      proofs: ['d'],
       type: 'numeric',
       exercise: 'estimate',
       prompt:
@@ -527,6 +529,7 @@ export const lesson: Lesson = {
     },
     {
       id: '03.4.r2',
+      proofs: ['a'],
       type: 'match',
       exercise: 'label',
       diagramId: 'd03-close-quiz',
@@ -543,6 +546,7 @@ export const lesson: Lesson = {
     },
     {
       id: '03.4.r3',
+      proofs: ['a'],
       type: 'choice',
       exercise: 'predict',
       prompt:
@@ -578,6 +582,7 @@ export const lesson: Lesson = {
     },
     {
       id: '03.4.r4',
+      proofs: ['b'],
       type: 'choice',
       exercise: 'recall',
       prompt: 'An agent sets `net.ipv4.tcp_fin_timeout = 5` "to shorten TIME_WAIT to 5 seconds". What does the setting control?',
@@ -606,6 +611,7 @@ export const lesson: Lesson = {
     },
     {
       id: '03.4.r5',
+      proofs: ['a', 'd'],
       type: 'drill',
       exercise: 'drill',
       prompt: 'You lead an incident on the checkout service. Use the data in each step to decide.',

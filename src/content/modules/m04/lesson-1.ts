@@ -36,7 +36,7 @@ export const diagrams: Diagram[] = [
         failed: ['e2'],
       },
       {
-        caption: 'For an idempotent request such as GET or PUT, nginx sends the same request to pod 2. If a POST goes to pod 2, pod 2 can create a second order.',
+        caption: 'For an idempotent request such as GET or PUT, nginx sends the same request to pod 2. With the `non_idempotent` flag, nginx also resends a POST, and pod 2 can create a second order.',
         active: ['px', 'u2', 'e3'],
         failed: ['e3'],
         packet: 'e3',
@@ -275,7 +275,7 @@ export const lesson: Lesson = {
           kind: 'ask',
           question: 'What happens if a client retries `POST /v1/payments` after a timeout, and the API has no idempotency key?',
           answer:
-            'The server cannot tell the retry from a new payment. If the first attempt committed, the customer pays two times. Lesson 06.4 shows how an idempotency key closes this gap.',
+            'The server cannot tell the retry from a new payment. If the first attempt committed, the customer pays two times. Lessons 05.7 and 06.5 show how an idempotency key closes this gap.',
         },
       ],
     },
@@ -386,6 +386,7 @@ export const lesson: Lesson = {
   ],
   drill: {
     id: '04.1.d',
+    proofs: ['b'],
     type: 'defect',
     exercise: 'defect',
     prompt:
@@ -456,6 +457,7 @@ export const lesson: Lesson = {
   retrieval: [
     {
       id: '04.1.r1',
+      proofs: ['a'],
       type: 'choice',
       multiple: true,
       exercise: 'recall',
@@ -483,6 +485,7 @@ export const lesson: Lesson = {
     },
     {
       id: '04.1.r2',
+      proofs: ['a'],
       type: 'choice',
       exercise: 'predict',
       prompt:
@@ -518,6 +521,7 @@ export const lesson: Lesson = {
     },
     {
       id: '04.1.r3',
+      proofs: ['a'],
       type: 'choice',
       exercise: 'predict',
       prompt:
@@ -553,6 +557,7 @@ export const lesson: Lesson = {
     },
     {
       id: '04.1.r4',
+      proofs: ['b'],
       type: 'match',
       exercise: 'review',
       prompt: 'Match each handler to its contract status.',
@@ -588,6 +593,7 @@ export const lesson: Lesson = {
     },
     {
       id: '04.1.r5',
+      proofs: ['b'],
       type: 'choice',
       exercise: 'recall',
       prompt:

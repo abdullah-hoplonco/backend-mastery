@@ -14,7 +14,7 @@ export const module: Module = {
   level: 1,
   title: 'HTTP in depth',
   outcome:
-    'You read and judge the HTTP contract of a service: semantics, caching, and connection behavior.',
+    'You read and judge the HTTP contract of a service: semantics, caching, connection behavior, and connection failures.',
   prerequisites: ['M03'],
   diagrams: parts.flatMap((p) => p.diagrams),
   glossary: parts.flatMap((p) => p.glossary),

@@ -255,7 +255,7 @@ export const lesson: Lesson = {
       blocks: [
         {
           kind: 'p',
-          text: 'On-call engineers use the 5xx code to find the failing hop. Each code points to a different component. Step through the diagram for the four cases.',
+          text: 'On-call engineers use the 5xx code to find the failing hop. Each code points to a different component. Step through the diagram for the five cases.',
         },
         {
           kind: 'diagram',
@@ -367,6 +367,7 @@ export const lesson: Lesson = {
   ],
   drill: {
     id: '04.2.d',
+    proofs: ['b'],
     type: 'defect',
     exercise: 'defect',
     prompt: 'An agent wrote this part of an OpenAPI spec for orders-api. Mark the response codes that break the status-code contract.',
@@ -447,6 +448,7 @@ export const lesson: Lesson = {
   retrieval: [
     {
       id: '04.2.r1',
+      proofs: ['b'],
       type: 'match',
       exercise: 'recall',
       prompt: 'Match each server outcome to its status code.',
@@ -462,6 +464,7 @@ export const lesson: Lesson = {
     },
     {
       id: '04.2.r2',
+      proofs: ['e', 'a'],
       type: 'choice',
       exercise: 'predict',
       prompt:
@@ -497,6 +500,7 @@ export const lesson: Lesson = {
     },
     {
       id: '04.2.r3',
+      proofs: ['d'],
       type: 'numeric',
       exercise: 'estimate',
       prompt:
@@ -515,6 +519,7 @@ export const lesson: Lesson = {
     },
     {
       id: '04.2.r4',
+      proofs: ['c'],
       type: 'choice',
       exercise: 'recall',
       prompt:
@@ -549,6 +554,7 @@ export const lesson: Lesson = {
     },
     {
       id: '04.2.r5',
+      proofs: ['c'],
       type: 'choice',
       exercise: 'predict',
       prompt:

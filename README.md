@@ -11,9 +11,9 @@ An offline-first learning app for backend and cloud engineering, from foundation
 
 | File | Content |
 |---|---|
-| `docs/CURRICULUM.md` | The course plan in use (the app catalog is generated from it). |
-| `docs/CURRICULUM-v0.2.md` | Proposed v0.2 after the depth audit (for approval). |
-| `docs/curriculum/` | Lesson-level detail for Levels 2–4 (v0.2). |
+| `docs/CURRICULUM.md` | The course plan in use, v0.2: 4 levels, 38 modules, 266 lessons. The app catalog is generated from it. |
+| `docs/CURRICULUM-v0.1.md` | The first plan (215 lessons), kept for reference. |
+| `docs/curriculum/` | Lesson-level spec for Levels 2–4 (outcomes, segments, drills). |
 | `docs/DESIGN-SYSTEM.md` | Type, color, spacing, components, diagram visual grammar. |
 | `docs/CONTENT-GUIDE.md` | How to write a module. Rules for content and language. |
 | `docs/ANDROID.md` | Android packaging, signing key, Digital Asset Links. |
@@ -54,6 +54,7 @@ npm test             # Vitest: engine, storage, content validation
 npm run build        # typecheck + production build (dist/)
 npx playwright install chromium
 npm run test:e2e     # smoke tests on the production build (phone 360px + laptop)
+node e2e/walk-all.mjs 6   # walk every lesson in a browser (needs: npx vite preview --port 4173)
 ```
 
 Other scripts:
@@ -85,5 +86,6 @@ CONTENT_MODULE=M03 npx vitest run src/content   # validate one module
 | Rating | wrong → Again; correct + Guess/Unsure → Hard; Fairly sure → Good; Certain → Easy |
 | High-confidence error | wrong with Fairly sure or Certain; due daily until correct on a later day |
 | Lesson mastery | ≥ 80% on the recall questions |
-| Level exam | ≥ 80% total and ≥ 70% per module; retake after 48 h with new items |
-| Placement test-out | ≥ 85% and confidence ≥ 3 on correct answers |
+| Level exam | 4 items per module, ≥ 1 failure drill, 1 clean artifact, each proof ≥ 15%. Pass: ≥ 80% total, ≥ 70% per module and per proof. Retake after 48 h with new items |
+| Placement test | Adaptive: 1 probe per module, up to 3 follow-ups, skips modules that depend on a failed one, stops at 90 min |
+| Placement test-out | Probe correct with confidence ≥ 3, or all follow-ups correct with confidence ≥ 3 |

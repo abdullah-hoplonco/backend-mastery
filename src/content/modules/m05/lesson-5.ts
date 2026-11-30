@@ -8,6 +8,12 @@ export const glossary: GlossaryTerm[] = [
       'Work that an inner hop continues after the outer hop has given up. Nobody reads the result, but the work still holds connections, locks, and CPU.',
   },
   {
+    id: 'unknown-outcome',
+    term: 'Unknown outcome',
+    definition:
+      'The result of a call that timed out or lost its connection. The server possibly did nothing, possibly still works, or possibly finished the change. The caller cannot tell which.',
+  },
+  {
     id: 'timeout-budget',
     term: 'Timeout budget',
     definition:
@@ -79,15 +85,56 @@ export const diagrams: Diagram[] = [
       },
     ],
   },
+  {
+    id: 'd05-unknown-outcome',
+    title: 'Three server states behind one timeout',
+    cols: 3,
+    rows: 2,
+    nodes: [
+      { id: 'co', kind: 'service', label: 'checkout', sub: 'timeout 4 s', col: 0, row: 0 },
+      { id: 'pay', kind: 'external', label: 'payments API', sub: 'provider', col: 1, row: 0 },
+      { id: 'led', kind: 'datastore', label: 'Charge ledger', sub: 'provider side', col: 2, row: 0 },
+      { id: 'nt', kind: 'note', label: 'Same timeout', sub: 'in all 3 states', col: 0, row: 1 },
+    ],
+    edges: [
+      { id: 'e1', from: 'co', to: 'pay', kind: 'sync', label: 'POST /charges' },
+      { id: 'e2', from: 'pay', to: 'led', kind: 'sync', label: 'INSERT' },
+    ],
+    steps: [
+      {
+        caption: 'checkout sends `POST /v1/charges` with a 4 s timeout. At 4 s no response has arrived.',
+        active: ['co', 'pay', 'e1'],
+        packet: 'e1',
+      },
+      {
+        caption: 'State A: the request was lost before the provider read it. No charge exists.',
+        active: ['co', 'pay', 'e1'],
+        failed: ['e1'],
+      },
+      {
+        caption: 'State B: the provider received the request and still works on it. The charge can complete after checkout gave up.',
+        active: ['pay', 'led', 'e2'],
+        packet: 'e2',
+      },
+      {
+        caption: 'State C: the provider committed the charge, but the response was lost or late. The money moved.',
+        active: ['pay', 'led', 'e2'],
+      },
+      {
+        caption: 'checkout sees the same timeout in all three states. Only a question to the provider can tell them apart.',
+        active: ['co', 'nt'],
+        failed: ['co'],
+      },
+    ],
+  },
 ];
 
 export const lesson: Lesson = {
   id: '05.5',
-  title: 'Timeouts along the path',
-  minutes: 22,
+  title: 'Timeouts and unknown outcomes',
+  minutes: 24,
   objectives: [
-    'Find a misconfiguration where an inner timeout is longer than the outer timeout.',
-    'Check every pooled connection pair on a path for an idle-timeout mismatch.',
+    'Predict the server states after a client timeout, and find an inner timeout that is longer than the outer timeout.',
     'Calculate a per-try timeout from a total budget.',
   ],
   pretest: [
@@ -159,6 +206,41 @@ export const lesson: Lesson = {
       ],
       explanation: 'A timeout at an outer hop never stops the work at an inner hop. Only a limit or a cancel at the inner hop stops it.',
     },
+    {
+      id: '05.5.p3',
+      type: 'choice',
+      exercise: 'predict',
+      prompt:
+        'The checkout service calls `POST /v1/charges` at the payment provider with a 4 s timeout. The call times out. What does checkout know about the charge?',
+      options: [
+        {
+          id: 'a',
+          text: 'Nothing certain. The charge possibly does not exist, possibly is in progress, or possibly is complete.',
+          correct: true,
+          why: 'A timeout says only that no response arrived in time. The request or the response can be lost, or the work can still run.',
+        },
+        {
+          id: 'b',
+          text: 'The charge failed, because no success response arrived.',
+          correct: false,
+          why: 'This is the most common mistake. If the provider committed the charge and the response was lost, the money moved. Code that assumes failure can charge the customer twice.',
+        },
+        {
+          id: 'c',
+          text: 'The charge succeeded, because the provider accepted the connection.',
+          correct: false,
+          why: 'An open connection proves nothing about the request. The provider can reject the charge, or never read the request.',
+        },
+        {
+          id: 'd',
+          text: 'The provider rolled back the charge when the client timed out.',
+          correct: false,
+          why: 'The provider does not know the timeout of its client. It finishes the work that it started.',
+        },
+      ],
+      explanation:
+        'A timeout on a call that changes state is an unknown outcome. The caller must find the real result before it acts again.',
+    },
   ],
   scenario: [
     {
@@ -171,7 +253,7 @@ export const lesson: Lesson = {
     },
     {
       kind: 'p',
-      text: 'The agent who wrote the service set no statement timeout and no call timeout. Your job is to list the timeouts on the path and fix their order.',
+      text: 'The agent who wrote the service set no statement timeout and no call timeout. It also marks an order as failed after any payment timeout. Your job is to list the timeouts, fix their order, and find what a timeout really tells the service.',
     },
   ],
   segments: [
@@ -253,27 +335,36 @@ export const lesson: Lesson = {
     },
     {
       id: '05.5.s4',
-      heading: 'Idle timeouts: check every pair',
+      heading: 'A timeout is an unknown outcome',
       blocks: [
         {
           kind: 'p',
-          text: 'For pooled connections the rule turns around. Lesson 04.4 teaches the {{term:idle-timeout|idle timeout}} rule: the server side keeps an idle connection longer than the client side. Apply this rule to every pair on the path.',
+          text: 'When a call times out, the caller knows only that no response arrived in time. It does not know what the server did. The result is an {{term:unknown-outcome|unknown outcome}}, with three possible server states.',
         },
+        { kind: 'diagram', diagramId: 'd05-unknown-outcome', caption: 'Step through the three server states behind one client timeout.' },
         {
           kind: 'table',
-          head: ['Pair (client → server)', 'Client idle', 'Server idle', 'Verdict'],
+          head: ['Server state', 'What happened', 'Safe next step'],
           rows: [
-            ['CloudFront → ALB', '5 s (origin keep-alive)', '60 s', 'Correct'],
-            ['ALB → Envoy gateway', '60 s', '1 hour (downstream idle)', 'Correct'],
-            ['Envoy → Node.js service', '1 hour (upstream idle)', '5 s (`keepAliveTimeout`)', 'Defect: rare `503 UC` from Envoy'],
-            ['node-postgres pool → PostgreSQL', '10 s (`idleTimeoutMillis`)', 'No limit', 'Correct'],
+            ['A: request not received', 'Nothing', 'A new attempt is safe'],
+            ['B: request in progress', 'The work continues and can finish later', 'Wait, then ask for the status'],
+            ['C: done, response lost', 'The change is committed', 'Do not repeat the change; read the result'],
           ],
         },
         {
+          kind: 'p',
+          text: 'Treat a timeout on a call that changes state as "unknown", not as "failed". Record the unknown state, then find the real result. Ask the server by an ID that you sent, wait for its callback, or repeat the call with the same idempotency key. Lesson 05.7 teaches the retry rules.',
+        },
+        {
+          kind: 'notice',
+          level: 'warning',
+          text: 'Code that marks an order as failed after a payment timeout can charge the customer twice. In state C the first charge succeeded, and the customer then pays again.',
+        },
+        {
           kind: 'ask',
-          question: 'Why is the Envoy-to-Node.js pair a defect, if the ALB-to-Envoy pair is correct?',
+          question: 'A `GET` request times out. Is its outcome also unknown?',
           answer:
-            'Envoy keeps idle upstream connections for 1 hour, but Node.js closes them after 5 s. Envoy can send a request on a connection that Node.js is closing. Envoy then logs `UC`, upstream connection termination, and returns 503.',
+            'Yes, the server can be in any of the three states. But a safe method changes nothing, so all three states have the same effect, and a new attempt is harmless. The unknown outcome matters for calls that change state.',
         },
       ],
     },
@@ -316,7 +407,6 @@ export const lesson: Lesson = {
           ['Envoy gateway', 'Route timeout', '15 s'],
           ['reports service', '`fetch` to report engine', 'Not set (undici default 300 s)'],
           ['report engine', 'PostgreSQL `statement_timeout`', '0'],
-          ['reports service', 'Node.js `keepAliveTimeout`', '5 s (Envoy upstream idle: 1 hour)'],
         ],
       },
     ],
@@ -332,7 +422,7 @@ export const lesson: Lesson = {
       },
       { text: 'Set the budget: handler 14 s, report-engine call 12 s, `statement_timeout` 10 s.', fade: 2 },
       {
-        text: 'Check the idle pair: Envoy keeps idle connections for 1 hour, and Node.js closes them after 5 s. Lower the Envoy upstream `idle_timeout` below 5 s, for example to 4 s.',
+        text: 'Name the server state at the 504: the query possibly has not started, possibly runs, or possibly is done. The export only reads data, so a new attempt is safe, but each attempt adds load.',
         fade: 2,
       },
       {
@@ -341,7 +431,7 @@ export const lesson: Lesson = {
       },
     ],
     result:
-      'Two request-timeout defects and one idle-timeout defect. After the fix, the query stops at 10 s, and the service answers before the gateway limit. The real fix for a 4-minute export is a background job.',
+      'Two request-timeout defects. After the fix, the query stops at 10 s, and the service answers before the gateway limit. The real fix for a 4-minute export is a background job.',
   },
   failureModes: [
     {
@@ -352,11 +442,11 @@ export const lesson: Lesson = {
       fix: 'Set `statement_timeout` below the request budget. Pass an `AbortSignal` to outbound calls. Give slow workloads a separate pool, or move them to a background job.',
     },
     {
-      title: 'Rare 503 UC between the gateway and the service',
-      symptom: 'About 0.05% of requests get 503 from the gateway. The service logs show no error for them.',
+      title: 'An order is marked failed after a successful charge',
+      symptom: 'Customers report two charges for one order. The first order shows `payment_failed`, and the customer paid again on a second order.',
       signals:
-        'Envoy access log lines show `503 UC`, upstream connection termination. They happen more at low-traffic hours. The service runs Node.js with the default `keepAliveTimeout` of 5 s.',
-      fix: 'Make the server idle timeout longer than the client idle timeout on every pair. Here, lower the Envoy upstream `idle_timeout` below 5 s, or raise the Node.js value above the Envoy value.',
+        'The service logs `{"level":"error","msg":"charge failed","order_id":"ord_8f2c","err":"TimeoutError: The operation was aborted due to timeout"}`. The provider dashboard shows a `succeeded` charge for `ord_8f2c` in the same second.',
+      fix: 'On a timeout, set the order to `payment_unknown`. Find the result with a status query or the provider callback. Repeat the charge only with the same idempotency key.',
     },
     {
       title: 'Retries multiply orphaned work',
@@ -370,6 +460,7 @@ export const lesson: Lesson = {
     id: '05.5.d',
     type: 'defect',
     exercise: 'defect',
+    proofs: ['b', 'a'],
     prompt: 'An agent wrote this setup code for the `checkout` service. The first comment lists the hops in front of it. Mark the lines with defects.',
     artifact: {
       title: 'checkout/server.ts',
@@ -380,7 +471,8 @@ export const lesson: Lesson = {
         "import http from 'node:http';",
         "import { Pool } from 'pg';",
         "import { app } from './app';",
-        "import { UpstreamError, type Quote } from './errors';",
+        "import { UpstreamError, PaymentDeclined, type Quote } from './errors';",
+        "import { payments, orders } from './clients';",
         '',
         'export const pool = new Pool({',
         '  max: 20,',
@@ -397,49 +489,62 @@ export const lesson: Lesson = {
         '  return (await res.json()) as Quote;',
         '}',
         '',
+        'export async function pay(orderId: string, amountCents: number): Promise<void> {',
+        '  try {',
+        '    await payments.charge({ orderId, amountCents }, { signal: AbortSignal.timeout(4_000) });',
+        "    await orders.setStatus(orderId, 'paid');",
+        '  } catch (err) {',
+        '    // Timeout or error: the charge did not go through.',
+        "    await orders.setStatus(orderId, 'payment_failed');",
+        '    throw new PaymentDeclined(orderId);',
+        '  }',
+        '}',
+        '',
         'const server = http.createServer(app);',
-        'server.keepAliveTimeout = 5_000;',
+        'server.keepAliveTimeout = 65_000; // longer than the Envoy upstream idle timeout',
+        'server.headersTimeout = 66_000;',
         'server.listen(8080);',
       ],
     },
     defects: [
       {
-        lines: [12],
+        lines: [13],
         title: 'No statement timeout on the database',
         why: 'A slow query keeps running after Envoy gives up at 10 s. It holds one of 20 pool connections, and a few slow reports block checkout for everybody.',
         fix: 'Set `statement_timeout` to about 8 s for this pool. Run slow reports in a separate pool or a background job with its own limit.',
       },
       {
-        lines: [17],
+        lines: [18],
         title: 'The pricing call waits longer than the gateway',
         why: 'The call can wait 20 s, but Envoy returns 504 at 10 s. The extra 10 s is orphaned work that holds a socket and memory.',
         fix: 'Use a timeout below the handler budget, for example `AbortSignal.timeout(7_000)`, or the remaining time from a propagated deadline.',
       },
       {
-        lines: [24],
-        title: 'The server closes idle connections before Envoy does',
-        why: 'Envoy keeps idle upstream connections for 60 s, and this server closes them after 5 s. Envoy reuses some closed connections and returns `503 UC`.',
-        fix: 'Set `server.keepAliveTimeout` above the Envoy idle timeout, for example 65 s, and `server.headersTimeout` a little higher. Or lower the Envoy upstream idle timeout below 5 s.',
+        lines: [29, 30],
+        title: 'A payment timeout is treated as a failed payment',
+        why: 'After a timeout the charge is unknown. In state C the provider committed it, but the order says `payment_failed`, and the customer pays again. The error path also hides real declines and timeouts under one status.',
+        fix: 'On a timeout, set `payment_unknown` and find the result with a status query or the provider callback. Set `payment_failed` only for a definite decline from the provider.',
       },
     ],
     decoys: [
       {
-        lines: [10],
+        lines: [11],
         why: 'A 2 s limit to get a pool connection makes a full pool fail fast inside the 10 s budget. This is correct.',
       },
       {
-        lines: [11],
-        why: 'Here the service is the client side of the pair, and it closes its own idle connections. PostgreSQL keeps idle sessions with no limit, so no race occurs.',
+        lines: [36, 37],
+        why: 'The server keeps idle connections 65 s, longer than the 60 s of Envoy, so Envoy always closes first. A `headersTimeout` above `keepAliveTimeout` is a safe setting, and older Node.js versions need it. This is correct.',
       },
     ],
     explanation:
-      'Two defects break the nesting rule for request timeouts. The third breaks the idle rule for pooled connections. Read each timeout next to the timeout of the hop on the other side of the same connection.',
+      'Two defects break the nesting rule for request timeouts. The third reads a timeout as a known failure. Read each timeout next to the timeout of its caller, and ask what the code assumes when the timer fires.',
   },
   retrieval: [
     {
       id: '05.5.r1',
       type: 'drill',
       exercise: 'drill',
+      proofs: ['e', 'a'],
       prompt:
         'Incident drill. The `orders` service serves `/api/checkout` and `/api/reports/export` from one PostgreSQL pool of 20 connections per pod. The gateway route timeout is 10 s. Work through the signals.',
       steps: [
@@ -607,6 +712,7 @@ export const lesson: Lesson = {
       id: '05.5.r2',
       type: 'order',
       exercise: 'order',
+      proofs: ['c'],
       prompt:
         'Put these timeouts in order for a correct chain. Start with the one that must be the longest, and end with the one that must be the shortest.',
       items: [
@@ -623,6 +729,7 @@ export const lesson: Lesson = {
       id: '05.5.r3',
       type: 'numeric',
       exercise: 'estimate',
+      proofs: ['d'],
       prompt:
         'The gateway gives a service 2,000 ms in total. After the inventory call, the service needs 300 ms for its own work. It allows 2 attempts for the inventory call, 50 ms apart, and keeps a 150 ms margin. What is the largest per-try timeout?',
       unit: 'ms',
@@ -639,41 +746,45 @@ export const lesson: Lesson = {
     {
       id: '05.5.r4',
       type: 'choice',
-      exercise: 'review',
-      prompt: 'An agent lists the idle timeouts for each pooled connection pair on a path. Which pair is a defect?',
+      exercise: 'predict',
+      proofs: ['a'],
+      multiple: true,
+      prompt:
+        'A service calls `POST /v1/transfers` at a bank API with a 3 s timeout. At 3 s the call times out. In which states can the bank server be? Select all that apply.',
       options: [
         {
           id: 'a',
-          text: 'Envoy upstream idle timeout 1 hour → Node.js `keepAliveTimeout` 5 s.',
+          text: 'It never received the request.',
           correct: true,
-          why: 'The server side closes first, while Envoy still plans to reuse the connection. Envoy then gets resets and returns `503 UC`.',
+          why: 'The request can be lost on the network or in a full queue before the server reads it.',
         },
         {
           id: 'b',
-          text: 'CloudFront origin keep-alive 5 s → ALB idle timeout 60 s.',
-          correct: false,
-          why: 'The client side, CloudFront, closes idle connections first. The ALB never closes a connection that CloudFront still uses.',
+          text: 'It received the request and is still working on it.',
+          correct: true,
+          why: 'The server does not know the timeout of its client, so it continues and can finish later.',
         },
         {
           id: 'c',
-          text: 'ALB idle timeout 60 s → Envoy downstream idle timeout 1 hour.',
-          correct: false,
-          why: 'The ALB is the client side here, and it closes first. The longer value on the Envoy side is correct.',
+          text: 'It completed the transfer, and the response was lost or late.',
+          correct: true,
+          why: 'The change is committed, but the caller never sees the result. This is the state that causes double transfers.',
         },
         {
           id: 'd',
-          text: 'node-postgres `idleTimeoutMillis` 10 s → PostgreSQL with no idle session limit.',
+          text: 'It rolled back the transfer because the client stopped waiting.',
           correct: false,
-          why: 'The pool closes its own idle connections, and the server never closes them first. No race is possible.',
+          why: 'A server does not roll back work because a client timer fired somewhere else. Code that assumes this repeats completed transfers.',
         },
       ],
       explanation:
-        'On each pooled pair, the side that reuses connections must close idle connections first. Check every pair on the path, not only the pair at the load balancer.',
+        'A timeout hides three different server states. Before a call that changes state is repeated, the caller must find out which state is true, or use an idempotency key.',
     },
     {
       id: '05.5.r5',
       type: 'choice',
       exercise: 'recall',
+      proofs: ['a'],
       multiple: true,
       prompt:
         'The gateway timed out at 10 s. The service had started a long PostgreSQL query on a pooled connection. Which mechanisms stop that query? Select all that apply.',
@@ -711,9 +822,9 @@ export const lesson: Lesson = {
     'The design lists every timeout on the path, outer to inner, with its configured value.',
     'Each request timeout is shorter than the timeout of its caller, with a margin.',
     'Every outbound call and every query has an explicit timeout, not a default of "no limit".',
-    'On every pooled pair, the server idle timeout is longer than the client idle timeout.',
+    'A timeout on a call that changes state leads to an "unknown" status and a check of the real result, never to an assumed failure.',
     'Retries fit inside the budget: attempts × per-try timeout + backoff is less than the hop budget.',
     'Work that needs longer than the synchronous budget runs as a background job.',
   ],
-  glossary: ['orphaned-work', 'timeout-budget', 'deadline-propagation', 'statement-timeout'],
+  glossary: ['orphaned-work', 'unknown-outcome', 'timeout-budget', 'deadline-propagation', 'statement-timeout'],
 };

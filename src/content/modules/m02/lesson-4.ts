@@ -229,7 +229,7 @@ export const lesson: Lesson = {
     },
     {
       kind: 'p',
-      text: 'An agent proposes a logrotate config as the fix. You must check where the service really writes, if the rotation frees space, and if the rotation can stop the service.',
+      text: 'An agent proposes a logrotate config as the fix. You must check where the service writes, if the rotation frees space, and if the rotation can stop the service.',
     },
   ],
   segments: [
@@ -274,7 +274,7 @@ export const lesson: Lesson = {
         },
         {
           kind: 'p',
-          text: 'journald also limits the rate per service. The default is 10,000 messages per 30 s. Lines above the limit are dropped, and journald writes one line that counts them.',
+          text: 'journald also limits the rate per service. The default is 10,000 messages per 30 s, and journald scales it up a little when the disk has much free space. Lines above the limit are dropped, and journald writes one line that counts them.',
         },
         {
           kind: 'artifact',
@@ -415,6 +415,7 @@ export const lesson: Lesson = {
     id: '02.4.d',
     type: 'defect',
     exercise: 'defect',
+    proofs: ['b', 'a'],
     prompt:
       'An agent wrote this logrotate config. With debug on, `payments` writes up to 18 GB per day to `app.log`. The disk has 100 GB free. The service reopens its log on SIGHUP, and its unit has `Restart=on-failure`. logrotate runs once per day. Find the defects.',
     artifact: {
@@ -469,6 +470,7 @@ export const lesson: Lesson = {
       id: '02.4.r1',
       type: 'numeric',
       exercise: 'estimate',
+      proofs: ['a'],
       prompt:
         'A service handles 1,500 requests per second. Each request writes 2 log lines of about 500 bytes to a local file. The disk has 200 GB free. About how many hours until the disk is full?',
       unit: 'hours',
@@ -486,6 +488,7 @@ export const lesson: Lesson = {
       id: '02.4.r2',
       type: 'choice',
       exercise: 'recall',
+      proofs: ['e'],
       prompt: 'A Node.js service runs in a Kubernetes pod and prints JSON lines to stdout. Where are the lines stored on the node, and what caps them?',
       options: [
         {
@@ -520,6 +523,7 @@ export const lesson: Lesson = {
       id: '02.4.r3',
       type: 'choice',
       exercise: 'tradeoff',
+      proofs: ['b'],
       justify: true,
       prompt:
         'A legacy service writes to `/var/log/legacy/app.log`. It cannot reopen its file, and the team cannot change its code this quarter. Which rotation method do you approve?',
@@ -556,6 +560,7 @@ export const lesson: Lesson = {
       id: '02.4.r4',
       type: 'match',
       exercise: 'recall',
+      proofs: ['e'],
       prompt: 'Match each log destination to the command that reads it.',
       pairs: [
         { id: 'a', left: 'stdout of a systemd service', right: '`journalctl -u <unit>`' },
@@ -571,6 +576,7 @@ export const lesson: Lesson = {
       id: '02.4.r5',
       type: 'choice',
       exercise: 'predict',
+      proofs: ['a'],
       prompt:
         'A VM runs a service with `docker run` and the default Docker log settings. The service prints 2 GB per day to stdout. What happens over a month?',
       options: [

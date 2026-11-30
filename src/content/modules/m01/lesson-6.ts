@@ -299,7 +299,7 @@ export const lesson: Lesson = {
           kind: 'list',
           items: [
             'Start Node.js with `--heapsnapshot-signal=SIGUSR2`, then send `kill -USR2 <pid>` to write a snapshot.',
-            'Add `--heapsnapshot-near-heap-limit=1` to write one snapshot automatically just before a heap crash.',
+            'Add `--heapsnapshot-near-heap-limit=1` to write one snapshot automatically before a heap crash.',
             'Watch the logs for `MaxListenersExceededWarning`. It means that more than 10 listeners for one event exist on one emitter.',
           ],
         },
@@ -354,6 +354,7 @@ export const lesson: Lesson = {
   ],
   drill: {
     id: '01.6.d',
+    proofs: ['b'],
     type: 'defect',
     exercise: 'defect',
     prompt: 'An agent wrote this price cache and a live price stream for `catalog-api`. The catalog has 2 million SKUs and 30 currencies. Find the code that leaks memory.',
@@ -419,6 +420,7 @@ export const lesson: Lesson = {
   retrieval: [
     {
       id: '01.6.r1',
+      proofs: ['a', 'c'],
       type: 'drill',
       exercise: 'drill',
       prompt: 'Run the first 30 minutes of a memory incident on `catalog-api`. Each step gives you new evidence.',
@@ -503,6 +505,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.6.r2',
+      proofs: ['a'],
       type: 'match',
       exercise: 'recall',
       prompt: 'Match each memory-over-time shape to its meaning.',
@@ -516,6 +519,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.6.r3',
+      proofs: ['d'],
       type: 'numeric',
       exercise: 'estimate',
       prompt: 'The heap after major GC of a service is 700 MiB and grows by 25 MiB per hour. The heap limit is 1,200 MiB. In about how many hours does the process reach the limit?',
@@ -531,6 +535,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.6.r4',
+      proofs: ['a'],
       type: 'choice',
       exercise: 'predict',
       prompt: 'A container has a 2 GiB memory limit. Node.js runs with `--max-old-space-size=4096`. A leak grows the heap past 2 GiB. What do you see?',
@@ -544,6 +549,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.6.r5',
+      proofs: ['a'],
       type: 'order',
       exercise: 'order',
       prompt: 'Put the steps to confirm a leak and find its cause in order.',
@@ -558,6 +564,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.6.r6',
+      proofs: ['a'],
       type: 'choice',
       exercise: 'recall',
       prompt: 'Which statement about the call stack and the heap is correct?',

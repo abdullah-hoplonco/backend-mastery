@@ -447,6 +447,7 @@ export const lesson: Lesson = {
     id: '05.1.d',
     type: 'defect',
     exercise: 'defect',
+    proofs: ['b', 'a'],
     prompt:
       'An agent wrote this request-path note for `orders-api`. The CDN is CloudFront, the load balancer is an ALB, and the gateway is Envoy. Mark the lines with defects.',
     artifact: {
@@ -509,6 +510,7 @@ export const lesson: Lesson = {
       id: '05.1.r1',
       type: 'match',
       exercise: 'label',
+      proofs: ['a'],
       diagramId: 'd05-path-markers',
       prompt: 'The diagram shows a request path with unnamed hops. Match each hop to its main function.',
       pairs: [
@@ -526,13 +528,14 @@ export const lesson: Lesson = {
       id: '05.1.r2',
       type: 'choice',
       exercise: 'recall',
+      proofs: ['a'],
       prompt: 'An AWS ALB returns 504 for 2% of requests. What does this status tell you?',
       options: [
         {
           id: 'a',
-          text: 'The target accepted the request but did not send a response before the ALB timeout.',
+          text: 'The target did not respond before the ALB timeout, or the ALB could not connect to it in time.',
           correct: true,
-          why: 'The ALB writes 504 when the target does not respond in time. The slow part is at the target or behind it.',
+          why: 'The ALB writes 504 when the connection to the target or the response from the target takes too long. The slow part is at the target or behind it.',
         },
         {
           id: 'b',
@@ -560,6 +563,7 @@ export const lesson: Lesson = {
       id: '05.1.r3',
       type: 'choice',
       exercise: 'predict',
+      proofs: ['a'],
       prompt:
         'Requests pass a CDN and then an ALB. Both append to `X-Forwarded-For`. The service receives `X-Forwarded-For: 203.0.113.9, 198.51.100.24, 130.176.9.13`. Which address is the real client?',
       options: [
@@ -595,6 +599,7 @@ export const lesson: Lesson = {
       id: '05.1.r4',
       type: 'numeric',
       exercise: 'estimate',
+      proofs: ['d'],
       prompt:
         'A client is 20 ms RTT from its CDN edge. The edge is 90 ms RTT from the origin, on a warm pooled connection. The origin needs 30 ms. Estimate the time to the first response byte for a first request with a cache miss. TCP and TLS 1.3 are new.',
       unit: 'ms',
@@ -614,6 +619,7 @@ export const lesson: Lesson = {
       id: '05.1.r5',
       type: 'choice',
       exercise: 'predict',
+      proofs: ['a'],
       prompt:
         'For 10 minutes, a large public resolver returns SERVFAIL for your API name. What do your server dashboards show in that time?',
       options: [

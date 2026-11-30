@@ -39,6 +39,12 @@ export const glossary: GlossaryTerm[] = [
     definition:
       'A sampling decision made after all spans of a trace have arrived. It can keep every slow or failed trace and only a small share of the rest.',
   },
+  {
+    id: 'mitigation',
+    term: 'Mitigation',
+    definition:
+      'An action that stops or decreases the user impact of an incident fast, before anybody fixes the cause. Examples: roll back a release, fail over, turn off a feature flag, or shed load.',
+  },
 ];
 
 export const diagrams: Diagram[] = [
@@ -97,7 +103,7 @@ export const lesson: Lesson = {
   title: 'Read a request through logs, metrics, and a trace',
   minutes: 25,
   objectives: [
-    'Use a trace and two log lines to find the hop that adds the most latency.',
+    'Find the slow hop from a trace and a p99 histogram, then select a mitigation before a root-cause action in a worked drill.',
     'Calculate the time between two hops from their log fields.',
     'Find instrumentation that makes a trace show wrong timings.',
   ],
@@ -174,11 +180,11 @@ export const lesson: Lesson = {
   scenario: [
     {
       kind: 'p',
-      text: 'At 14:00 the p99 latency of `POST /api/checkout` rises from 450 ms to 2.3 s. The error rate does not change. CPU on the checkout pods is 35%, the same as yesterday.',
+      text: 'At 14:00 the p99 latency of `POST /api/checkout` rises from 450 ms to 2.3 s. The error rate does not change. CPU on the checkout pods is 35%, the same as yesterday. A checkout release finished its rollout at 13:59.',
     },
     {
       kind: 'p',
-      text: 'Three teams say that the cause is not in their part. You have the metrics, the access logs of the ALB and the gateway, and the traces. You must find the hop that adds the time, with evidence, before you assign the incident.',
+      text: 'Three teams say that the cause is not in their part. You have the metrics, the access logs of the ALB and the gateway, and the traces. You must find the hop with evidence, and stop the user impact before anybody fixes the cause.',
     },
   ],
   segments: [
@@ -276,7 +282,7 @@ export const lesson: Lesson = {
     },
     {
       id: '05.6.s5',
-      heading: 'Percentiles per hop',
+      heading: 'Percentiles and histograms per hop',
       blocks: [
         {
           kind: 'p',
@@ -301,6 +307,35 @@ export const lesson: Lesson = {
           level: 'caution',
           text: 'Do not add or subtract percentiles of different hops. The p99 requests at one hop are not the same requests as the p99 at another hop. Use the comparison to find the hop, then use traces of slow requests for exact numbers.',
         },
+        {
+          kind: 'p',
+          text: 'A p99 line shows that the {{term:tail-latency|tail}} moved. A {{term:latency-histogram|latency histogram}} shows the shape of the change: it counts requests per latency bucket, as lesson 01.7 teaches. Compare the histogram before and after the change.',
+        },
+        {
+          kind: 'list',
+          items: [
+            'The whole distribution moves right by the same amount: every request pays a new fixed cost. An example is a call in a middleware.',
+            'A second peak appears and the first peak stays: only a subset is slow, such as one pod, one tenant, or a cache miss.',
+          ],
+        },
+        {
+          kind: 'metric',
+          chart: {
+            title: 'Latency histogram, checkout service span, 10-minute windows',
+            unit: 'requests',
+            x: ['0–250 ms', '250–500 ms', '0.5–1 s', '1–2 s', '2–2.5 s', '2.5–4 s'],
+            series: [
+              { label: '13:50–14:00', points: [5300, 4610, 80, 10, 0, 0] },
+              { label: '14:00–14:10', points: [0, 0, 10, 2600, 7330, 60] },
+            ],
+          },
+        },
+        {
+          kind: 'ask',
+          question: 'The whole histogram moved right by about 2 s. Which causes does this rule out?',
+          answer:
+            'It rules out a subset cause, such as one bad pod, one slow tenant, or a cache miss on some keys. Every request pays the cost. Look for a step that every request runs, such as the auth middleware or a gateway filter.',
+        },
       ],
     },
   ],
@@ -309,7 +344,7 @@ export const lesson: Lesson = {
     problem: [
       {
         kind: 'p',
-        text: 'You have one slow checkout request from the scenario window. Use the two log lines and the trace to find the hop and the cause.',
+        text: 'You have one slow checkout request from the scenario window. Use the two log lines and the trace to find the hop and the cause. Then select the first action. Release 1.43 of `checkout` changed the auth middleware to a new JWT library.',
       },
       {
         kind: 'artifact',
@@ -341,11 +376,7 @@ export const lesson: Lesson = {
         fade: 0,
       },
       {
-        text: 'Service line: `duration_ms=318`. The handler timer saw 318 ms, so 2,290 − 318 = 1,972 ms is outside the timer.',
-        fade: 1,
-      },
-      {
-        text: 'Candidates: the network to the pod, a queue before the handler, or code that runs before the timer starts.',
+        text: 'Service line: `duration_ms=318`. The handler timer saw 318 ms, so 2,290 − 318 = 1,972 ms is outside the timer: the network, a queue, or code before the timer.',
         fade: 1,
       },
       {
@@ -353,16 +384,20 @@ export const lesson: Lesson = {
         fade: 2,
       },
       {
-        text: 'Conclusion: the auth middleware fetches the signing keys of the identity provider on every request. The identity provider became slow at 14:00. The log timer starts after this middleware, so the log hides the time.',
+        text: 'Conclusion: release 1.43 makes a new key client inside the middleware, so each request fetches the signing keys. The identity provider throttles this load. The log timer starts after the middleware, so the log hides the time.',
         fade: 2,
       },
       {
-        text: 'Fix: cache the keys and refresh them only for an unknown key ID. Start the request timer in the first middleware.',
+        text: '{{term:mitigation|Mitigation}} first: roll back `checkout` to 1.42, which cached the keys. A rollback takes minutes and needs no code change. Confirm that the p99 returns to about 450 ms.',
+        fade: 1,
+      },
+      {
+        text: 'Root-cause action after the impact stops: create the key client once at startup, and add a test that counts key fetches. Start the request timer in the first middleware.',
         fade: 0,
       },
     ],
     result:
-      'The hop is the checkout service, in its auth middleware. The proof is the Envoy upstream time, the shorter service timer, and the key-fetch span in the trace.',
+      'The hop is the checkout service, in its auth middleware. The proof is the Envoy upstream time, the shorter service timer, and the key-fetch span. The rollback stops the impact; the code fix follows.',
   },
   failureModes: [
     {
@@ -380,17 +415,18 @@ export const lesson: Lesson = {
       fix: 'Use {{term:tail-sampling|tail sampling}} in the OpenTelemetry Collector. Keep all traces with errors or with a duration above a threshold, and a small share of the rest.',
     },
     {
-      title: 'Clock skew moves spans',
-      symptom: 'A child span starts before its parent, or a gap appears where none exists.',
+      title: 'The team fixes the cause while the impact continues',
+      symptom: 'The p99 stays at 2.3 s for 70 minutes. Three engineers read the new auth code, and nobody rolls back.',
       signals:
-        'All spans from one host are shifted by the same offset against the other hosts. On that host, `chronyc tracking` shows a large system time offset.',
-      fix: 'Trust durations, which one host measures, more than start times across hosts. Keep clocks in sync with chrony or the time service of the cloud, and alert on the offset.',
+        'The incident timeline shows the alert at 14:02 and the code fix at 15:12. The deploy marker at 13:59 is on the latency dashboard. No entry in the timeline says "mitigation".',
+      fix: 'Ask first: which fast, reversible action stops the impact? Roll back, fail over, turn off a flag, or shed load. Start the root-cause work after the impact stops.',
     },
   ],
   drill: {
     id: '05.6.d',
     type: 'defect',
     exercise: 'defect',
+    proofs: ['b', 'e'],
     prompt: 'An agent added tracing to the `checkout` service. Mark the lines that make the traces wrong or incomplete.',
     artifact: {
       title: 'checkout/telemetry.ts and checkout/handler.ts',
@@ -461,6 +497,7 @@ export const lesson: Lesson = {
       id: '05.6.r1',
       type: 'drill',
       exercise: 'drill',
+      proofs: ['e', 'a'],
       prompt:
         'Incident drill. The p99 latency of `POST /api/orders` rises from 310 ms to 2.1 s at 10:10. The error rate is flat. Find the hop and decide the first action.',
       steps: [
@@ -480,6 +517,7 @@ export const lesson: Lesson = {
                 ],
               },
             },
+            { kind: 'p', text: 'Hint: find the pair of adjacent hops where the gap between the two lines grew.' },
           ],
           prompt: 'Which hop added the latency?',
           options: [
@@ -551,6 +589,7 @@ export const lesson: Lesson = {
                 ],
               },
             },
+            { kind: 'p', text: 'Hint: compare the child spans of the gateway with the 298 ms that the upstream took.' },
           ],
           prompt: 'Which part of the gateway adds the time?',
           options: [
@@ -593,6 +632,7 @@ export const lesson: Lesson = {
                 threshold: { value: 90, label: 'alert' },
               },
             },
+            { kind: 'p', text: 'Hint: select the fast action that stops the user impact. The Redis fix can come after it.' },
           ],
           prompt: 'What do you do first?',
           options: [
@@ -620,12 +660,19 @@ export const lesson: Lesson = {
               correct: false,
               why: 'No request times out. A longer timeout changes nothing about the 1.8 s wait.',
             },
+            {
+              id: 'e',
+              text: 'Restart all gateway pods to clear the slow state.',
+              correct: false,
+              why: 'The new pods use the same config and the same saturated Redis, so the wait returns at once. The restart also drops in-flight requests and adds cold starts.',
+            },
           ],
         },
       ],
       debrief: [
         'Per-hop p99 metrics found the hop in one step: the gap between the ALB target time and the Envoy upstream time.',
         'The gateway trace found the filter, and the config showed why one slow dependency could hold every request.',
+        'The first action was a mitigation: a short timeout with fail-open stops the impact. The Redis capacity fix is the root-cause action.',
         'Every dependency on the request path needs a timeout that fits the budget, including dependencies inside the gateway.',
       ],
       explanation:
@@ -635,6 +682,7 @@ export const lesson: Lesson = {
       id: '05.6.r2',
       type: 'numeric',
       exercise: 'estimate',
+      proofs: ['d', 'e'],
       prompt:
         'For one request, the Envoy access log shows a total duration of 1,246 ms and an upstream service time of 230 ms. How many milliseconds did the gateway itself add?',
       unit: 'ms',
@@ -652,6 +700,7 @@ export const lesson: Lesson = {
       id: '05.6.r3',
       type: 'choice',
       exercise: 'predict',
+      proofs: ['a'],
       prompt:
         'A trace of a 1,200 ms request has child spans that cover 300 ms. A gap of 850 ms sits between two children. In the same minute, the event-loop lag metric of the service shows spikes of 800 ms. What is the most probable cause?',
       options: [
@@ -687,6 +736,7 @@ export const lesson: Lesson = {
       id: '05.6.r4',
       type: 'order',
       exercise: 'order',
+      proofs: ['e'],
       prompt: 'Put the steps to find the hop that adds latency in order.',
       items: [
         { id: 'a', text: 'Compare the p99 of each hop for the time window of the change.' },
@@ -701,6 +751,7 @@ export const lesson: Lesson = {
       id: '05.6.r5',
       type: 'choice',
       exercise: 'tradeoff',
+      proofs: ['c'],
       prompt:
         'Slow requests are 0.3% of traffic. The services use head sampling at 1%, and the team rarely finds a slow trace. Which change keeps the slow traces at a similar storage cost?',
       options: [
@@ -738,8 +789,8 @@ export const lesson: Lesson = {
     'Services use a parent-based sampler, and tail sampling keeps the slow and failed traces.',
     'Spans cover the whole operation: they end after the awaited work, not when it starts.',
     'The service request timer starts in the first middleware, so logs include auth and parsing time.',
-    'Dashboards show the p99 of each hop for the same window, so you can find the hop that changed.',
-    'An incident claim names the hop with evidence: a metric, a trace, and two log lines.',
+    'Dashboards show the p99 and a latency histogram of each hop for the same window, so you can find the hop that changed.',
+    'An incident claim names the hop with evidence: a metric, a trace, and two log lines. A reversible mitigation comes before the root-cause work.',
   ],
-  glossary: ['trace', 'span', 'red-method', 'self-time', 'head-sampling', 'tail-sampling'],
+  glossary: ['trace', 'span', 'red-method', 'self-time', 'head-sampling', 'tail-sampling', 'mitigation'],
 };

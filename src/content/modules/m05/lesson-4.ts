@@ -32,6 +32,12 @@ export const glossary: GlossaryTerm[] = [
       'A design rule: more than one layer checks the same security property. When one layer is skipped or fails, the next layer still blocks the request.',
   },
   {
+    id: 'trust-boundary',
+    term: 'Trust boundary',
+    definition:
+      'A point on a path where a request or data comes from a source with less trust. The hop behind the boundary must check identity and input itself.',
+  },
+  {
     id: 'response-flag',
     term: 'Response flag (Envoy)',
     definition:
@@ -87,14 +93,65 @@ export const diagrams: Diagram[] = [
       },
     ],
   },
+  {
+    id: 'd05-trust-boundaries',
+    title: 'Trust boundaries on the orders path',
+    cols: 4,
+    rows: 3,
+    nodes: [
+      { id: 'cl', kind: 'client', label: 'Internet client', sub: 'untrusted', col: 0, row: 0 },
+      { id: 'cdn', kind: 'cache', label: 'CDN edge', sub: 'TLS, WAF', col: 1, row: 0 },
+      { id: 'alb', kind: 'balancer', label: 'ALB', sub: 'origin', col: 2, row: 0 },
+      { id: 'gw', kind: 'balancer', label: 'API gateway', sub: 'token, limits', col: 3, row: 0 },
+      { id: 'job', kind: 'process', label: 'Batch job', sub: 'in the cluster', col: 2, row: 1 },
+      { id: 'svc', kind: 'service', label: 'orders', sub: 'owner, fields', col: 3, row: 1 },
+      { id: 'db', kind: 'datastore', label: 'PostgreSQL', sub: 'parameters', col: 3, row: 2 },
+    ],
+    edges: [
+      { id: 'b1', from: 'cl', to: 'cdn', kind: 'sync', label: 'HTTPS' },
+      { id: 'b2', from: 'cdn', to: 'alb', kind: 'sync', label: 'origin req' },
+      { id: 'b3', from: 'alb', to: 'gw', kind: 'sync' },
+      { id: 'b4', from: 'gw', to: 'svc', kind: 'sync', label: 'token + body' },
+      { id: 'b5', from: 'job', to: 'svc', kind: 'sync', label: 'direct call' },
+      { id: 'b6', from: 'svc', to: 'db', kind: 'sync', label: 'SQL' },
+    ],
+    groups: [{ id: 'g-vpc', label: 'VPC', col: 2, row: 0, w: 2, h: 3 }],
+    steps: [
+      {
+        caption: 'Boundary 1: the internet meets the edge. Every byte is untrusted. The edge ends TLS and applies size limits and firewall rules.',
+        active: ['cl', 'cdn', 'b1'],
+        packet: 'b1',
+      },
+      {
+        caption: 'Boundary 2: the origin. Only the CDN may call the ALB. A managed prefix list and a secret header prove the source.',
+        active: ['cdn', 'alb', 'b2', 'g-vpc'],
+        packet: 'b2',
+      },
+      {
+        caption: 'Boundary 3: the gateway checks the token, removes client identity headers, and limits the size and the rate.',
+        active: ['alb', 'gw', 'b3'],
+        packet: 'b3',
+      },
+      {
+        caption: 'Boundary 4: the service. A batch job can call it without the gateway, so the service verifies the token and validates each field.',
+        active: ['gw', 'job', 'svc', 'b4', 'b5'],
+        packet: 'b5',
+      },
+      {
+        caption: 'Boundary 5: the database. The service sends input values as query parameters, never as SQL text built from strings.',
+        active: ['svc', 'db', 'b6'],
+        packet: 'b6',
+      },
+    ],
+  },
 ];
 
 export const lesson: Lesson = {
   id: '05.4',
-  title: 'API gateways and reverse proxies',
-  minutes: 22,
+  title: 'API gateways, reverse proxies, and trust boundaries',
+  minutes: 24,
   objectives: [
-    'Identify which concerns belong in the gateway and which belong in the service.',
+    'Assign concerns to the gateway or the service, and mark the trust boundaries where a hop must check identity and input.',
     'Predict the real limit of a rate limit that each gateway instance counts locally.',
     'Find a gateway route or header rule that lets a caller skip authentication.',
   ],
@@ -236,11 +293,27 @@ export const lesson: Lesson = {
     },
     {
       id: '05.4.s3',
-      heading: 'Identity after the gateway',
+      heading: 'Trust boundaries: where a hop must check',
       blocks: [
         {
           kind: 'p',
-          text: 'After the gateway validates a token, it often passes the identity to the service in a header such as `X-User-Id`. The service can trust that header only if no other caller can set it. So the gateway must remove any copy of the header that the client sent.',
+          text: 'A {{term:trust-boundary|trust boundary}} is a point where a request or data comes from a source with less trust. At each boundary, the hop behind it checks identity and input itself. It must not depend on a check that an earlier hop possibly did.',
+        },
+        { kind: 'diagram', diagramId: 'd05-trust-boundaries', caption: 'Step through the five boundaries on the orders path.' },
+        {
+          kind: 'table',
+          head: ['Boundary', 'Check identity', 'Check input'],
+          rows: [
+            ['Internet → CDN edge', 'None yet; TLS only', 'Size limits, firewall rules'],
+            ['CDN edge → origin', 'The caller is your CDN: prefix list and secret header', 'Remove headers that only your proxies may set'],
+            ['ALB → gateway', 'Token signature, expiry, audience, scope', 'Body size, content type, rate per key'],
+            ['Gateway or batch job → service', 'Verify the token again; ownership with business data', 'Schema and business rules for every field'],
+            ['Service → database', 'A database role with least privilege', 'Query parameters, never SQL built from strings'],
+          ],
+        },
+        {
+          kind: 'p',
+          text: 'After the gateway validates a token, it often passes the identity in a header such as `X-User-Id`. The service can trust that header only if no other caller can set it. This is {{term:defense-in-depth|defense in depth}}: the gateway rejects most bad traffic early, and the service stays correct for traffic from other sources.',
         },
         {
           kind: 'notice',
@@ -248,8 +321,10 @@ export const lesson: Lesson = {
           text: 'Internal callers, batch jobs, and a misconfigured route can reach the service without the gateway. If the service trusts a plain `X-User-Id` header, any of them can act as any user. Pass the signed token, and verify it in the service.',
         },
         {
-          kind: 'p',
-          text: 'This is {{term:defense-in-depth|defense in depth}}. The gateway check stops most bad traffic early and at low cost. The service check keeps the result correct when traffic comes from somewhere else.',
+          kind: 'ask',
+          question: 'The VPC has a security group that allows only the gateway and the batch job to reach `orders`. Is the service then inside the trust boundary of the gateway?',
+          answer:
+            'No. The batch job is a second entry point with its own code and credentials. A bug or a stolen credential there reaches `orders` with no gateway check. The network rule decreases the callers, but the service must still verify the token and the input.',
         },
       ],
     },
@@ -385,6 +460,7 @@ export const lesson: Lesson = {
     id: '05.4.d',
     type: 'defect',
     exercise: 'defect',
+    proofs: ['b'],
     prompt: 'An agent wrote this declarative Kong config for the public gateway. Mark the lines with defects.',
     artifact: {
       title: 'gateway/kong.yaml',
@@ -473,6 +549,7 @@ export const lesson: Lesson = {
       id: '05.4.r1',
       type: 'match',
       exercise: 'recall',
+      proofs: ['a'],
       prompt: 'Match each Envoy response flag to its meaning.',
       pairs: [
         { id: 'a', left: '`NR`', right: 'No route matches the request' },
@@ -488,6 +565,7 @@ export const lesson: Lesson = {
       id: '05.4.r2',
       type: 'choice',
       exercise: 'review',
+      proofs: ['b'],
       multiple: true,
       prompt: 'An agent design puts these concerns in the API gateway. Which ones belong there? Select all that apply.',
       options: [
@@ -523,6 +601,7 @@ export const lesson: Lesson = {
       id: '05.4.r3',
       type: 'numeric',
       exercise: 'estimate',
+      proofs: ['d', 'c'],
       prompt:
         'Amazon API Gateway HTTP APIs cost about $1.00 per million requests for the first 300 million each month, and $0.90 per million after that. Estimate the monthly cost at an average of 2,000 requests per second over 30 days.',
       unit: 'USD',
@@ -542,6 +621,7 @@ export const lesson: Lesson = {
       id: '05.4.r4',
       type: 'choice',
       exercise: 'tradeoff',
+      proofs: ['c'],
       justify: true,
       prompt:
         'A public API uses a global rate limit with Redis to stop abuse. Redis becomes unreachable. What must the gateway do?',
@@ -578,6 +658,7 @@ export const lesson: Lesson = {
       id: '05.4.r5',
       type: 'written',
       exercise: 'spec',
+      proofs: ['c'],
       prompt:
         'Write the rule for how a service behind the gateway gets the identity of the caller. The rule goes into the platform spec that agents follow.',
       modelAnswer: [
@@ -598,13 +679,30 @@ export const lesson: Lesson = {
       explanation:
         'Identity must be verifiable at every hop that makes a decision with it. A plain header is only as safe as every path to the service.',
     },
+    {
+      id: '05.4.r6',
+      type: 'match',
+      exercise: 'label',
+      proofs: ['b', 'a'],
+      diagramId: 'd05-trust-boundaries',
+      prompt: 'The diagram shows the trust boundaries on a request path. Match each boundary to the check that the hop behind it must do.',
+      pairs: [
+        { id: 'a', left: 'CDN edge → ALB', right: 'Prove that the caller is your CDN, with a prefix list and a secret header' },
+        { id: 'b', left: 'ALB → API gateway', right: 'Verify the token, remove client identity headers, limit size and rate' },
+        { id: 'c', left: 'Batch job → orders', right: 'Verify the token again and validate every field, because the gateway is not on this path' },
+        { id: 'd', left: 'orders → PostgreSQL', right: 'Send input as query parameters with a least-privilege role' },
+      ],
+      explanation:
+        'Each boundary has its own check, because each one has a caller with less trust. A check at one boundary does not protect a path that skips it.',
+    },
   ],
   checklist: [
     'Business rules and data checks are in services, not in gateway scripts.',
     'Every route on a public gateway has an authentication plugin, or a written reason why it is public.',
+    'The design marks each trust boundary, and the hop behind it checks identity and input itself.',
     'The gateway strips client-sent identity headers, and services verify a signed token.',
     'Abuse and cost limits use a global counter, and the design states fail-open or fail-closed behavior.',
     'Gateway config changes have CI validation and a staged rollout.',
   ],
-  glossary: ['reverse-proxy', 'local-rate-limit', 'global-rate-limit', 'defense-in-depth', 'response-flag'],
+  glossary: ['reverse-proxy', 'local-rate-limit', 'global-rate-limit', 'defense-in-depth', 'trust-boundary', 'response-flag'],
 };

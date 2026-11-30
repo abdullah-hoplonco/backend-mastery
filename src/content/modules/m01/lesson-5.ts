@@ -78,6 +78,12 @@ export const glossary: GlossaryTerm[] = [
     gcp: 'GKE or Cloud Run liveness probe',
     azure: 'AKS liveness probe, Container Apps health probe',
   },
+  {
+    id: 'backpressure',
+    term: 'Backpressure',
+    definition:
+      'A signal from a slow consumer that makes a fast producer slow down or stop. In Node.js streams, `write()` returns false when the buffer is full, and `pipeline` pauses the source until the buffer drains.',
+  },
 ];
 
 export const lesson: Lesson = {
@@ -109,7 +115,7 @@ export const lesson: Lesson = {
       exercise: 'recall',
       prompt: 'Which metric shows event loop starvation most directly?',
       options: [
-        { id: 'a', text: 'Event loop lag, for example `nodejs_eventloop_lag_p99_seconds`', correct: true, why: 'Lag measures how late the loop runs ready callbacks. It rises exactly when synchronous work blocks the loop.' },
+        { id: 'a', text: 'Event loop lag, for example `nodejs_eventloop_lag_max_seconds`', correct: true, why: 'Lag measures how late the loop runs ready callbacks. The maximum lag rises with each synchronous block, even a single one.' },
         { id: 'b', text: 'Process CPU use', correct: false, why: 'CPU can be high for healthy reasons, and a block of 1.8 s per minute barely shows in a 1-minute average.' },
         { id: 'c', text: 'Heap size', correct: false, why: 'Heap size shows memory, not how long the loop is busy.' },
         { id: 'd', text: 'Request count', correct: false, why: 'Request count can stay normal while every request is late.' },
@@ -120,11 +126,11 @@ export const lesson: Lesson = {
   scenario: [
     {
       kind: 'p',
-      text: 'At 09:14, the p99 latency of every route of `reports-api` rose from 15 ms to 1.9 s. The pods restarted 6 times in 20 minutes. Request rate and database latency were normal.',
+      text: 'At 09:14, the p99 latency of every route of `reports-api` rose from 15 ms to about 1.3 s. Two pods restarted after failed liveness probes. Request rate and database latency were normal.',
     },
     {
       kind: 'p',
-      text: 'An agent had added a CSV export the day before. A finance user started a few large exports that morning. You must find the line that blocks the loop and say what it costs the other routes.',
+      text: 'An agent had added a CSV export the day before. A finance user started large exports that morning. Each export was slow, so the user started it again, and exports ran back to back on one pod. You must find the line that blocks the loop and say what it costs the other routes.',
     },
   ],
   segments: [
@@ -194,20 +200,25 @@ export const lesson: Lesson = {
       blocks: [
         {
           kind: 'p',
-          text: '{{term:event-loop-lag|Event loop lag}} is the delay before the loop runs a ready callback. Node.js measures it with `perf_hooks.monitorEventLoopDelay()`. The prom-client library exports it as `nodejs_eventloop_lag_p99_seconds`.',
+          text: '{{term:event-loop-lag|Event loop lag}} is the delay before the loop runs a ready callback. Node.js measures it with `perf_hooks.monitorEventLoopDelay()`. The prom-client library exports it as `nodejs_eventloop_lag_p99_seconds` and `nodejs_eventloop_lag_max_seconds`.',
         },
         {
           kind: 'metric',
           chart: {
-            title: 'reports-api pod 7f9c: event loop lag p99 and HTTP p99',
+            title: 'reports-api pod 7f9c: event loop lag max and HTTP p99',
             unit: 'ms',
             x: ['09:10', '09:11', '09:12', '09:13', '09:14', '09:15', '09:16', '09:17', '09:18', '09:19', '09:20'],
             series: [
-              { label: 'Event loop lag p99', points: [11, 12, 11, 12, 1800, 12, 1750, 12, 11, 1820, 12] },
-              { label: 'HTTP p99, all routes', points: [14, 15, 13, 16, 1880, 15, 1810, 16, 14, 1900, 15] },
+              { label: 'Event loop lag max', points: [18, 20, 17, 19, 1800, 21, 1750, 19, 18, 1820, 20] },
+              { label: 'HTTP p99, all routes', points: [14, 15, 13, 16, 1250, 15, 1210, 16, 14, 1300, 15] },
             ],
             threshold: { value: 100, label: 'Lag alert: 100 ms' },
           },
+        },
+        {
+          kind: 'notice',
+          level: 'caution',
+          text: 'The lag monitor takes a sample about every 10 ms. One block of 1.8 s gives one large sample among about 1,500 in a 15 s scrape, so lag p99 can stay low. Alert on lag max as well as lag p99.',
         },
         {
           kind: 'p',
@@ -229,7 +240,7 @@ export const lesson: Lesson = {
           ordered: true,
           items: [
             'Do less work: limit the input size, paginate, or move large exports to a background job.',
-            'Stream the work: read rows with a cursor, and pipe them through a CSV transform and `zlib.createGzip()`.',
+            'Stream the work: read rows with a cursor, and pipe them through a CSV transform and `zlib.createGzip()`. The stream gives {{term:backpressure}}: a slow client pauses the cursor, so memory stays bounded.',
             'Move the work to a worker pool sized to the vCPU count, with a bounded queue.',
             'Split the work into chunks of about 10 ms, and call `setImmediate` between chunks.',
           ],
@@ -289,6 +300,7 @@ export const lesson: Lesson = {
   ],
   drill: {
     id: '01.5.d',
+    proofs: ['b', 'a'],
     type: 'defect',
     exercise: 'defect',
     prompt: 'An agent wrote these two routes for `reports-api` on Node.js 22. Find each line that can block the event loop, and think about the latency effect on other routes.',
@@ -350,6 +362,7 @@ export const lesson: Lesson = {
   retrieval: [
     {
       id: '01.5.r1',
+      proofs: ['d', 'a'],
       type: 'numeric',
       exercise: 'estimate',
       prompt: 'A synchronous task blocks a Node.js event loop for 200 ms. It runs once every 2 seconds. Requests arrive at random times. What percentage of requests arrive during a block?',
@@ -365,6 +378,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.5.r2',
+      proofs: ['b'],
       type: 'choice',
       exercise: 'recall',
       prompt: 'Which of these calls blocks the Node.js event loop?',
@@ -378,6 +392,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.5.r3',
+      proofs: ['a'],
       type: 'choice',
       exercise: 'predict',
       prompt: 'A pod has a liveness probe with `timeoutSeconds: 1`, `periodSeconds: 10`, and `failureThreshold: 3`. A ReDoS input makes one handler block the event loop for 5 minutes without a break. What happens?',
@@ -391,20 +406,22 @@ export const lesson: Lesson = {
     },
     {
       id: '01.5.r4',
+      proofs: ['a'],
       type: 'order',
       exercise: 'order',
       prompt: 'Put the steps to diagnose event loop starvation in production in order.',
       items: [
         { id: 'a', text: 'See that HTTP p99 rises on all routes at the same time.' },
-        { id: 'b', text: 'Check event loop lag p99, and see that it rises with HTTP p99.' },
+        { id: 'b', text: 'Check event loop lag max, and see that it rises with HTTP p99.' },
         { id: 'c', text: 'Take a CPU profile on one instance during a lag spike.' },
         { id: 'd', text: 'Find the widest synchronous frame in the flame graph.' },
-        { id: 'e', text: 'Deploy a fix, and confirm that lag p99 stays below the alert threshold.' },
+        { id: 'e', text: 'Deploy a fix, and confirm that lag max stays below the alert threshold.' },
       ],
       explanation: 'The metric proves that the loop is blocked. The profile shows which code blocks it. Only then change code, and confirm with the same metric.',
     },
     {
       id: '01.5.r5',
+      proofs: ['b', 'c'],
       type: 'choice',
       exercise: 'review',
       prompt: 'A handler runs 2 s of CPU work to build a monthly report. The agent proposes a fix. Which fix do you approve?',
@@ -421,9 +438,9 @@ export const lesson: Lesson = {
     'No `Sync` call (`readFileSync`, `gzipSync`, `pbkdf2Sync`, `execSync`) runs in a request handler.',
     'Every endpoint that returns or processes collections has a maximum size, pagination, or a stream.',
     'Every regex on user input runs after a length check and has no nested quantifiers.',
-    'The service exports event loop lag p99, and an alert fires above about 100 ms.',
+    'The service exports event loop lag max and p99, and an alert fires when lag max stays above about 100 ms.',
     'CPU tasks above about 10 ms run on a worker pool or in a background job.',
     'The liveness probe checks only that the process is alive, and its threshold covers the longest expected pause.',
   ],
-  glossary: ['event-loop-lag', 'catastrophic-backtracking', 'flame-graph', 'liveness-probe'],
+  glossary: ['event-loop-lag', 'catastrophic-backtracking', 'flame-graph', 'liveness-probe', 'backpressure'],
 };

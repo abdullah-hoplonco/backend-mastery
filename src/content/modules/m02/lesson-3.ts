@@ -427,7 +427,7 @@ export const lesson: Lesson = {
       title: 'SIGKILL at the end of the grace period',
       symptom: 'Every deploy cuts some requests. Transactions stop in the middle, and the process writes no shutdown log line.',
       signals:
-        '`kubectl describe pod` shows `Last State: Terminated, Reason: Error, Exit Code: 137`. The events show `Stopping container checkout-api` and, 30 s later, the pod is gone.',
+        'The pod event `Killing: Stopping container checkout-api` appears, and the pod is gone exactly 30 s later. On the node, `crictl inspect <container>` shows `"exitCode": 137`. The service log has no shutdown line.',
       fix: 'Check that PID 1 receives SIGTERM: use the exec form and an init. Then check that the drain finishes inside the grace period, and increase the period if the request timeout needs it.',
     },
     {
@@ -449,6 +449,7 @@ export const lesson: Lesson = {
     id: '02.3.d',
     type: 'defect',
     exercise: 'defect',
+    proofs: ['b', 'a'],
     prompt:
       'An agent wrote this shutdown handler. The pod has `terminationGracePeriodSeconds: 30` and no `preStop` hook. The image uses the exec form `CMD`, so the process receives SIGTERM. Find the defects.',
     artifact: {
@@ -463,25 +464,25 @@ export const lesson: Lesson = {
         'const server = app.listen(8080);',
         '',
         "process.on('SIGTERM', async () => {",
+        '  setTimeout(() => process.exit(1), 25_000).unref();',
         "  logger.info('SIGTERM received, shutting down');",
         '  await pool.end();',
         '  server.close(() => {',
         "    logger.info('http server closed');",
         '    process.exit(0);',
         '  });',
-        '  setTimeout(() => process.exit(1), 25_000).unref();',
         '});',
       ],
     },
     defects: [
       {
-        lines: [10],
+        lines: [11],
         title: 'The database pool closes before the requests in flight finish.',
-        why: 'Requests that are still running try to query and fail with `Cannot use a pool after calling end on the pool`. A request that has charged a payment cannot write its order row.',
+        why: 'After `pool.end()`, every request that asks the pool for a connection fails with `Cannot use a pool after calling end on the pool`. A request that has charged a payment cannot write its order row.',
         fix: 'Call `pool.end()` inside the `server.close()` callback, after the last request has finished.',
       },
       {
-        lines: [11],
+        lines: [12],
         title: 'The listening socket closes at once, while load balancers still route to the pod.',
         why: 'SIGTERM and the target removal start at the same time. For some seconds, new connections arrive and are refused, so clients get 502 errors.',
         fix: 'Set the readiness state to "not ready", wait about 10 s, then call `server.close()`. Or add a `preStop` sleep and keep the grace period larger than the sum.',
@@ -489,11 +490,11 @@ export const lesson: Lesson = {
     ],
     decoys: [
       {
-        lines: [15],
-        why: 'A force-exit timer of 25 s is shorter than the 30 s grace period. `unref()` lets the process exit earlier if the drain finishes first. This is correct.',
+        lines: [9],
+        why: 'The timer starts first, so it fires 25 s after SIGTERM, before SIGKILL at 30 s, even if a later step hangs. `unref()` lets the process exit earlier if the drain finishes first. This is correct.',
       },
       {
-        lines: [13],
+        lines: [14],
         why: 'Exit code 0 after a clean drain is correct. The orchestrator treats it as a normal stop.',
       },
     ],
@@ -505,6 +506,7 @@ export const lesson: Lesson = {
       id: '02.3.r1',
       type: 'order',
       exercise: 'order',
+      proofs: ['a'],
       prompt: 'A web service in Kubernetes receives SIGTERM. Put the steps of a graceful shutdown in the correct order.',
       items: [
         { id: 'a', text: 'Fail the readiness check, or wait in `preStop`, until load balancers remove the instance.' },
@@ -520,6 +522,7 @@ export const lesson: Lesson = {
       id: '02.3.r2',
       type: 'choice',
       exercise: 'predict',
+      proofs: ['a'],
       prompt:
         'A Dockerfile ends with `CMD node dist/server.js`. The service has a SIGTERM handler that drains requests. Assume that the shell stays as PID 1. What happens when Kubernetes deletes the pod?',
       options: [
@@ -554,6 +557,7 @@ export const lesson: Lesson = {
       id: '02.3.r3',
       type: 'numeric',
       exercise: 'estimate',
+      proofs: ['a'],
       prompt:
         'A pod has a `preStop` sleep of 5 s. The request timeout is 25 s. Closing pools and flushing telemetry takes 4 s. What is the minimum `terminationGracePeriodSeconds`, before any margin?',
       unit: 's',
@@ -572,6 +576,7 @@ export const lesson: Lesson = {
       id: '02.3.r4',
       type: 'match',
       exercise: 'recall',
+      proofs: ['e'],
       prompt: 'Match each signal to its number and usual meaning.',
       pairs: [
         { id: 'a', left: 'SIGTERM', right: '15: stop request, can be caught' },
@@ -586,13 +591,14 @@ export const lesson: Lesson = {
       id: '02.3.r5',
       type: 'choice',
       exercise: 'recall',
-      prompt: 'A container exits with code 143 during a deploy. What does this tell you?',
+      proofs: ['e'],
+      prompt: 'A Node.js container exits with code 143 during a deploy. What does this tell you?',
       options: [
         {
           id: 'a',
           text: 'The default action of SIGTERM ended the process, so no shutdown handler ran.',
           correct: true,
-          why: '143 is 128 + 15. The process had no SIGTERM handler, so it ended at once and nothing drained.',
+          why: '143 is 128 + 15. Node.js installs no SIGTERM handler by default. The process ended at once, and nothing drained.',
         },
         {
           id: 'b',

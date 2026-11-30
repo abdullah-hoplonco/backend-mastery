@@ -5,8 +5,9 @@ import * as l3 from './m01/lesson-3';
 import * as l4 from './m01/lesson-4';
 import * as l5 from './m01/lesson-5';
 import * as l6 from './m01/lesson-6';
+import * as l7 from './m01/lesson-7';
 
-const parts = [l1, l2, l3, l4, l5, l6];
+const parts = [l1, l2, l3, l4, l5, l6, l7];
 
 export const module: Module = {
   schemaVersion: SCHEMA_VERSION,

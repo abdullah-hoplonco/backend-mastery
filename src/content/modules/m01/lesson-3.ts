@@ -102,6 +102,46 @@ export const diagrams: Diagram[] = [
       },
     ],
   },
+  {
+    id: 'd01-3-threads-needed',
+    title: 'Little’s law: threads needed for a load',
+    cols: 4,
+    rows: 2,
+    nodes: [
+      { id: 'tn-arr', kind: 'client', label: 'Arrivals', sub: 'λ = 1,200 req/s', col: 0, row: 0 },
+      { id: 'tn-pool', kind: 'process', label: 'Thread pool', sub: 'L = in flight', col: 1, row: 0 },
+      { id: 'tn-api', kind: 'external', label: 'Inventory API', sub: 'W = 150 ms', col: 2, row: 0 },
+      { id: 'tn-done', kind: 'note', label: 'Completed', sub: '1,200 req/s', col: 3, row: 0 },
+      { id: 'tn-calc', kind: 'note', label: 'L = λ × W', sub: '1,200 × 0.15 = 180', col: 1, row: 1 },
+    ],
+    edges: [
+      { id: 'tn-e-in', from: 'tn-arr', to: 'tn-pool', kind: 'sync', label: 'requests' },
+      { id: 'tn-e-call', from: 'tn-pool', to: 'tn-api', kind: 'sync', label: 'call' },
+      { id: 'tn-e-back', from: 'tn-api', to: 'tn-pool', kind: 'reply', label: 'reply', labelSide: 'b' },
+      { id: 'tn-e-out', from: 'tn-pool', to: 'tn-done', kind: 'reply', label: 'response' },
+    ],
+    steps: [
+      {
+        caption: 'Requests arrive at λ = 1,200 per second. Each request takes one thread from the pool.',
+        active: ['tn-arr', 'tn-pool'],
+        packet: 'tn-e-in',
+      },
+      {
+        caption: 'Each thread waits W = 150 ms for the inventory API. During the wait, the thread does no other work.',
+        active: ['tn-pool', 'tn-api'],
+        packet: 'tn-e-call',
+      },
+      {
+        caption: 'In flight: L = λ × W = 1,200 × 0.15 s = 180 threads. At a 70% target, the pool needs 180 / 0.7 = about 258 threads.',
+        active: ['tn-calc', 'tn-pool'],
+      },
+      {
+        caption: 'The API slows to 600 ms. Now L = 1,200 × 0.6 = 720, but the pool has 258 threads. New requests queue for a thread.',
+        active: ['tn-api', 'tn-arr'],
+        failed: ['tn-pool'],
+      },
+    ],
+  },
 ];
 
 export const glossary: GlossaryTerm[] = [
@@ -152,10 +192,10 @@ export const glossary: GlossaryTerm[] = [
 export const lesson: Lesson = {
   id: '01.3',
   title: 'Blocking and non-blocking I/O',
-  minutes: 22,
+  minutes: 25,
   objectives: [
-    'Predict how many concurrent requests a blocking server and a non-blocking server can serve, from thread count, latency, and CPU time.',
-    'Apply Little’s law to find the thread count or pool size that a load needs.',
+    'Predict concurrent request capacity for blocking and non-blocking servers, and calculate the threads needed from request rate and latency (Little’s law).',
+    'Size a thread pool or a connection pool with headroom, and check it at the latency of a slow period.',
     'Identify the limit that replaces the thread count in a non-blocking server.',
   ],
   pretest: [
@@ -248,6 +288,41 @@ export const lesson: Lesson = {
     },
     {
       id: '01.3.s3',
+      heading: 'Calculate the threads a load needs',
+      blocks: [
+        {
+          kind: 'p',
+          text: 'Little’s law also works in the other direction. Start from the load, and find the threads: threads needed = arrival rate × time per request. Write the time in seconds.',
+        },
+        { kind: 'diagram', diagramId: 'd01-3-threads-needed', caption: 'Step through the calculation, then see what a slow downstream does to the pool.' },
+        {
+          kind: 'table',
+          head: ['Arrival rate', 'Time per request', 'In flight: λ × W', 'Pool at a 70% target'],
+          rows: [
+            ['1,200 req/s', '150 ms', '1,200 × 0.15 = 180', '180 / 0.7 = 258 threads'],
+            ['1,200 req/s', '600 ms (slow downstream)', '1,200 × 0.6 = 720', '720 / 0.7 = 1,029 threads'],
+            ['300 req/s per process', '40 ms per query', '300 × 0.04 = 12', '12 / 0.7 = 18 connections'],
+          ],
+        },
+        {
+          kind: 'p',
+          text: 'The law gives the mean number in flight from the mean time per request. Requests arrive in bursts, so the real count often goes above the mean. Plan the pool for about 70% use. Then check it again with the mean latency of a slow period. The p99 of a normal period is a simple and safe value for this check.',
+        },
+        {
+          kind: 'ask',
+          question: 'The inventory API slows from 150 ms to 600 ms. The rate stays at 1,200 requests per second. What happens to a pool of 258 threads?',
+          answer:
+            'The load now needs 1,200 × 0.6 = 720 threads. The pool completes at most 258 / 0.6 = 430 requests per second, and the rest queue. A timeout on the downstream call caps W, so it caps the threads that one slow dependency can hold.',
+        },
+        {
+          kind: 'notice',
+          level: 'caution',
+          text: 'Use one unit for the time. An agent that multiplies 1,200 requests per second by "150" gets 180,000 threads. Convert milliseconds to seconds before you multiply.',
+        },
+      ],
+    },
+    {
+      id: '01.3.s4',
       heading: 'Non-blocking I/O and epoll',
       blocks: [
         {
@@ -266,7 +341,7 @@ export const lesson: Lesson = {
       ],
     },
     {
-      id: '01.3.s4',
+      id: '01.3.s5',
       heading: 'The limit moves, it does not disappear',
       blocks: [
         {
@@ -340,6 +415,7 @@ export const lesson: Lesson = {
   ],
   drill: {
     id: '01.3.d',
+    proofs: ['b', 'd'],
     type: 'defect',
     exercise: 'review',
     prompt: 'An agent wrote this capacity plan for a new `report-api`. Find the defects in the numbers.',
@@ -356,8 +432,8 @@ export const lesson: Lesson = {
         '- CPU: 1 core / 3 ms = 333 req/s per pod, so 10 pods cover the peak.',
         '- DB access: node-postgres Pool with `max: 10` per pod.',
         '- Total DB connections: 10 pods x 10 = 100, which fits `max_connections = 100`.',
-        '- PDF files: written with `fs.promises.writeFile` to /tmp, so the event loop does not block.',
-        '- Query timeout: `statement_timeout = 5s`.',
+        '- Temp PDF files: written with `fs.promises.writeFile` to /tmp and deleted after the response, so the event loop does not block.',
+        '- Query timeout: `statement_timeout = 1s`, 4 times the p99 query time.',
         '- Autoscaling: HPA adds pods when CPU > 70%.',
       ],
     },
@@ -382,7 +458,8 @@ export const lesson: Lesson = {
       },
     ],
     decoys: [
-      { lines: [10], why: '`fs.promises.writeFile` runs the file write on the libuv thread pool. The event loop continues to serve other requests.' },
+      { lines: [10], why: '`fs.promises.writeFile` runs the file write on the libuv thread pool, so the event loop continues to serve other requests. The plan deletes each file after the response, so the disk does not fill.' },
+      { lines: [11], why: 'A 1 s statement timeout is 4 times the p99 query time. It stops runaway queries, so one slow query cannot hold a pool connection for long.' },
       { lines: [4], why: 'The statement is correct: no thread is held per request. The limit moves to CPU and to the pool, which lines 7–9 must handle.' },
     ],
     explanation: 'A non-blocking model removes the thread limit. Apply Little’s law to the CPU, the pool, and the database limit instead.',
@@ -390,6 +467,7 @@ export const lesson: Lesson = {
   retrieval: [
     {
       id: '01.3.r1',
+      proofs: ['d'],
       type: 'numeric',
       exercise: 'estimate',
       prompt: 'A blocking Java server has 200 threads. Each request takes 250 ms, almost all of it in a wait for a downstream API. What is the maximum throughput in requests per second?',
@@ -405,6 +483,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.3.r2',
+      proofs: ['a'],
       type: 'choice',
       exercise: 'predict',
       prompt: 'A blocking server with 200 threads calls a downstream API. The API latency changes from 50 ms to 2 s. What do you see on the server?',
@@ -418,6 +497,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.3.r3',
+      proofs: ['a'],
       type: 'choice',
       exercise: 'recall',
       multiple: true,
@@ -432,6 +512,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.3.r4',
+      proofs: ['a'],
       type: 'order',
       exercise: 'order',
       prompt: 'Put the event loop steps in order for one request that needs one database query.',
@@ -446,6 +527,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.3.r5',
+      proofs: ['a'],
       type: 'choice',
       exercise: 'recall',
       prompt: 'Why does Node.js run `fs.readFile` on a thread pool, while it handles sockets on the event loop?',
@@ -457,10 +539,29 @@ export const lesson: Lesson = {
       ],
       explanation: 'Readiness events work for sockets and pipes, not for regular files. That is why event-loop runtimes keep a thread pool for disk work.',
     },
+    {
+      id: '01.3.r6',
+      proofs: ['d'],
+      type: 'numeric',
+      exercise: 'estimate',
+      prompt:
+        'A blocking service receives 900 requests per second at peak. Each request holds a thread for 200 ms on average. You want the pool to be at most 75% busy. How many threads does the pool need?',
+      unit: 'threads',
+      answer: 240,
+      tolerance: { kind: 'abs', value: 10 },
+      steps: [
+        'Convert the time to seconds: 200 ms = 0.2 s.',
+        'Little’s law: in flight = 900 × 0.2 = 180 threads on average.',
+        'Add headroom for the 75% target: 180 / 0.75 = 240 threads.',
+        'Then check the pool at a slow period. At 400 ms, the load needs 360 threads, so set a downstream timeout that caps the wait.',
+      ],
+      explanation:
+        'Threads needed = arrival rate × time per request, divided by the target use. The result is a mean with headroom. A slow dependency raises the time per request, so the timeout decides the worst case.',
+    },
   ],
   checklist: [
     'The design states the concurrency limit of the model: thread count for blocking, CPU and pools for non-blocking.',
-    'Every pool size comes from Little’s law: rate × latency at p99, per process.',
+    'Every pool size comes from Little’s law (rate × time per request, per process), with headroom, and is checked at p99 latency.',
     'Total connections at the maximum pod count, including deploy surge, stay below the database limit.',
     'Every downstream call has a timeout below the client timeout, so a slow dependency cannot hold threads or sockets forever.',
     'CPU capacity is planned at about 70% at peak, not at 100%.',

@@ -95,7 +95,7 @@ export const diagrams: Diagram[] = [
   },
   {
     id: 'd05-deep-health',
-    title: 'A deep readiness check during a database failover',
+    title: 'A deep readiness check during a database slowdown',
     cols: 4,
     rows: 3,
     nodes: [
@@ -104,7 +104,7 @@ export const diagrams: Diagram[] = [
       { id: 'pa', kind: 'service', label: 'Pod A', sub: 'checkout', col: 2, row: 0 },
       { id: 'pb', kind: 'service', label: 'Pod B', sub: 'checkout', col: 2, row: 1 },
       { id: 'pc', kind: 'service', label: 'Pod C', sub: 'checkout', col: 2, row: 2 },
-      { id: 'db', kind: 'datastore', label: 'PostgreSQL', sub: 'failover 40 s', col: 3, row: 1 },
+      { id: 'db', kind: 'datastore', label: 'PostgreSQL', sub: 'p99 1.5 s', col: 3, row: 1 },
     ],
     edges: [
       { id: 'e-in', from: 'cl', to: 'px', kind: 'sync', label: 'requests' },
@@ -121,9 +121,9 @@ export const diagrams: Diagram[] = [
         active: ['cl', 'px', 'pa', 'pb', 'pc', 'e-in', 'e-a', 'e-b', 'e-c'],
         packet: 'e-in',
       },
-      { caption: 'The database starts a failover. For 40 s it accepts no connections.', active: ['db'], failed: ['db'] },
+      { caption: 'A batch job saturates the database I/O. Queries take 1.5 s instead of 2 ms, but none fail.', active: ['db'], failed: ['db'] },
       {
-        caption: 'Each readiness probe runs `SELECT 1` on the database. All three probes fail at the same time.',
+        caption: 'Each readiness probe runs `SELECT 1` through the pool of its pod. The pool is full of slow queries, so all three probes wait longer than the 1 s probe timeout and fail together.',
         active: ['pa', 'pb', 'pc', 'db'],
         failed: ['d-a', 'd-b', 'd-c'],
       },
@@ -134,7 +134,7 @@ export const diagrams: Diagram[] = [
         failed: ['e-a', 'e-b', 'e-c', 'px'],
       },
       {
-        caption: 'With a shallow probe, the pods stay ready. Database routes fail fast with an error, and all other routes keep working.',
+        caption: 'With a shallow probe, the pods stay ready. Database routes are slow or fail at their own timeout, and all other routes keep working.',
         active: ['cl', 'px', 'pa', 'pb', 'pc', 'e-in', 'e-a', 'e-b', 'e-c'],
         failed: ['db'],
       },
@@ -147,9 +147,8 @@ export const lesson: Lesson = {
   title: 'Load balancers: L4 and L7, algorithms, health checks',
   minutes: 24,
   objectives: [
-    'Select L4 or L7 balancing for a workload. Find a health-check defect.',
+    'Select L4 or L7 balancing for a workload, and find a deep health check that removes all nodes when one dependency slows.',
     'Calculate how long a load balancer sends traffic to a failed target, and how many requests fail.',
-    'Explain why a health check must not test a shared dependency.',
   ],
   pretest: [
     {
@@ -241,15 +240,15 @@ export const lesson: Lesson = {
   scenario: [
     {
       kind: 'p',
-      text: 'The `checkout` service runs 12 pods behind an ingress proxy. At 03:10 the PostgreSQL primary fails over to the standby. The failover takes 40 seconds.',
+      text: 'The `checkout` service runs 12 pods behind an ingress proxy. At 03:10 a batch job saturates the I/O of the PostgreSQL primary. For 2 minutes, query latency rises from 2 ms to 1.5 s. No query fails.',
     },
     {
       kind: 'p',
-      text: 'During those 40 seconds every pod fails its readiness probe, because the probe runs `SELECT 1` on the database. Kubernetes removes all 12 pods from the Service endpoints. The proxy returns 503 for all requests, including cart reads that use only Redis.',
+      text: 'The readiness probe runs `SELECT 1` through the same pool as the requests, with a 1 s probe timeout. The pool is full of slow queries, so every probe waits and times out. Kubernetes removes all 12 pods from the Service endpoints. The proxy returns 503 for all requests, including cart reads that use only Redis.',
     },
     {
       kind: 'p',
-      text: 'The liveness probe uses the same check, so the kubelet also restarts all 12 pods. Each pod needs about 90 seconds to start and warm its caches. The outage lasts 3 minutes, not 40 seconds. The review asks you: what must a health check test?',
+      text: 'The liveness probe uses the same check, so the kubelet also restarts all 12 pods. Each pod needs about 90 seconds to start and warm its caches. A 2-minute slowdown becomes a full outage of about 4 minutes. The review asks you: what must a health check test?',
     },
   ],
   segments: [
@@ -352,7 +351,13 @@ export const lesson: Lesson = {
           kind: 'p',
           text: 'A health check answers one question: can this instance serve requests? If the check tests a shared dependency, every instance fails at the same time. The balancer then removes all instances, and a partial outage becomes a full outage.',
         },
-        { kind: 'diagram', diagramId: 'd05-deep-health', caption: 'Step through a 40 s database failover with a deep readiness probe.' },
+        { kind: 'diagram', diagramId: 'd05-deep-health', caption: 'Step through a 2-minute database slowdown with a deep readiness probe.' },
+        {
+          kind: 'ask',
+          question: 'The dependency returns no errors. It only becomes slow. Why does the deep check still remove every pod?',
+          answer:
+            'A probe fails on a timeout as well as on an error. When the dependency latency becomes longer than the probe timeout, every pod fails in the same probe period. Slow dependencies are more frequent than dead ones, so a deep check fails more often than you expect.',
+        },
         {
           kind: 'table',
           head: ['Probe', 'Tests', 'Must not test'],
@@ -424,9 +429,9 @@ export const lesson: Lesson = {
   failureModes: [
     {
       title: 'Deep health checks remove all targets',
-      symptom: 'A short database failover becomes a full outage. Routes that do not use the database fail, too.',
+      symptom: 'A short database slowdown or failover becomes a full outage. Routes that do not use the database fail, too.',
       signals:
-        'The ingress controller logs `Service "shop/checkout" does not have any active Endpoint.` All pods report `Readiness probe failed` in the same second. The 503 rate goes to 100%, then drops in steps as pods return.',
+        'The ingress controller logs `Service "shop/checkout" does not have any active Endpoint.` All pods report `Readiness probe failed: ... context deadline exceeded` in the same probe period. The 503 rate goes to 100%, then drops in steps as pods return.',
       fix: 'Test only local state in readiness and liveness. Handle dependency failures in the request path with timeouts and fast errors. Alert on dependency health separately.',
     },
     {
@@ -448,6 +453,7 @@ export const lesson: Lesson = {
     id: '05.3.d',
     type: 'defect',
     exercise: 'defect',
+    proofs: ['b', 'a'],
     prompt: 'An agent wrote this Kubernetes config for the `checkout` service. Mark the lines with defects.',
     artifact: {
       title: 'checkout/deploy.yaml',
@@ -477,11 +483,12 @@ export const lesson: Lesson = {
         '            periodSeconds: 5',
         '            failureThreshold: 24',
         '          readinessProbe:',
-        '            httpGet: { path: /health/ready, port: 8080 }',
+        '            httpGet: { path: /health/ready, port: 8080 }   # SELECT 1 on Postgres, GET payments /ping',
         '            periodSeconds: 5',
+        '            timeoutSeconds: 1',
         '            failureThreshold: 2',
         '          livenessProbe:',
-        '            httpGet: { path: /health/deep, port: 8080 }   # checks Postgres, Redis, payments API',
+        '            httpGet: { path: /health/live, port: 8080 }    # process only',
         '            periodSeconds: 10',
         '            timeoutSeconds: 1',
         '            failureThreshold: 1',
@@ -504,19 +511,19 @@ export const lesson: Lesson = {
     },
     defects: [
       {
-        lines: [29],
-        title: 'The liveness probe tests shared dependencies',
-        why: 'When Postgres, Redis, or the payments API has a problem, all 8 pods fail liveness together. The kubelet restarts all of them, and the service is down for longer than the dependency.',
-        fix: 'Point liveness at an endpoint that only proves the process responds, such as `/health/live`. Handle dependency errors in the request path.',
+        lines: [25, 27],
+        title: 'The readiness probe tests shared dependencies with a 1 s timeout',
+        why: 'When Postgres or the payments API slows past 1 s, all 8 pods fail readiness in the same 10 s. Kubernetes removes every endpoint, and routes that need neither dependency also get 503.',
+        fix: 'Test only local state in readiness: startup done, no shutdown in progress. Handle a slow dependency in the request path with its own timeout and a fast error.',
       },
       {
-        lines: [31, 32],
+        lines: [32, 33],
         title: 'One slow probe response restarts the pod',
         why: 'A timeout of 1 s with a failure threshold of 1 kills a pod after a single GC pause or a short CPU spike. Under peak load this starts a restart cascade.',
         fix: 'Use `timeoutSeconds: 3` or more and `failureThreshold: 3` or more for liveness.',
       },
       {
-        lines: [40],
+        lines: [41],
         title: 'An L4 balancer for long-lived gRPC channels',
         why: 'Each of the 40 cart pods keeps one connection, and the NLB balances connections only. A few checkout pods get most calls, and new pods from a scale-out get none.',
         fix: 'Use an L7 proxy that balances each call, such as Envoy or an ALB with a gRPC target group. Or use a headless Service with client-side balancing.',
@@ -528,18 +535,19 @@ export const lesson: Lesson = {
         why: 'The startup probe allows 5 s × 24 = 120 s for a slow start. Liveness and readiness wait until it passes, so this is correct.',
       },
       {
-        lines: [26, 27],
-        why: 'Readiness every 5 s with 2 failures removes a pod in about 10 s. That is a normal value, and readiness failure does not restart the pod.',
+        lines: [30],
+        why: 'A liveness endpoint that proves only that the process responds is correct. It cannot fail because of a dependency.',
       },
     ],
     explanation:
-      'The probe defects are invisible in a quiet test cluster. They fail only when a dependency fails or the load peaks. The NLB defect shows only as uneven CPU, which teams often misread as a code problem.',
+      'The probe defects are invisible in a quiet test cluster. They fail only when a dependency slows or the load peaks. The NLB defect shows only as uneven CPU, which teams often misread as a code problem.',
   },
   retrieval: [
     {
       id: '05.3.r1',
       type: 'choice',
       exercise: 'tradeoff',
+      proofs: ['c'],
       justify: true,
       prompt:
         'Forty internal callers send gRPC calls to a service with 12 pods. Call cost varies from 2 ms to 400 ms. The team autoscales the service at peak. Which balancing design do you choose?',
@@ -576,6 +584,7 @@ export const lesson: Lesson = {
       id: '05.3.r2',
       type: 'choice',
       exercise: 'recall',
+      proofs: ['a'],
       prompt: 'All targets in an ALB target group fail their health checks at the same time. What does the ALB do?',
       options: [
         {
@@ -610,6 +619,7 @@ export const lesson: Lesson = {
       id: '05.3.r3',
       type: 'match',
       exercise: 'recall',
+      proofs: ['a'],
       prompt: 'Match each workload to the balancing algorithm that fits it best.',
       pairs: [
         { id: 'a', left: 'Stateless requests of similar cost', right: 'Round robin' },
@@ -624,6 +634,7 @@ export const lesson: Lesson = {
       id: '05.3.r4',
       type: 'numeric',
       exercise: 'estimate',
+      proofs: ['d', 'a'],
       prompt:
         'A balancer spreads 1,200 requests per second over 8 targets. The health check interval is 15 s, and the unhealthy threshold is 2. One target crashes, and connections to it are refused. Estimate the worst-case number of failed requests.',
       unit: 'requests',
@@ -641,6 +652,7 @@ export const lesson: Lesson = {
       id: '05.3.r5',
       type: 'choice',
       exercise: 'predict',
+      proofs: ['a'],
       prompt:
         'A pod gets SIGTERM during a deploy. Kubernetes removes the pod from the Service endpoints at the same time. What must the process do?',
       options: [

@@ -54,6 +54,8 @@ test('manifest and service worker are served', async ({ request }) => {
 test('keyboard: skip link moves focus to the main content', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium');
   await page.goto('/');
+  // Wait until the app has loaded the content and rendered.
+  await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
 });

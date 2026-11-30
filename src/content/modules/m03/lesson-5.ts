@@ -407,6 +407,7 @@ export const lesson: Lesson = {
   ],
   drill: {
     id: '03.5.d',
+    proofs: ['b', 'a'],
     type: 'defect',
     exercise: 'defect',
     prompt: 'An agent wrote a cutover runbook. Partners call `api.example.com` all day. Mark the defects.',
@@ -462,6 +463,7 @@ export const lesson: Lesson = {
   retrieval: [
     {
       id: '03.5.r1',
+      proofs: ['a', 'd'],
       type: 'numeric',
       exercise: 'estimate',
       prompt:
@@ -479,6 +481,7 @@ export const lesson: Lesson = {
     },
     {
       id: '03.5.r2',
+      proofs: ['d'],
       type: 'numeric',
       exercise: 'estimate',
       prompt:
@@ -495,6 +498,7 @@ export const lesson: Lesson = {
     },
     {
       id: '03.5.r3',
+      proofs: ['a'],
       type: 'order',
       exercise: 'order',
       prompt: 'A resolver has an empty cache. Put the steps of resolving `api.example.com` in order.',
@@ -510,6 +514,7 @@ export const lesson: Lesson = {
     },
     {
       id: '03.5.r4',
+      proofs: ['a'],
       type: 'choice',
       exercise: 'predict',
       prompt:
@@ -539,6 +544,7 @@ export const lesson: Lesson = {
     },
     {
       id: '03.5.r5',
+      proofs: ['d'],
       type: 'numeric',
       exercise: 'estimate',
       prompt:
@@ -556,6 +562,7 @@ export const lesson: Lesson = {
     },
     {
       id: '03.5.r6',
+      proofs: ['c'],
       type: 'written',
       exercise: 'spec',
       prompt:

@@ -197,7 +197,7 @@ export const lesson: Lesson = {
         },
         {
           id: 'b',
-          text: 'The `df` output is old and the disk is really full.',
+          text: 'The `df` output is old, and the disk is full.',
           correct: false,
           why: '`df` reads live filesystem counters. It is not a cache. Engineers who distrust the tool often miss the second counter, which is inodes.',
         },
@@ -455,6 +455,7 @@ export const lesson: Lesson = {
     id: '02.1.d',
     type: 'defect',
     exercise: 'defect',
+    proofs: ['b', 'a'],
     prompt:
       'An agent wrote this report export handler. The service runs with `LimitNOFILE=8192`. The audit service keeps idle connections open for 60 seconds. A load test at 200 requests per second ends with `EMFILE` errors. Find the defects.',
     artifact: {
@@ -519,6 +520,7 @@ export const lesson: Lesson = {
       id: '02.1.r1',
       type: 'choice',
       exercise: 'predict',
+      proofs: ['e', 'a'],
       prompt:
         'On a 100 GiB volume, `df -h` shows 100% used. `du -sh -x /` shows 38 GiB. No snapshots or other mounts exist. What is the most probable cause?',
       options: [
@@ -553,6 +555,7 @@ export const lesson: Lesson = {
       id: '02.1.r2',
       type: 'numeric',
       exercise: 'estimate',
+      proofs: ['a'],
       prompt:
         'A service makes a new outbound HTTPS connection for each request and never reuses it. The upstream closes idle connections after 60 seconds. The service handles 150 requests per second. About how many file descriptors do these idle sockets use in steady state?',
       unit: 'descriptors',
@@ -571,6 +574,7 @@ export const lesson: Lesson = {
       id: '02.1.r3',
       type: 'match',
       exercise: 'label',
+      proofs: ['a'],
       diagramId: 'd02-fd-quiz',
       prompt: 'The diagram shows the path from a process to the bytes of a regular file. Match each letter to its layer.',
       pairs: [
@@ -586,6 +590,7 @@ export const lesson: Lesson = {
       id: '02.1.r4',
       type: 'order',
       exercise: 'order',
+      proofs: ['e'],
       prompt: 'A service logs `EMFILE`. Put the diagnosis steps in the correct order.',
       items: [
         { id: 'a', text: 'Confirm the errno in the log: `EMFILE` is the per-process limit.' },
@@ -602,6 +607,7 @@ export const lesson: Lesson = {
       id: '02.1.r5',
       type: 'choice',
       exercise: 'predict',
+      proofs: ['a', 'e'],
       prompt:
         '`df -h /data` shows `Size 100G, Used 95G, Avail 0, Use% 100%` on ext4. A root backup script can still write to `/data`. The `postgres` user gets `ENOSPC`. Why?',
       options: [

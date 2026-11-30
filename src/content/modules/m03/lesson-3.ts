@@ -394,6 +394,7 @@ export const lesson: Lesson = {
   ],
   drill: {
     id: '03.3.d',
+    proofs: ['b', 'a'],
     type: 'defect',
     exercise: 'defect',
     prompt:
@@ -449,6 +450,12 @@ export const lesson: Lesson = {
         why: 'The path through the transit gateway has an MTU of 8500 at most, and a VPN path 1500 or less. A 16 KB datagram becomes several fragments. One lost fragment removes the whole batch, and some devices drop all fragments.',
         fix: 'Keep each datagram below 1472 bytes, or use a stream transport for batches.',
       },
+      {
+        lines: [32],
+        title: 'The batch in memory is lost at shutdown or crash',
+        why: 'Up to 1 s of audit records waits in process memory. The timer does not keep the process alive, and no code flushes on SIGTERM. Every deploy, scale-in or crash removes the last batch, with no log line.',
+        fix: 'Write records to a durable local buffer or a queue before the call returns. Flush and wait for acknowledgment in the SIGTERM handler.',
+      },
     ],
     decoys: [
       {
@@ -461,11 +468,12 @@ export const lesson: Lesson = {
       },
     ],
     explanation:
-      '"It never blocks" is true for UDP, but the price is silent loss. For audit, payment or order data, that price is not acceptable. For any UDP design, check the datagram size against the smallest MTU on the path.',
+      '"It never blocks" is true for UDP, but the price is silent loss. For audit, payment or order data, that price is not acceptable. For any UDP design, check the datagram size against the smallest MTU on the path. Also check what happens to records in memory when the process stops.',
   },
   retrieval: [
     {
       id: '03.3.r1',
+      proofs: ['c', 'a'],
       type: 'choice',
       exercise: 'tradeoff',
       justify: true,
@@ -502,6 +510,7 @@ export const lesson: Lesson = {
     },
     {
       id: '03.3.r2',
+      proofs: ['d'],
       type: 'numeric',
       exercise: 'recall',
       prompt: 'An IPv4 path has an MTU of 1500 bytes. What is the largest UDP payload that does not need fragmentation?',
@@ -513,6 +522,7 @@ export const lesson: Lesson = {
     },
     {
       id: '03.3.r3',
+      proofs: ['a'],
       type: 'choice',
       exercise: 'predict',
       prompt:
@@ -541,6 +551,7 @@ export const lesson: Lesson = {
     },
     {
       id: '03.3.r4',
+      proofs: ['c'],
       type: 'match',
       exercise: 'recall',
       prompt: 'Match each workload to the transport choice that fits it.',
@@ -555,6 +566,7 @@ export const lesson: Lesson = {
     },
     {
       id: '03.3.r5',
+      proofs: ['a', 'b'],
       type: 'choice',
       exercise: 'recall',
       multiple: true,

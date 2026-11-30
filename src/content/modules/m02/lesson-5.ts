@@ -2,43 +2,52 @@ import type { Diagram, GlossaryTerm, Lesson } from '../../schema';
 
 export const diagrams: Diagram[] = [
   {
-    id: 'd02-cgroup-tree',
-    title: 'A cgroup v2 tree on one host',
+    id: 'd02-5-limit-sources',
+    title: 'Where a process gets its rlimits',
     cols: 4,
-    rows: 3,
+    rows: 2,
+    groups: [
+      { id: 'g-login', label: 'login path', col: 0, row: 0, w: 4, h: 1 },
+      { id: 'g-svc', label: 'service path', col: 0, row: 1, w: 4, h: 1 },
+    ],
     nodes: [
-      { id: 'root', kind: 'service', label: 'cgroup root', sub: '/sys/fs/cgroup', col: 1, row: 0 },
-      { id: 'sys', kind: 'service', label: 'system.slice', col: 0, row: 1 },
-      { id: 'kube', kind: 'service', label: 'kubepods.slice', col: 2, row: 1 },
-      { id: 'api', kind: 'process', label: 'orders-api', sub: 'memory.max 1G', col: 0, row: 2 },
-      { id: 'worker', kind: 'process', label: 'report-worker', sub: 'memory.max 2G', col: 1, row: 2 },
-      { id: 'pod', kind: 'process', label: 'checkout pod', sub: 'memory.max 512M', col: 2, row: 2 },
-      { id: 'note', kind: 'note', label: 'limits nest', sub: 'child within parent', col: 3, row: 1 },
+      { id: 'lconf', kind: 'note', label: 'limits.conf', sub: '/etc/security', col: 0, row: 0 },
+      { id: 'pam', kind: 'service', label: 'PAM session', sub: 'pam_limits', col: 1, row: 0 },
+      { id: 'bash', kind: 'process', label: 'bash (ssh)', sub: 'nofile 65536', col: 2, row: 0 },
+      { id: 'manual', kind: 'process', label: 'node (by hand)', sub: 'inherits 65536', col: 3, row: 0 },
+      { id: 'unit', kind: 'note', label: 'unit file', sub: 'LimitNOFILE=4096', col: 0, row: 1 },
+      { id: 'systemd', kind: 'service', label: 'systemd', sub: 'PID 1', col: 1, row: 1 },
+      { id: 'svc', kind: 'process', label: 'orders-api', sub: 'nofile 4096', col: 2, row: 1 },
+      { id: 'proc', kind: 'note', label: '/proc/PID/limits', sub: 'the real values', col: 3, row: 1 },
     ],
     edges: [
-      { id: 'e-rs', from: 'root', to: 'sys', kind: 'link' },
-      { id: 'e-rk', from: 'root', to: 'kube', kind: 'link' },
-      { id: 'e-sa', from: 'sys', to: 'api', kind: 'link' },
-      { id: 'e-sw', from: 'sys', to: 'worker', kind: 'link' },
-      { id: 'e-kp', from: 'kube', to: 'pod', kind: 'link' },
+      { id: 'e-read', from: 'lconf', to: 'pam', kind: 'link', label: 'reads' },
+      { id: 'e-set', from: 'pam', to: 'bash', kind: 'sync', label: 'setrlimit' },
+      { id: 'e-fork', from: 'bash', to: 'manual', kind: 'sync', label: 'fork + exec' },
+      { id: 'e-unit', from: 'unit', to: 'systemd', kind: 'link', label: 'reads' },
+      { id: 'e-start', from: 'systemd', to: 'svc', kind: 'sync', label: 'setrlimit+exec' },
+      { id: 'e-check', from: 'proc', to: 'svc', kind: 'link', label: 'shows' },
     ],
     steps: [
       {
-        caption: 'Every process belongs to one cgroup. Memory that `report-worker` uses is charged to its cgroup and to each parent.',
-        active: ['worker', 'e-sw', 'sys', 'e-rs', 'root'],
+        caption: 'An SSH login goes through PAM. The `pam_limits` module reads `/etc/security/limits.conf` and sets the limits of the login shell.',
+        active: ['lconf', 'e-read', 'pam', 'e-set', 'bash'],
+        packet: 'e-set',
       },
       {
-        caption: 'At `memory.high`, the kernel reclaims memory from this cgroup and slows its allocations. Nothing is killed.',
-        active: ['worker'],
+        caption: 'A process that you start from that shell inherits its limits. A test by hand shows 65536 open files.',
+        active: ['bash', 'e-fork', 'manual'],
+        packet: 'e-fork',
       },
       {
-        caption: 'At `memory.max`, if reclaim cannot free enough, the kernel runs the OOM killer inside this cgroup only.',
-        active: ['worker'],
-        failed: ['worker'],
+        caption: 'systemd starts a service without PAM. It sets the limits from the unit file, or its own defaults, before it runs the program.',
+        active: ['unit', 'e-unit', 'systemd', 'e-start', 'svc'],
+        packet: 'e-start',
       },
       {
-        caption: 'The other services keep running. A per-service limit turns a host-wide outage into the failure of one service.',
-        active: ['api', 'pod'],
+        caption: 'The service never sees `limits.conf`. Read `/proc/<pid>/limits` of the running service to know the real values.',
+        active: ['proc', 'e-check', 'svc'],
+        failed: ['lconf'],
       },
     ],
   },
@@ -88,10 +97,16 @@ export const glossary: GlossaryTerm[] = [
     id: 'cgroup',
     term: 'cgroup (control group)',
     definition:
-      'A kernel group of processes with shared limits and accounting for memory, CPU, I/O, and process count. cgroup v2 is the current version, under `/sys/fs/cgroup`. Container limits are cgroup limits.',
+      'A kernel group of processes with shared limits and accounting for memory, CPU, I/O, and process count. systemd runs each service in its own cgroup. Module M15 teaches cgroup limits.',
     aws: 'ECS task and container limits',
     gcp: 'Cloud Run memory and CPU limits',
     azure: 'Container Apps resource limits',
+  },
+  {
+    id: 'memory-overcommit',
+    term: 'memory overcommit',
+    definition:
+      'The Linux default that lets processes reserve more memory than the host has. The kernel gives a physical page only at the first write, so a shortage appears later as an OOM kill.',
   },
   {
     id: 'oom-killer',
@@ -106,33 +121,21 @@ export const glossary: GlossaryTerm[] = [
       'A per-process value from -1000 to 1000 that changes how likely the OOM killer is to select the process. The value -1000 means never. The systemd setting is `OOMScoreAdjust=`.',
   },
   {
-    id: 'memory-high',
-    term: 'memory.high and memory.max',
-    definition:
-      'cgroup v2 memory limits. At `memory.high`, the kernel slows the group and reclaims memory. At `memory.max`, the kernel runs the OOM killer in the group.',
-  },
-  {
     id: 'psi',
     term: 'pressure stall information (PSI)',
     definition:
-      'Kernel counters that show the share of time tasks wait for CPU, memory, or I/O. Read them in `/proc/pressure/` or in the `*.pressure` files of a cgroup.',
-  },
-  {
-    id: 'cpu-throttling',
-    term: 'CPU throttling',
-    definition:
-      'The kernel stops a cgroup from running for the rest of a period when it has used its CPU quota, set in `cpu.max`. The process gets slower but does not stop.',
+      'Kernel counters that show the share of time tasks wait for CPU, memory, or I/O. Read them in `/proc/pressure/`.',
   },
 ];
 
 export const lesson: Lesson = {
   id: '02.5',
-  title: 'Resource limits: ulimit, cgroups, OOM killer',
+  title: 'Resource limits: ulimit and the host OOM killer',
   minutes: 24,
   objectives: [
     'Predict which process the OOM killer stops. Identify the evidence in kernel logs.',
-    'Tell a cgroup OOM kill from a host OOM kill and from a runtime heap error.',
-    'Find limit settings in a unit file that cause a kill without evidence, or a hang.',
+    'Find where a service gets its per-process limits, and predict the error when it reaches one.',
+    'Tell a host OOM kill from a runtime heap error by the exit code and the log lines.',
   ],
   pretest: [
     {
@@ -173,102 +176,125 @@ export const lesson: Lesson = {
     {
       id: '02.5.p2',
       type: 'choice',
-      exercise: 'recall',
-      prompt: 'A container has a CPU limit of 0.5 CPU and a memory limit of 512 MiB. It needs more of both. What happens?',
+      exercise: 'predict',
+      prompt:
+        'A host has 16 GiB of RAM and no swap. `MemAvailable` is 2 GiB. A process calls `malloc` for 4 GiB, then writes to all of it. When does the problem appear?',
       options: [
         {
           id: 'a',
-          text: 'CPU use is throttled, so it gets slower. Memory use above 512 MiB gets the process OOM-killed.',
+          text: 'The `malloc` succeeds. The problem appears during the writes, when the kernel runs out of pages and starts the OOM killer.',
           correct: true,
-          why: 'CPU is compressible: the kernel can delay a process. Memory is not: without swap, the kernel cannot take back pages in use without a kill.',
+          why: 'With the default overcommit mode, the kernel accepts the reservation. It gives a physical page only at the first write to it.',
         },
         {
           id: 'b',
-          text: 'Both limits throttle the process, and nothing is killed.',
+          text: 'The `malloc` returns NULL at once, and the process handles the error.',
           correct: false,
-          why: 'Only `memory.high` throttles memory. The container limit is `memory.max`, which kills.',
+          why: 'The default heuristic refuses only a request that is larger than all RAM and swap. Code that expects NULL never sees it, so its error path does not help.',
         },
         {
           id: 'c',
-          text: 'Both limits kill the process.',
+          text: 'The kernel kills the process at the `malloc` call.',
           correct: false,
-          why: 'A CPU quota never kills. The process waits for the next period.',
+          why: 'A reservation uses no physical memory, so nothing runs out at the call. The kill can come later, and it can hit a different process.',
         },
         {
           id: 'd',
-          text: 'The kernel moves the extra memory to swap.',
+          text: 'The kernel moves other processes to disk to make space.',
           correct: false,
-          why: 'Most Kubernetes nodes run without swap. Even with swap, the cgroup limit decides when the kill happens.',
+          why: 'Without swap, the kernel cannot move anonymous memory to disk. It can only drop page cache, and then it must kill.',
         },
       ],
       explanation:
-        'A {{term:cgroup}} limit on CPU causes {{term:cpu-throttling}}. A limit on memory causes an OOM kill.',
+        'With {{term:memory-overcommit}}, a memory shortage does not show as an error code. It shows as a SIGKILL, often to another process.',
     },
   ],
   scenario: [
     {
       kind: 'p',
-      text: 'At 02:40, `report-worker` disappears from a VM. The service log stops in the middle of a job and has no error line. systemd restarts it, and 20 minutes later it disappears again. During the same night, `redis-server` on the same VM also restarts once.',
+      text: 'At 02:40, `report-worker` disappears from `vm-app-1`, an 8 GiB VM with no swap. The service log stops in the middle of a job and has no error line. systemd restarts it, and 20 minutes later it disappears again.',
     },
     {
       kind: 'p',
-      text: 'An agent proposes to add more RAM. Before you approve a cost, you need the evidence: which limit was reached, who stopped the processes, and why both services were hit.',
+      text: 'During the same night, `redis-server` on the same VM also restarts once. No service on the VM has a memory limit. An agent proposes to double the RAM. Before you approve a cost, you need the evidence: which limit was reached, and who stopped the processes.',
     },
   ],
   segments: [
     {
       id: '02.5.s1',
-      heading: 'Three layers of limits',
+      heading: 'Per-process limits and where they come from',
       blocks: [
         {
           kind: 'p',
-          text: 'Limits exist at three layers. An {{term:rlimit}} applies to one process. A {{term:cgroup}} limit applies to a group of processes, such as a service or a container. The physical memory of the host applies to everything.',
+          text: 'An {{term:rlimit}} is a limit on one process. The kernel enforces the soft value. The hard value is the ceiling: a process without root can raise its soft value up to the hard value, but not above it.',
         },
         {
           kind: 'table',
-          head: ['Layer', 'Examples', 'Set with', 'What happens at the limit'],
+          head: ['Limit', 'Shell', 'Unit file', 'At the limit'],
           rows: [
-            ['rlimit (per process)', 'open files, processes per user, core size', '`ulimit`, `LimitNOFILE=`', 'the system call fails, for example `EMFILE` or `EAGAIN`'],
-            ['cgroup (per group)', '`memory.max`, `cpu.max`, `pids.max`', '`MemoryMax=`, `CPUQuota=`, `TasksMax=`, container limits', 'OOM kill in the group, throttling, or `fork` fails'],
-            ['host', 'RAM and swap', 'instance size', 'host-wide OOM kill'],
+            ['`RLIMIT_NOFILE`: open descriptors', '`ulimit -n`', '`LimitNOFILE=`', '`EMFILE` on `open`, `socket`, `accept`'],
+            ['`RLIMIT_NPROC`: processes and threads of the user', '`ulimit -u`', '`LimitNPROC=`', '`EAGAIN` on `fork` or a new thread'],
+            ['`RLIMIT_CORE`: core file size', '`ulimit -c`', '`LimitCORE=`', 'no core dump after a crash'],
+            ['`RLIMIT_STACK`: main thread stack', '`ulimit -s`', '`LimitSTACK=`', '`SIGSEGV` at deep recursion'],
+            ['`RLIMIT_AS`: virtual memory', '`ulimit -v`', '`LimitAS=`', '`ENOMEM` from `mmap` and `malloc`'],
           ],
         },
         {
+          kind: 'p',
+          text: 'A child process inherits the limits of its parent. So the review question is: which process set the limits of this service? Under systemd, the answer is the unit file, or the systemd defaults.',
+        },
+        {
           kind: 'diagram',
-          diagramId: 'd02-cgroup-tree',
-          caption: 'Step through a charge in the tree. A limit on one service keeps its failure inside that service.',
+          diagramId: 'd02-5-limit-sources',
+          caption: 'Step through both paths. A test from an SSH shell shows the login limits, not the service limits.',
+        },
+        {
+          kind: 'notice',
+          level: 'caution',
+          text: '`/etc/security/limits.conf` applies only to PAM login sessions, such as SSH. A systemd service never reads it. Set the limit in the unit file, then check `/proc/<pid>/limits`.',
+        },
+        {
+          kind: 'ask',
+          question: 'Two services run as the same user `reports`, with `LimitNPROC=512`. Why can one service stop the other from starting threads?',
+          answer:
+            'The kernel counts all processes and threads of the user on the whole host. It compares that count with the limit of the process that calls `fork` or creates a thread. A busy service uses up the shared budget. Give each service its own user.',
+        },
+        {
+          kind: 'notice',
+          level: 'note',
+          text: 'Limits for a whole service or container, such as `MemoryMax=`, use {{term:cgroup|cgroups}}, which module M15 teaches.',
         },
       ],
     },
     {
       id: '02.5.s2',
-      heading: 'cgroup v2 files and what they mean',
+      heading: 'When the host runs out of memory',
       blocks: [
         {
-          kind: 'table',
-          head: ['File', 'Example value', 'Meaning', 'systemd directive'],
-          rows: [
-            ['`memory.max`', '`2147483648`', 'hard limit: OOM kill above it', '`MemoryMax=2G`'],
-            ['`memory.high`', '`1610612736`', 'soft limit: reclaim and slow down', '`MemoryHigh=1536M`'],
-            ['`memory.current`', '`1873420288`', 'usage now, page cache included', 'none'],
-            ['`memory.events`', '`oom_kill 3`', 'counters of limit events', 'none'],
-            ['`cpu.max`', '`50000 100000`', '50 ms of CPU per 100 ms: 0.5 CPU', '`CPUQuota=50%`'],
-            ['`pids.max`', '`512`', 'max processes and threads', '`TasksMax=512`'],
-          ],
+          kind: 'p',
+          text: 'Linux uses {{term:memory-overcommit}} by default (`vm.overcommit_memory=0`). The kernel gives a physical page only when a process first writes to it. When no free page exists, the kernel reclaims memory. It drops clean {{term:page-cache}} pages and writes dirty ones to disk. With swap, it also moves anonymous pages out. Only when reclaim fails does it run the {{term:oom-killer}}.',
+        },
+        {
+          kind: 'artifact',
+          artifact: {
+            title: 'cat /proc/pressure/memory, 3 minutes before an OOM kill',
+            language: 'shell',
+            lines: [
+              '$ cat /proc/pressure/memory',
+              'some avg10=41.27 avg60=22.84 avg300=7.19 total=91234412',
+              'full avg10=28.65 avg60=14.02 avg300=4.11 total=60411873',
+            ],
+          },
         },
         {
           kind: 'p',
-          text: '`memory.current` includes {{term:page-cache}} pages of files that the group reads and writes. The kernel can drop clean cache pages, so a high value is not always a problem. Anonymous memory, such as the heap, cannot be dropped when there is no swap.',
-        },
-        {
-          kind: 'p',
-          text: 'Use {{term:memory-high}} as an early brake below the hard limit. The group slows down, and {{term:psi}} shows the memory pressure before any process is killed.',
+          text: '{{term:psi}} shows the share of time in which tasks stall for memory. The `some` line means at least one task waits. The `full` line means all non-idle tasks wait at the same time.',
         },
         {
           kind: 'ask',
-          question: 'Why does a CPU limit slow a process, while a memory limit kills it?',
+          question: 'Why does a host often become slow some minutes before the OOM kill?',
           answer:
-            'The kernel can pause a process and give it CPU time later, so CPU is compressible. Memory in use holds data that the process needs. Without swap, the only way to take it back is to end the process.',
+            'Reclaim drops the page cache, so reads that were in memory now go to disk. Then it drops the code pages of running programs, and the programs read them back again and again. Latency and PSI rise before any process is killed.',
         },
       ],
     },
@@ -293,16 +319,16 @@ export const lesson: Lesson = {
           kind: 'table',
           head: ['Who sets oom_score_adj', 'Value'],
           rows: [
-            ['kubelet, Guaranteed pod', '-997'],
-            ['kubelet, Burstable pod', '2 to 999, lower for a larger memory request'],
-            ['kubelet, BestEffort pod', '1000'],
+            ['default for a new process', '0, or the value of its parent'],
             ['systemd `OOMScoreAdjust=`', 'any value from -1000 to 1000'],
+            ['OpenSSH `sshd` listener', '-1000, so that you can still log in'],
+            ['PostgreSQL unit in the PGDG RPM packages', '-1000 for the postmaster; backends reset to 0'],
           ],
         },
         {
           kind: 'notice',
           level: 'caution',
-          text: 'Since Kubernetes 1.28 on cgroup v2, the kubelet sets `memory.oom.group`. An OOM in a container then kills every process in that container, not only the largest one.',
+          text: 'A child process inherits `oom_score_adj`. A value of -1000 on a service makes every process that it starts exempt too, such as a browser or a shell command.',
         },
       ],
     },
@@ -312,18 +338,20 @@ export const lesson: Lesson = {
       blocks: [
         {
           kind: 'p',
-          text: 'An OOM kill leaves no line in the log of the victim, because SIGKILL gives it no time. The evidence is in the kernel log. Read it with `journalctl -k` or `dmesg -T`.',
+          text: 'An OOM kill leaves no line in the log of the victim, because SIGKILL gives it no time. The evidence is in the kernel log and in the systemd log. Read them with `journalctl -k` and `journalctl -u <unit>`.',
         },
         {
           kind: 'artifact',
           artifact: {
-            title: 'dmesg (cgroup OOM, Linux 6.6)',
+            title: 'journalctl -k and journalctl -u report-worker (Linux 6.6)',
             language: 'log',
             lines: [
-              '[183422.120311] node invoked oom-killer: gfp_mask=0xcc0(GFP_KERNEL), order=0, oom_score_adj=0',
-              '[183422.120502] memory: usage 2097152kB, limit 2097152kB, failcnt 1832',
-              '[183422.120688] oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=/,mems_allowed=0,oom_memcg=/system.slice/report-worker.service,task_memcg=/system.slice/report-worker.service,task=node,pid=48213,uid=998',
-              '[183422.120731] Memory cgroup out of memory: Killed process 48213 (node) total-vm:22873420kB, anon-rss:2051112kB, file-rss:31244kB, shmem-rss:0kB, UID:998 pgtables:4520kB oom_score_adj:0',
+              '[183422.120311] redis-server invoked oom-killer: gfp_mask=0x140cca(GFP_HIGHUSER_MOVABLE|__GFP_COMP), order=0, oom_score_adj=0',
+              '[183422.120688] oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0,global_oom,task_memcg=/system.slice/report-worker.service,task=node,pid=48213,uid=998',
+              '[183422.120731] Out of memory: Killed process 48213 (node) total-vm:22873420kB, anon-rss:3301112kB, file-rss:31244kB, shmem-rss:0kB, UID:998 pgtables:7520kB oom_score_adj:0',
+              "Nov 30 02:40:12 vm-app-1 systemd[1]: report-worker.service: A process of this unit has been killed by the OOM killer.",
+              'Nov 30 02:40:12 vm-app-1 systemd[1]: report-worker.service: Main process exited, code=killed, status=9/KILL',
+              "Nov 30 02:40:12 vm-app-1 systemd[1]: report-worker.service: Failed with result 'oom-kill'.",
             ],
           },
         },
@@ -331,10 +359,10 @@ export const lesson: Lesson = {
           kind: 'table',
           head: ['Evidence', 'Meaning'],
           rows: [
-            ['`constraint=CONSTRAINT_MEMCG` and `Memory cgroup out of memory`', 'the group reached `memory.max`'],
-            ['`constraint=CONSTRAINT_NONE` and `Out of memory: Killed process`', 'the whole host ran out of memory'],
-            ['Kubernetes `Reason: OOMKilled`, exit code 137', 'the container cgroup reached its limit'],
-            ['`JavaScript heap out of memory`, exit code 134', 'the V8 heap limit, not the kernel'],
+            ['`Out of memory: Killed process` with `global_oom`', 'the whole host ran out of memory'],
+            ['`Memory cgroup out of memory` with `CONSTRAINT_MEMCG`', 'a cgroup limit was reached (module M15)'],
+            ["systemd: `Failed with result 'oom-kill'`", 'the kernel killed a process of this unit'],
+            ['`JavaScript heap out of memory`, `status=6/ABRT`, exit code 134', 'the V8 heap limit, not the kernel'],
             ['`systemd-oomd[...]: Killed ... due to memory pressure`', 'systemd-oomd acted on PSI before the kernel'],
           ],
         },
@@ -342,7 +370,7 @@ export const lesson: Lesson = {
           kind: 'ask',
           question: 'In the log above, why is the `anon-rss` value the important one?',
           answer:
-            'Anonymous memory is the heap and other private data. The kernel cannot drop it without swap. 2,051,112 kB of anonymous memory against a 2 GiB limit shows that the process itself filled the group.',
+            'Anonymous memory is the heap and other private data. Without swap, the kernel cannot drop it. 3,301,112 kB is about 3.2 GiB, or 40% of the 8 GiB host. The worker holds the largest share of memory that the kernel cannot free.',
         },
       ],
     },
@@ -352,7 +380,7 @@ export const lesson: Lesson = {
     problem: [
       {
         kind: 'p',
-        text: 'A VM has 8 GiB of RAM and no swap. No cgroup limits are set. The table shows the processes when memory runs out.',
+        text: 'The VM `vm-app-1` has 8 GiB of RAM and no swap. No service has a memory limit. The table shows the processes when memory runs out.',
       },
       {
         kind: 'table',
@@ -367,7 +395,7 @@ export const lesson: Lesson = {
     ],
     steps: [
       {
-        text: 'Find the scope. No cgroup limit is set, so this is a host-wide OOM, and every process is in scope.',
+        text: 'Find the scope. No service has a memory limit, so this is a host-wide OOM, and every process is in scope.',
         fade: 0,
       },
       {
@@ -379,69 +407,75 @@ export const lesson: Lesson = {
         fade: 1,
       },
       {
-        text: 'Predict: the kernel stops `report-worker`. The worker restarts and grows again. An OOM while it is below 2.0 GiB selects `redis-server`, which explains the Redis restart.',
+        text: 'Predict: the kernel stops `report-worker`. The worker restarts, grows again, and is the victim of the next OOM too. The Redis restart is a separate event, so find its own `Killed process` line before you explain it.',
         fade: 1,
       },
       {
-        text: 'Confirm: `journalctl -k | grep -e oom-kill: -e "Killed process"` shows `constraint=CONSTRAINT_NONE` and `Out of memory: Killed process 48213 (node)`.',
+        text: 'Confirm: `journalctl -k | grep -e oom-kill: -e "Killed process"` shows `global_oom` and `Out of memory: Killed process 48213 (node)`.',
         fade: 2,
       },
       {
-        text: 'Decide: set `MemoryMax=3G` and `MemoryHigh=2560M` on `report-worker`. Its growth then kills only itself, and Redis stays up.',
-        fade: 0,
+        text: 'Decide: set `OOMScoreAdjust=500` on `report-worker`, so it stays the first victim. Lower its job concurrency, then find why it grows.',
+        fade: 2,
       },
     ],
     result:
-      'More RAM would only delay the fault. A cgroup limit on the growing service keeps the failure inside it, and the kernel log names the victim and the scope.',
+      'More RAM would only delay the fault. The kernel log names the victim and the scope. A positive `oom_score_adj` and fewer parallel jobs protect Redis now, and a per-service memory limit is the stronger fix.',
   },
   failureModes: [
-    {
-      title: 'Container OOM-killed in a loop',
-      symptom: 'A pod restarts every few minutes under normal traffic. Requests in flight fail at each restart.',
-      signals:
-        '`container_memory_working_set_bytes` rises to the 512 MiB limit and drops to 0, again and again. `kubectl describe pod` shows `Last State: Terminated, Reason: OOMKilled, Exit Code: 137`, and the restart count grows.',
-      fix: 'Measure the peak working set under load. Set the limit above the peak with a margin, and bound the concurrency of memory-heavy work. If the growth never stops, find the leak.',
-    },
     {
       title: 'Host OOM stops the database',
       symptom: 'Other processes on a shared host use more memory. The database restarts, and all its connections drop.',
       signals:
         'PostgreSQL logs `server process (PID 4122) was terminated by signal 9: Killed`, then `terminating any other active server processes`, then crash recovery. The kernel log shows `constraint=CONSTRAINT_NONE`.',
-      fix: 'Run the database on its own host, or put cgroup limits on the other services. For PostgreSQL, set `OOMScoreAdjust=-1000` for the postmaster. Set `PG_OOM_ADJUST_FILE=/proc/self/oom_score_adj` and `PG_OOM_ADJUST_VALUE=0`, so that its children stay killable.',
+      fix: 'Run the database on its own host, or bound the memory of the other services. For PostgreSQL, set `OOMScoreAdjust=-1000` for the postmaster. Set `PG_OOM_ADJUST_FILE=/proc/self/oom_score_adj` and `PG_OOM_ADJUST_VALUE=0`, so that its backends stay killable.',
     },
     {
-      title: 'Process limit reached',
-      symptom: 'A service cannot start child processes or threads. Some jobs fail, and others work.',
+      title: 'Thread limit of the user reached',
+      symptom: 'A worker cannot start child processes or threads. Some jobs fail and others work, and the failures grow with concurrency.',
       signals:
-        'The service logs `Error: spawn /usr/bin/gs EAGAIN`. A shell shows `fork: retry: Resource temporarily unavailable`. The `max` counter in `pids.events` of the cgroup increases.',
-      fix: 'Bound the number of child processes with a queue or a pool. Raise `TasksMax=` only when the count is known and bounded.',
+        'The service logs `Error: spawn /usr/lib/chromium/chromium EAGAIN`. The count from `ps -L -u reports --no-headers | wc -l` is close to `Max processes` in `/proc/<pid>/limits`.',
+      fix: 'Count the threads of the whole user at peak load. Set `LimitNPROC=` above that count with a margin, bound the concurrency, and give each service its own user.',
+    },
+    {
+      title: 'A heap error read as a memory shortage',
+      symptom: 'The service crashes on large requests, and the team asks for a larger VM.',
+      signals:
+        'The log ends with `FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory`. systemd shows `status=6/ABRT`. Host `MemAvailable` stays at 5 GiB, and the kernel log has no OOM line.',
+      fix: 'Treat it as a runtime limit or a {{term:memory-leak}}, not a host problem. Stream large data or bound the request size. Raise `--max-old-space-size` only after a measurement, and keep it below the free host memory.',
     },
   ],
   drill: {
     id: '02.5.d',
     type: 'defect',
     exercise: 'defect',
+    proofs: ['b', 'a'],
     prompt:
-      'An agent wrote this unit file for a Node.js PDF worker. The goal: the worker must never use more than 2 GiB and must restart cleanly after a memory fault. Find the defects.',
+      'An agent wrote this unit file. Each render starts a Chromium instance with about 40 threads and up to 350 MiB. Node.js itself uses about 10 threads. Find the defects.',
     artifact: {
-      title: '/etc/systemd/system/report-worker.service',
+      title: 'deploy/report-worker.service',
       language: 'text',
       lines: [
-        '# /etc/systemd/system/report-worker.service',
+        '# deploy/report-worker.service (agent PR #611)',
+        '# vm-rpt-1: 16 GiB RAM, no swap. PostgreSQL 16 on the same VM uses about 6 GiB.',
         '[Unit]',
-        'Description=Report worker (PDF rendering)',
+        'Description=Report worker (PDF rendering with headless Chromium)',
+        'After=network-online.target postgresql.service',
         '',
         '[Service]',
         'User=reports',
-        'ExecStart=/usr/bin/node --max-old-space-size=3072 /opt/reports/worker.js',
+        'Group=reports',
+        '# large reports build the whole dataset in memory',
+        'ExecStart=/usr/bin/node --max-old-space-size=12288 /opt/reports/worker.js',
         'Environment=WORKER_CONCURRENCY=8',
-        'MemoryHigh=1536M',
-        'MemoryMax=2G',
-        'OOMScoreAdjust=-1000',
+        '# Chromium opens many sockets and files',
         'LimitNOFILE=65536',
-        'TasksMax=512',
-        'Restart=always',
-        'RestartSec=1',
+        '# guard against a fork loop in the renderer',
+        'LimitNPROC=128',
+        '# batch work: let the OOM killer pick this service first',
+        'OOMScoreAdjust=300',
+        'Restart=on-failure',
+        'RestartSec=5',
         '',
         '[Install]',
         'WantedBy=multi-user.target',
@@ -449,36 +483,37 @@ export const lesson: Lesson = {
     },
     defects: [
       {
-        lines: [7],
-        title: 'The V8 heap limit (3 GiB) is above the cgroup limit (2 GiB).',
-        why: 'The heap can grow past `MemoryMax` before V8 runs a full collection or reports an error. The kernel then sends SIGKILL, so you get no `heap out of memory` line and no chance to write a heap snapshot.',
-        fix: 'Set the heap limit well below the cgroup limit, for example `--max-old-space-size=1280`. Native buffers and code also use memory outside the heap.',
+        lines: [11],
+        title: 'The V8 heap limit (12 GiB) is larger than the memory that the host can give.',
+        why: 'PostgreSQL uses about 6 GiB and 8 renders use up to 2.8 GiB, so the heap has less than 7 GiB. V8 never reaches its limit and never reports a heap error. The host runs out first: reclaim slows PostgreSQL, then the OOM killer sends SIGKILL. The jobs stop with no error line.',
+        fix: 'Set the heap limit below the free host memory, for example `--max-old-space-size=4096`. Stream large reports instead of loading the whole dataset.',
       },
       {
-        lines: [11],
-        title: '`OOMScoreAdjust=-1000` makes every process of the worker exempt from the OOM killer.',
-        why: 'Child processes inherit the value. At the cgroup limit, the kernel finds no process that it may kill and logs `Out of memory and no killable processes...`. Allocations in the group keep failing and retrying, so the worker hangs at the limit. It does not exit, so `Restart=always` never acts.',
-        fix: 'Remove the line. Or set a positive value, such as 500, to make the worker the preferred victim on this host.',
+        lines: [16, 12],
+        title: '`LimitNPROC=128` is lower than the threads that the worker needs.',
+        why: 'The limit counts every thread of the user `reports`. Eight renders need about 8 × 40 + 10 = 330 threads. From the third parallel render on, Chromium cannot create threads or processes and fails with `EAGAIN`. Jobs fail at random under load.',
+        fix: 'Measure the thread count at peak and set the limit above it with a margin, for example `LimitNPROC=1024`. Bound the job concurrency in the worker.',
       },
     ],
     decoys: [
       {
-        lines: [9],
-        why: '`MemoryHigh` below `MemoryMax` is a correct early brake. The kernel slows the worker and reclaims memory before the hard limit.',
+        lines: [14],
+        why: 'A high descriptor limit is normal for a service with many sockets. Unused descriptor slots cost almost nothing.',
       },
       {
-        lines: [13],
-        why: 'A process and thread limit of 512 is enough for a worker with 8 concurrent jobs. It protects the host from a fork loop.',
+        lines: [18],
+        why: 'A positive value marks the batch worker as the first victim. On a shared host, this protects PostgreSQL. This is correct.',
       },
     ],
     explanation:
-      'Limits must agree with each other. The runtime limit must be lower than the cgroup limit. The cgroup limit works only if the kernel can kill a process inside the group.',
+      'Every limit must fit the real workload and the host. A runtime limit above the host memory hides the error behind a SIGKILL. A thread limit below the peak thread count turns load into random job failures.',
   },
   retrieval: [
     {
       id: '02.5.r1',
       type: 'choice',
       exercise: 'predict',
+      proofs: ['a'],
       prompt:
         'A 16 GiB host with no swap runs out of memory. A Java API uses 6 GiB with `oom_score_adj` 0. A Python batch job uses 4 GiB with `oom_score_adj` 500. The PostgreSQL postmaster has -1000. Which process does the kernel stop first?',
       options: [
@@ -498,7 +533,7 @@ export const lesson: Lesson = {
           id: 'c',
           text: 'The PostgreSQL postmaster.',
           correct: false,
-          why: '-1000 exempts the postmaster. Its child processes can still be selected if they have a higher value.',
+          why: '-1000 exempts the postmaster. Its backends can still be selected if they have a higher value.',
         },
         {
           id: 'd',
@@ -514,48 +549,54 @@ export const lesson: Lesson = {
       id: '02.5.r2',
       type: 'drill',
       exercise: 'drill',
-      prompt: 'You are on call. Since 10:00, the `checkout-api` pods restart again and again. Work through the evidence.',
+      proofs: ['e', 'a'],
+      prompt:
+        'You are on call. At 11:20, all `orders-api` requests fail for 40 s with `Connection terminated unexpectedly`. Then the database recovers by itself. The VM `vm-db-1` has 16 GiB, no swap, PostgreSQL 16, and a report worker. Work through the evidence.',
       steps: [
         {
           id: 's1',
           situation: [
             {
-              kind: 'metric',
-              chart: {
-                title: 'container_memory_working_set_bytes, pod checkout-api-6c9d',
-                unit: 'MiB',
-                x: ['09:56', '09:58', '10:00', '10:02', '10:04', '10:06', '10:08', '10:10', '10:12', '10:14'],
-                series: [{ label: 'working set', points: [210, 215, 260, 340, 420, 505, 40, 130, 215, 300] }],
-                threshold: { value: 512, label: 'limit 512 MiB' },
+              kind: 'artifact',
+              artifact: {
+                title: 'PostgreSQL log, vm-db-1',
+                language: 'log',
+                lines: [
+                  '2026-11-30 11:20:04.311 UTC [1187] LOG:  server process (PID 52210) was terminated by signal 9: Killed',
+                  '2026-11-30 11:20:04.312 UTC [1187] LOG:  terminating any other active server processes',
+                  '2026-11-30 11:20:04.402 UTC [1187] LOG:  all server processes terminated; reinitializing',
+                  '2026-11-30 11:20:04.455 UTC [52391] LOG:  database system was interrupted; last known up at 2026-11-30 11:15:01 UTC',
+                  '2026-11-30 11:20:04.871 UTC [52391] LOG:  database system was not properly shut down; automatic recovery in progress',
+                  '2026-11-30 11:20:41.930 UTC [1187] LOG:  database system is ready to accept connections',
+                ],
               },
             },
-            { kind: 'p', text: 'This pod restarted at 10:07. Its log ends with a normal request line before the restart. The other `checkout-api` pods show the same curve.' },
           ],
           prompt: 'What is the best first hypothesis?',
           options: [
             {
               id: 'a',
-              text: 'The container reaches its memory limit and is OOM-killed.',
+              text: 'Something sent SIGKILL to one backend, most probably the kernel OOM killer. The postmaster then restarted all backends.',
               correct: true,
-              why: 'Memory rises to the limit and then drops to near zero at a restart. A log that ends with no error line matches a SIGKILL.',
+              why: 'Signal 9 comes from outside the process. After a backend dies this way, the postmaster stops all backends, because shared memory can be damaged, and runs crash recovery.',
             },
             {
               id: 'b',
-              text: 'The liveness probe fails because the service is slow.',
+              text: 'A query hit a bug in PostgreSQL and crashed the server.',
               correct: false,
-              why: 'A liveness failure shows `Liveness probe failed` events. It does not match a memory curve that stops exactly at the limit.',
+              why: 'A bug in the server code shows as signal 11 (segmentation fault) or signal 6 (abort). Signal 9 comes from another process or from the kernel.',
             },
             {
               id: 'c',
-              text: 'The node ran out of memory.',
+              text: 'An operator restarted PostgreSQL.',
               correct: false,
-              why: 'A node OOM selects victims by score across the node, at random points of the curve. Here each pod resets exactly when it reaches its own limit.',
+              why: 'A restart logs `received fast shutdown request` and a clean shutdown. This log shows a crash and recovery.',
             },
             {
               id: 'd',
-              text: 'CPU throttling stops the process.',
+              text: 'The disk is full.',
               correct: false,
-              why: 'Throttling slows a process. It never ends it, so it cannot explain restarts.',
+              why: 'A full disk gives `No space left on device` and a `PANIC` on a WAL write. It does not kill a backend with signal 9.',
             },
           ],
         },
@@ -563,39 +604,56 @@ export const lesson: Lesson = {
           id: 's2',
           situation: [
             {
+              kind: 'metric',
+              chart: {
+                title: 'Memory on vm-db-1',
+                unit: 'GiB',
+                x: ['11:00', '11:04', '11:08', '11:12', '11:16', '11:20', '11:24'],
+                series: [
+                  { label: 'MemAvailable', points: [6.3, 5.1, 3.9, 2.7, 1.5, 0.1, 1.2] },
+                  { label: 'report-worker RSS', points: [0.7, 1.9, 3.1, 4.3, 5.5, 6.6, 7.0] },
+                ],
+              },
+            },
+            {
               kind: 'artifact',
               artifact: {
-                title: 'kubectl describe pod and node kernel log',
+                title: 'journalctl -k and process check',
                 language: 'log',
                 lines: [
-                  '    Last State:     Terminated',
-                  '      Reason:       OOMKilled',
-                  '      Exit Code:    137',
-                  '[912204.554120] oom-kill:constraint=CONSTRAINT_MEMCG,nodemask=(null),cpuset=cri-containerd-4f1c.scope,mems_allowed=0,oom_memcg=/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-pod7a1e.slice/cri-containerd-4f1c.scope,task=node,pid=3381,uid=10001',
-                  '[912204.554170] Memory cgroup out of memory: Killed process 3381 (node) total-vm:1349012kB, anon-rss:518204kB, file-rss:22180kB, shmem-rss:0kB, UID:10001 pgtables:2012kB oom_score_adj:986',
+                  '[90211.402118] oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0,global_oom,task_memcg=/system.slice/postgresql.service,task=postgres,pid=52210,uid=114',
+                  '[90211.402177] Out of memory: Killed process 52210 (postgres) total-vm:4521188kB, anon-rss:181220kB, file-rss:10240kB, shmem-rss:3920112kB, UID:114 pgtables:8044kB oom_score_adj:0',
+                  '$ cat /proc/$(pgrep -f worker.js)/oom_score_adj',
+                  '-1000',
                 ],
               },
             },
           ],
-          prompt: 'What does this evidence prove?',
+          prompt: 'The report worker uses the most memory. Why did the kernel kill a PostgreSQL backend?',
           options: [
             {
               id: 'a',
-              text: 'The container cgroup reached its own limit. The node had free memory.',
+              text: 'The worker has `oom_score_adj` -1000, so the kernel cannot select it. The backend, with its shared buffers in its RSS, had the next highest score.',
               correct: true,
-              why: '`CONSTRAINT_MEMCG` and the container scope in `oom_memcg` show a group limit. A node-wide event shows `CONSTRAINT_NONE`.',
+              why: 'A value of -1000 removes the worker from the candidates. The backend counts 3.9 GiB of shared memory in its RSS, so it scores high.',
             },
             {
               id: 'b',
-              text: 'The node ran out of memory, and the kubelet selected this pod.',
+              text: 'The PostgreSQL backend asked for the last page, so the kernel killed it.',
               correct: false,
-              why: 'The kernel selected the process inside the container group. A node-wide OOM has a different constraint value.',
+              why: 'The requester is not the victim by rule. The kernel selects by score among the candidates.',
             },
             {
               id: 'c',
-              text: 'V8 hit its heap limit.',
+              text: 'PostgreSQL has a memory limit, and the backend reached it.',
               correct: false,
-              why: 'A V8 heap error ends with exit code 134 and a `heap out of memory` line. Here the kernel sent SIGKILL: exit code 137.',
+              why: 'The log shows `CONSTRAINT_NONE` and `global_oom`. The whole host ran out, not a limit of one service.',
+            },
+            {
+              id: 'd',
+              text: 'The kernel kills database processes first to protect the other services.',
+              correct: false,
+              why: 'The kernel has no rule for process types. Only the score and `oom_score_adj` decide.',
             },
           ],
         },
@@ -604,56 +662,57 @@ export const lesson: Lesson = {
           situation: [
             {
               kind: 'p',
-              text: 'Release v412 went out at 09:58. Under constant traffic, the working set grows about 40 MiB per minute and never falls after garbage collection. Release v411 ran for a week at a flat 210 MiB.',
+              text: 'The worker uses 7.0 GiB and still grows by about 100 MiB per minute. MemAvailable is 1.2 GiB. A change last week added `OOMScoreAdjust=-1000` to the worker unit, with the comment "jobs are expensive".',
             },
           ],
           prompt: 'What do you do first?',
           options: [
             {
               id: 'a',
-              text: 'Roll back to v411, then find the growth in v412.',
+              text: 'Stop the report worker now, then remove `OOMScoreAdjust=-1000` from its unit before you start it again.',
               correct: true,
-              why: 'The growth started with the release, and v411 has a known flat profile. A rollback stops the customer impact in minutes.',
+              why: 'The next OOM is about 12 minutes away, and it would kill PostgreSQL again. Stopping the worker frees the memory at once, and the unit fix makes the worker the next victim.',
             },
             {
               id: 'b',
-              text: 'Raise the memory limit to 2 GiB and keep v412.',
+              text: 'Restart PostgreSQL to give it fresh memory.',
               correct: false,
-              why: 'Unbounded growth reaches any limit. At 40 MiB per minute, 2 GiB lasts under an hour, and larger pods can push the node into a host-wide OOM.',
+              why: 'A restart drops all connections again and frees nothing that the worker holds. The worker keeps growing, and the next OOM hits PostgreSQL again.',
             },
             {
               id: 'c',
-              text: 'Set `oom_score_adj` to -1000 for the container.',
+              text: 'Set `OOMScoreAdjust=-1000` on PostgreSQL too.',
               correct: false,
-              why: 'The adjustment does not help inside the container group. With no killable process, the container hangs at the limit.',
+              why: 'The OOM then selects the next candidate, such as `orders-api` or a monitoring agent. The outage moves to another service, and the worker keeps growing.',
             },
             {
               id: 'd',
-              text: 'Add swap to the nodes.',
+              text: 'Resize the VM to 32 GiB.',
               correct: false,
-              why: 'Swap makes the leak slower and the service slower. It does not stop the growth, and most Kubernetes nodes run without swap.',
+              why: 'A resize stops the database VM, which is a planned outage now. The growth continues, so a larger VM only delays the next OOM.',
             },
           ],
         },
       ],
       debrief: [
-        'The metric shape gave the hypothesis: growth to a flat line at the limit, then a reset.',
-        'The kernel log proved the scope: `CONSTRAINT_MEMCG` with the container cgroup.',
-        'The release timeline gave the mitigation: roll back first, then find the leak.',
+        'Signal 9 in the PostgreSQL log pointed to an outside kill, so the next place to look was the kernel log.',
+        'The kernel log and `oom_score_adj` showed why the victim was not the largest process.',
+        'The first action removed the growing process from the host. The config fix and the leak hunt came after.',
       ],
       explanation:
-        'In an OOM incident, prove the scope from the kernel log before you change limits. Change the limit only when the peak is real load and stays flat.',
+        'A -1000 on the wrong process moves every OOM kill to another service. Prove the scope and the victim from the kernel log before you change any limit.',
     },
     {
       id: '02.5.r3',
       type: 'match',
       exercise: 'recall',
+      proofs: ['e'],
       prompt: 'Match each piece of evidence to its cause.',
       pairs: [
-        { id: 'a', left: '`Reason: OOMKilled`, exit code 137', right: 'container cgroup reached its memory limit' },
+        { id: 'a', left: '`Out of memory: Killed process` with `global_oom`', right: 'the whole host ran out of memory' },
         { id: 'b', left: '`JavaScript heap out of memory`, exit code 134', right: 'the V8 heap limit was reached' },
-        { id: 'c', left: '`constraint=CONSTRAINT_NONE` in the kernel log', right: 'the whole host ran out of memory' },
-        { id: 'd', left: '`Error: spawn /usr/bin/gs EAGAIN`', right: 'a process or thread limit was reached' },
+        { id: 'c', left: '`Error: spawn /usr/bin/gs EAGAIN`', right: 'a process or thread limit was reached' },
+        { id: 'd', left: '`Error: accept EMFILE`', right: 'the open-file limit of the process was reached' },
       ],
       explanation:
         'Each limit leaves a different trace. Read the trace before you decide which limit to change.',
@@ -662,61 +721,60 @@ export const lesson: Lesson = {
       id: '02.5.r4',
       type: 'numeric',
       exercise: 'estimate',
+      proofs: ['a'],
       prompt:
         'A host has 8 GiB of RAM and no swap. A process uses 2 GiB and has `oom_score_adj` 250. What is its OOM score in per mille, with the formula `1000 × usage / total + oom_score_adj`?',
       unit: 'points',
       answer: 500,
       tolerance: { kind: 'abs', value: 10 },
-      steps: [
-        'Memory share: 2 / 8 = 0.25.',
-        'Base score: 1000 × 0.25 = 250.',
-        'Add the adjustment: 250 + 250 = 500.',
-      ],
+      steps: ['Memory share: 2 / 8 = 0.25.', 'Base score: 1000 × 0.25 = 250.', 'Add the adjustment: 250 + 250 = 500.'],
       explanation:
         'A process with 4 GiB and adjustment 0 also scores 500. The adjustment can make a small process the first victim.',
     },
     {
       id: '02.5.r5',
       type: 'choice',
-      exercise: 'recall',
-      prompt: 'A cgroup has `cpu.max` set to `150000 100000`. The service tries to use 4 CPUs. What happens?',
+      exercise: 'predict',
+      proofs: ['a'],
+      prompt:
+        'In an SSH login as `reports`, `ulimit -n` prints 65536, from `/etc/security/limits.d/reports.conf`. A Python worker runs as `reports` under systemd 255, with no `Limit*=` lines. What does `/proc/<pid>/limits` show for `Max open files`?',
       options: [
         {
           id: 'a',
-          text: 'It gets 1.5 CPUs on average and is throttled for the rest of each 100 ms period.',
+          text: 'Soft 1024 and hard 524288: the systemd defaults.',
           correct: true,
-          why: 'The quota is 150 ms of CPU time per 100 ms period. When the group uses it, the kernel stops it until the next period.',
+          why: 'systemd does not use PAM to start a service, so `limits.conf` has no effect. Since version 240, systemd gives services a soft limit of 1024 and a hard limit of 524288.',
         },
         {
           id: 'b',
-          text: 'The kernel stops the service when it goes above 1.5 CPUs.',
+          text: 'Soft and hard 65536, from `limits.conf`.',
           correct: false,
-          why: 'CPU limits never kill. Engineers who expect a kill miss the real symptom, which is higher latency.',
+          why: 'This is the most common mistake. The SSH test shows the login path, and the service never takes that path.',
         },
         {
           id: 'c',
-          text: 'It is limited to 1 CPU, because 150000 is rounded down.',
+          text: '65536, but only after a reboot.',
           correct: false,
-          why: 'Quotas are not rounded to whole CPUs. Fractions and values above 1 CPU are both valid.',
+          why: 'A reboot does not change the path. systemd still starts the service without PAM.',
         },
         {
           id: 'd',
-          text: 'It can use all 4 CPUs, because the limit applies only when the host is busy.',
+          text: 'The host-wide value of `fs.file-max`.',
           correct: false,
-          why: 'That describes `cpu.weight`, which shares CPU only under contention. `cpu.max` is a hard cap.',
+          why: '`fs.file-max` is a limit for the whole host. It is not the per-process limit.',
         },
       ],
       explanation:
-        'Throttling shows in `cpu.stat` as `nr_throttled` and `throttled_usec`. It appears as latency spikes, not as errors.',
+        'Read `/proc/<pid>/limits` of the running service to know its real limits. A shell test proves only the limits of the shell.',
     },
   ],
   checklist: [
-    'Each memory-heavy service has `MemoryMax` (or a container limit), and `MemoryHigh` sits below it.',
-    'Runtime heap limits, such as `--max-old-space-size` or `-Xmx`, are well below the cgroup limit.',
-    'No service sets `OOMScoreAdjust=-1000` except the database postmaster or the host agents, and each value has a reason.',
-    'Limits come from measured peak usage under load, not from a guess.',
-    'Alerts use `memory.events` `oom_kill` or the `OOMKilled` reason, not only the restart count.',
-    'Databases do not share a host with services that have no memory limit.',
+    'Each limit that the service needs is in its unit file; `limits.conf` changes do not apply to systemd services.',
+    '`LimitNPROC=` covers all threads of the user at peak load, and each service has its own user.',
+    'Runtime heap limits, such as `--max-old-space-size`, fit in the free host memory next to the other services.',
+    'No service sets `OOMScoreAdjust=-1000` except the database postmaster or host agents, and each value has a reason.',
+    'Batch workers on a shared host have a positive `OOMScoreAdjust`, so they are the first victims.',
+    'Alerts watch `MemAvailable` and memory PSI, and an OOM line in the kernel log reaches a human.',
   ],
-  glossary: ['cgroup', 'oom-killer', 'oom-score-adj', 'memory-high', 'psi', 'cpu-throttling'],
+  glossary: ['cgroup', 'memory-overcommit', 'oom-killer', 'oom-score-adj', 'psi'],
 };

@@ -2,6 +2,30 @@
 
 All notable changes. Dates are ISO 8601.
 
+## [0.2.0] — Unreleased
+
+### Added
+- Full course content: 4 levels, 38 modules, 266 lessons (curriculum v0.2). Each module was written by one agent and fixed by an independent reviewer (answer keys, technical facts, drills, coverage, ASD-STE100). A final pass checked all modules together.
+- App tour: 9 steps with a spotlight. It starts on the first visit. Settings → Help shows it again.
+- Clean artifacts: defect questions can have no defect. The learner selects "Approve". A false blocker scores 0.
+- Capstone lesson format (brief, review, debrief) for 36.2, 36.4, 36.6, 37.1, 37.3, 37.5.
+- Proof tags (a–e) on questions.
+- `e2e/walk-all.mjs`: walks every lesson in a browser, in parallel.
+
+### Changed
+- `docs/CURRICULUM.md` is v0.2. v0.1 is in `docs/CURRICULUM-v0.1.md`.
+- Level 1: 33 → 40 lessons (new 00.3, 00.4, 01.7, 03.6, 04.6, 05.7–05.9; 04.5 merges HTTP/2 and HTTP/3; old 03.6 and 03.7 are now 03.7 and 03.8).
+- Placement test: adaptive v0.2 rules (probe, follow-ups, dependency skip, 90-minute cap).
+- Level exam: v0.2 rules (4 items per module, failure drill, one clean artifact, proof shares, pass per proof).
+- Defect score = the lower of recall and precision.
+- Content loads as one chunk per module. A module that fails to load is skipped and reported.
+
+### Fixed
+- Long vendor names in the glossary caused horizontal scroll on phones.
+
+### Note
+- Review cards for the old M03 question ids (03.6.*, 03.7.*) no longer match a question. The review queue skips them.
+
 ## [0.1.0] — 2026-11-30
 
 ### Released

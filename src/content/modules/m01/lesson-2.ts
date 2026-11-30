@@ -51,7 +51,7 @@ export const diagrams: Diagram[] = [
         packet: 'sc-e-kr',
       },
       {
-        caption: 'Later, the network card sends the packets from the buffer. The handler does not wait for this step.',
+        caption: 'The kernel TCP stack passes the packets to the network card when the peer window allows. The handler does not wait for this step.',
         active: ['sc-sb', 'sc-nic'],
         packet: 'sc-e-sn',
       },
@@ -149,7 +149,7 @@ export const lesson: Lesson = {
       options: [
         { id: 'a', text: 'The client received the 1 KiB.', correct: false, why: 'The return value says nothing about the peer. Engineers who assume delivery skip application-level acknowledgments.' },
         { id: 'b', text: 'The kernel copied the bytes into the socket send buffer.', correct: true, why: 'A socket `write` returns when the bytes are in the kernel buffer. The kernel sends them later.' },
-        { id: 'c', text: 'The network card sent the packets.', correct: false, why: 'Transmission happens after the call returns. The packets can wait in the buffer, for example when the peer window is full.' },
+        { id: 'c', text: 'The network card sent the packets.', correct: false, why: 'The return value does not show that the packets left the host. The packets can wait in the buffer, for example when the peer window is full.' },
         { id: 'd', text: 'The bytes are on disk.', correct: false, why: 'A socket has no disk. This mistake mixes socket writes with file writes.' },
       ],
       explanation: 'Most `write` calls only copy data into a kernel buffer. The slow part, if any, happens later and in the kernel.',
@@ -347,7 +347,7 @@ export const lesson: Lesson = {
     },
     {
       title: 'Log write blocks on a full pipe',
-      symptom: 'The service stops answering, and CPU use falls to near 0. The reader of stdout stopped reading, for example a stalled log shipper or a runtime on a full disk.',
+      symptom: 'The service stops answering, and CPU use falls to near 0. The reader of stdout stopped reading, for example a stalled log shipper or a container runtime on a full disk.',
       signals:
         '`cat /proc/2231/wchan` shows `pipe_write`. `strace -p 2231` shows `write(1, "{\\"level\\":30,...", 245` with no return. Node.js writes to pipes synchronously on Linux, so the event loop stops too.',
       fix: 'Monitor the log path like a dependency. Use a logger with a bounded buffer that drops lines and counts the drops. Decrease the log volume per request.',
@@ -361,9 +361,10 @@ export const lesson: Lesson = {
   ],
   drill: {
     id: '01.2.d',
+    proofs: ['b'],
     type: 'defect',
     exercise: 'defect',
-    prompt: 'An agent wrote this Express handler for `orders-api`. It runs on Node.js 22 with logs on an EBS gp3 volume. Find the defects that cost time or break under load.',
+    prompt: 'An agent wrote this Express 5 handler for `orders-api`. It runs on Node.js 22 with logs on an EBS gp3 volume. Find the defects that cost time or break under load.',
     artifact: {
       title: 'src/orders/create.ts',
       language: 'ts',
@@ -401,7 +402,7 @@ export const lesson: Lesson = {
       {
         lines: [22, 24],
         title: 'Synchronous durable write on every request',
-        why: '`appendFileSync` and `fsyncSync` run on the event loop thread. The `fsync` waits 1–5 ms for EBS, and no other request runs during the wait. One process stops at about 200–500 requests per second.',
+        why: '`appendFileSync` and `fsyncSync` run on the event loop thread. The `fsync` waits 1–5 ms for EBS, and no other request runs during the wait. One process stops at 1 / fsync time: about 200–1,000 requests per second.',
         fix: 'Insert the audit row in the same database transaction as the order. PostgreSQL makes the commit durable with one WAL flush.',
       },
       {
@@ -427,6 +428,7 @@ export const lesson: Lesson = {
   retrieval: [
     {
       id: '01.2.r1',
+      proofs: ['a'],
       type: 'choice',
       exercise: 'recall',
       multiple: true,
@@ -443,6 +445,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.2.r2',
+      proofs: ['a'],
       type: 'order',
       exercise: 'order',
       prompt: 'Put the steps of one `write()` of a response to a TCP socket in order.',
@@ -451,12 +454,13 @@ export const lesson: Lesson = {
         { id: 'b', text: 'The CPU switches from user mode to kernel mode.' },
         { id: 'c', text: 'The kernel checks the descriptor and copies the bytes into the socket send buffer.' },
         { id: 'd', text: 'The kernel returns the byte count, and the CPU switches back to user mode.' },
-        { id: 'e', text: 'The network card sends the packets from the buffer.' },
+        { id: 'e', text: 'The handler continues with its next line. It does not know if the peer received the bytes.' },
       ],
-      explanation: 'The call returns when the bytes are in the kernel buffer. Transmission happens after the return.',
+      explanation: 'The call returns when the bytes are in the kernel send buffer. The return does not show that the peer received them. TCP sends the packets when the peer window allows.',
     },
     {
       id: '01.2.r3',
+      proofs: ['d'],
       type: 'numeric',
       exercise: 'estimate',
       prompt: 'A service makes 12 fast system calls per request, at about 4 µs each. It serves 5,000 requests per second. About how many CPU cores does it spend on these system calls?',
@@ -472,6 +476,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.2.r4',
+      proofs: ['a'],
       type: 'choice',
       exercise: 'predict',
       prompt: 'A service calls `write()` on a file, and the call returns success. The host loses power 5 seconds later. The service never called `fsync`. What happened to the data?',
@@ -485,6 +490,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.2.r5',
+      proofs: ['b', 'c'],
       type: 'choice',
       exercise: 'review',
       prompt: 'During an incident, an engineer wants to run `strace -f -p <pid>` on every production pod for 10 minutes to find slow system calls. What is the best response?',

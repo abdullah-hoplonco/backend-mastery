@@ -414,6 +414,7 @@ export const lesson: Lesson = {
   ],
   drill: {
     id: '01.1.d',
+    proofs: ['b'],
     type: 'defect',
     exercise: 'defect',
     prompt: 'An agent wrote this entry point for a Node.js API. It runs in a Kubernetes pod with a limit of 2 CPU and 2 GiB of memory, on nodes with 48 cores. Each worker uses about 250 MiB. Find the defects.',
@@ -446,7 +447,7 @@ export const lesson: Lesson = {
       {
         lines: [6],
         title: 'Worker count comes from the host, not from the pod limit',
-        why: '`os.cpus()` returns the 48 cores of the node, not the 2-CPU limit. The primary forks 48 workers × 250 MiB = 12 GiB in a 2 GiB pod, so the kernel kills the container for memory at start.',
+        why: '`os.cpus()` returns the 48 cores of the node, not the 2-CPU limit. The primary forks 48 workers × 250 MiB = about 12 GiB in a 2 GiB pod, so the kernel kills the container for memory at start.',
         fix: 'Read the worker count from configuration, for example `WORKERS=2`, and set it to the CPU limit of the pod.',
       },
       {
@@ -471,20 +472,22 @@ export const lesson: Lesson = {
   retrieval: [
     {
       id: '01.1.r1',
+      proofs: ['a'],
       type: 'match',
       exercise: 'label',
       diagramId: 'd01-process-thread',
       prompt: 'Match each resource in the diagram to how it is shared.',
       pairs: [
         { id: 'a', left: 'Stack of thread 1 in process A', right: 'Used by one thread only' },
-        { id: 'b', left: 'Heap + globals of process A', right: 'Shared by all threads of process A' },
-        { id: 'c', left: 'FD table of process A', right: 'Shared by threads, copied to a child at fork' },
+        { id: 'b', left: 'Heap + globals of process A', right: 'Objects that all threads of process A read and write' },
+        { id: 'c', left: 'FD table of process A', right: 'Open sockets that any thread of process A can use' },
         { id: 'd', left: 'Heap + globals of process B', right: 'Not reachable from process A' },
       ],
       explanation: 'Threads share the heap and the open files of their process. Each thread has its own stack. One process cannot read the memory of another process.',
     },
     {
       id: '01.1.r2',
+      proofs: ['d'],
       type: 'numeric',
       exercise: 'estimate',
       prompt: 'A VM has 16 GiB of RAM. The OS and agents use 1.5 GiB. Each worker process uses 600 MiB of private memory at peak. You keep 2 GiB free as headroom. How many workers fit?',
@@ -501,6 +504,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.1.r3',
+      proofs: ['a'],
       type: 'choice',
       exercise: 'predict',
       prompt: 'One PostgreSQL 16 server process crashes with signal 11 while it runs a query. The server has 150 open client connections. What do the other 149 clients see?',
@@ -514,6 +518,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.1.r4',
+      proofs: ['b'],
       type: 'choice',
       exercise: 'review',
       prompt: 'An agent adds an in-process LRU cache of 500 MiB to a service that runs 6 worker processes per VM. The VM has 4 GiB free. What is the main problem?',
@@ -527,6 +532,7 @@ export const lesson: Lesson = {
     },
     {
       id: '01.1.r5',
+      proofs: ['a'],
       type: 'choice',
       exercise: 'recall',
       prompt: 'Why is a sum of RSS over 8 worker processes higher than the real memory use?',

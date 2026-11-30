@@ -464,7 +464,7 @@ export const lesson: Lesson = {
         },
         {
           kind: 'p',
-          text: 'Record each {{term:finding}} when you find it, not at the end. A finding has three parts: the location, what you observed, and a question or a fix. Lesson 00.2 adds severity and the full report format.',
+          text: 'Record each {{term:finding}} when you find it, not at the end. A finding has three parts: the location, what you observed, and a question or a fix. Lesson 00.2 adds severity and the full report format. Lesson 00.4 adds the proof a finding needs before you send it.',
         },
         {
           kind: 'artifact',
@@ -567,6 +567,7 @@ export const lesson: Lesson = {
     id: '00.1.d',
     type: 'defect',
     exercise: 'defect',
+    proofs: ['b'],
     prompt:
       'Apply the review loop to this agent design note. Mark the lines that contain a defect. Some lines look suspicious but are correct.',
     artifact: {
@@ -638,6 +639,7 @@ export const lesson: Lesson = {
       id: '00.1.r1',
       type: 'order',
       exercise: 'order',
+      proofs: ['b'],
       prompt: 'Put the 5 steps of the review loop in the correct order.',
       items: [
         { id: 'spec', text: 'Restate the spec, including load, latency, and failure behavior.' },
@@ -653,6 +655,7 @@ export const lesson: Lesson = {
       id: '00.1.r2',
       type: 'choice',
       exercise: 'predict',
+      proofs: ['b'],
       prompt:
         'A design note says: "The billing service sends invoices at 02:00 with an in-process cron library." The billing Deployment has `replicas: 3`. What happens at 02:00?',
       options: [
@@ -688,6 +691,7 @@ export const lesson: Lesson = {
       id: '00.1.r3',
       type: 'choice',
       exercise: 'review',
+      proofs: ['b'],
       prompt:
         'A design note says: "Product results are cached in Redis for 10 minutes, so the database load stays low". Which review question exposes the hidden assumption?',
       options: [
@@ -723,6 +727,7 @@ export const lesson: Lesson = {
       id: '00.1.r4',
       type: 'match',
       exercise: 'recall',
+      proofs: ['b'],
       prompt: 'Match each situation to the path type that a reviewer traces to find it.',
       pairs: [
         { id: 'a', left: 'A valid request, and every dependency is healthy.', right: 'Happy path' },
@@ -737,6 +742,7 @@ export const lesson: Lesson = {
       id: '00.1.r5',
       type: 'numeric',
       exercise: 'estimate',
+      proofs: ['b'],
       prompt:
         'checkout-api handles an average of 10 requests per second. Each request makes one charge call. In 0.1% of charge calls, the provider charges the card, but the reply arrives after the client timeout. The client retries once, with no idempotency key, and the retry succeeds. How many duplicate charges happen per day?',
       unit: 'charges/day',
@@ -754,6 +760,7 @@ export const lesson: Lesson = {
       id: '00.1.r6',
       type: 'written',
       exercise: 'review',
+      proofs: ['b'],
       prompt:
         'An agent design note says: "Sessions are stored only in Redis. Redis is always available, so no fallback is needed." Write the finding for this line. Use the review-loop steps.',
       modelAnswer: [

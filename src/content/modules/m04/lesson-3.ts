@@ -475,6 +475,7 @@ export const lesson: Lesson = {
   ],
   drill: {
     id: '04.3.d',
+    proofs: ['b'],
     type: 'defect',
     exercise: 'defect',
     prompt:
@@ -563,6 +564,7 @@ export const lesson: Lesson = {
   retrieval: [
     {
       id: '04.3.r1',
+      proofs: ['a'],
       type: 'choice',
       exercise: 'recall',
       prompt: 'What is the difference between `Cache-Control: no-cache` and `Cache-Control: no-store`?',
@@ -596,6 +598,7 @@ export const lesson: Lesson = {
     },
     {
       id: '04.3.r2',
+      proofs: ['a'],
       type: 'order',
       exercise: 'order',
       prompt: 'Put the steps of a cache revalidation in the correct order.',
@@ -611,6 +614,7 @@ export const lesson: Lesson = {
     },
     {
       id: '04.3.r3',
+      proofs: ['d'],
       type: 'numeric',
       exercise: 'estimate',
       prompt:
@@ -628,6 +632,7 @@ export const lesson: Lesson = {
     },
     {
       id: '04.3.r4',
+      proofs: ['a', 'b'],
       type: 'choice',
       exercise: 'predict',
       prompt:
@@ -663,6 +668,7 @@ export const lesson: Lesson = {
     },
     {
       id: '04.3.r5',
+      proofs: ['e'],
       type: 'choice',
       exercise: 'recall',
       prompt:

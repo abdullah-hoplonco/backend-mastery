@@ -88,7 +88,7 @@ export const lesson: Lesson = {
   title: 'Users, permissions, and least privilege',
   minutes: 20,
   objectives: [
-    'Find permission defects in a service unit file and a Dockerfile.',
+    'Find permission defects in a service unit file and in file modes.',
     'Predict if a process can read, write, or traverse a path from its uid, gid, and the mode bits.',
     'Select the smallest set of privileges for a service that binds a port below 1024.',
   ],
@@ -167,7 +167,7 @@ export const lesson: Lesson = {
   scenario: [
     {
       kind: 'p',
-      text: 'An agent opens a PR that adds `billing-api` to a new VM and to a container image. The service must bind port 443, write invoices to `/var/lib/billing`, and read a TLS key. The PR runs the service as root because "port 443 needs root".',
+      text: 'An agent opens a PR that adds `billing-api` to a new VM as a systemd service. The service must bind port 443, write invoices to `/var/lib/billing`, and read a TLS key. The PR runs the service as root because "port 443 needs root".',
     },
     {
       kind: 'p',
@@ -185,7 +185,7 @@ export const lesson: Lesson = {
         },
         {
           kind: 'p',
-          text: 'uid 0 is root. Root skips most permission checks. In a container without a user namespace, uid 0 in the container is uid 0 on the host kernel.',
+          text: 'uid 0 is root. Root skips most permission checks. The service manager starts each service with the user and group in its unit file. So the unit file decides what an exploit can reach.',
         },
         {
           kind: 'diagram',
@@ -276,40 +276,43 @@ export const lesson: Lesson = {
             ['`AmbientCapabilities=`', 'give the listed capabilities to the non-root process'],
             ['`CapabilityBoundingSet=`', 'upper limit: no other capability is possible'],
             ['`NoNewPrivileges=yes`', 'setuid binaries cannot raise privileges'],
-            ['`ProtectSystem=strict`', 'the whole filesystem is read-only'],
+            ['`ProtectSystem=strict`', 'the whole filesystem is read-only, except `/dev`, `/proc`, and `/sys`'],
             ['`ReadWritePaths=`, `StateDirectory=`', 'the only writable paths'],
             ['`ProtectHome=yes`, `PrivateTmp=yes`', 'no access to `/home`; a private `/tmp`'],
             ['`DynamicUser=yes`', 'systemd allocates a temporary uid at each start'],
+            ['`+` before an `ExecStart*=` path', 'this one command runs as root, outside the sandbox'],
           ],
         },
       ],
     },
     {
       id: '02.2.s5',
-      heading: 'Least privilege in a container image',
+      heading: 'Secrets and code paths on the host',
       blocks: [
         {
           kind: 'p',
-          text: 'A Dockerfile without a `USER` line runs the process as root. `COPY` writes files as `root:root` unless you add `--chown`. Create the user in the image and switch to it before `CMD`.',
+          text: 'A unit file is world-readable, usually `0644`. systemd also shows the `Environment=` values of a unit to unprivileged users over D-Bus. Any local user can run `systemctl show -p Environment billing-api` and read a password that you put there.',
         },
         {
           kind: 'p',
-          text: 'With `runAsNonRoot: true`, the kubelet checks the uid before it starts the container. If the pod sets no `runAsUser`, the kubelet reads the image user. It can check only a numeric uid, so `USER app` gives the error below.',
+          text: 'Put secrets in a file with mode `0600` and owner `root`, and load it with `LoadCredential=`. The service manager reads the file as root and gives the service a private copy under `$CREDENTIALS_DIRECTORY`. An `EnvironmentFile=` with mode `0600` and owner `root` also works, because systemd reads it before it drops privileges.',
         },
         {
-          kind: 'artifact',
-          artifact: {
-            title: 'kubectl describe pod billing-api-7d9f8c6b5-x2kqp',
-            language: 'log',
-            lines: [
-              '  Warning  Failed  12s (x3 over 31s)  kubelet  Error: container has runAsNonRoot and image has non-numeric user (app), cannot verify user is non-root',
-            ],
-          },
+          kind: 'table',
+          head: ['Path', 'Owner and mode', 'Reason'],
+          rows: [
+            ['`/opt/billing` (code)', '`root:root 0755`', 'the service cannot change its own code'],
+            ['`/etc/billing/config.yaml`', '`root:billing 0640`', 'the service reads it and cannot change it'],
+            ['`/etc/billing/tls.key`', '`root:billing 0640`, or a credential', 'only root and the service group read it'],
+            ['`/var/lib/billing`', '`billing:billing 0750`', 'the only path the service writes'],
+            ['unit file', '`root:root 0644`', 'readable by every user, so no secrets inside'],
+          ],
         },
         {
-          kind: 'notice',
-          level: 'warning',
-          text: 'Kubernetes mounts Secret volumes with mode `0644` by default. Set `defaultMode: 0400` or `0440` for keys and tokens.',
+          kind: 'ask',
+          question: 'The unit has `ExecStartPre=+/opt/billing/bin/migrate.sh`, and `/opt/billing` belongs to `billing`. Why is this a privilege defect?',
+          answer:
+            'The `+` prefix makes systemd run the script as root at every start. An exploit in the service runs as `billing`, so it can change the script. At the next restart, systemd runs the changed script as root. One bug in the service becomes full root on the host.',
         },
       ],
     },
@@ -360,24 +363,25 @@ export const lesson: Lesson = {
       fix: 'Change the owner once with `chown -R billing:billing /var/lib/billing`, or use `StateDirectory=billing`, which sets the owner at each start.',
     },
     {
-      title: 'Pod blocked by runAsNonRoot',
-      symptom: 'A new image deploys to Kubernetes, but no pod starts. The rollout stops.',
+      title: 'The sandbox blocks a path that the service writes',
+      symptom: 'After an agent adds `ProtectSystem=strict`, the service starts, but one feature fails, for example the PDF export.',
       signals:
-        'Pod status is `CreateContainerConfigError`. Events show `image has non-numeric user (app), cannot verify user is non-root`.',
-      fix: 'Use a numeric uid in the image, for example `USER 10001`, or set `runAsUser: 10001` in the pod `securityContext`.',
+        "The log shows `Error: EROFS: read-only file system, open '/var/cache/billing/pdf-3812.tmp'`. The unit lists only `/var/lib/billing` in `ReadWritePaths=`.",
+      fix: 'Add each write path on purpose: `CacheDirectory=billing` or another `ReadWritePaths=` entry. Test every feature that writes files before the hardened unit goes to production.',
     },
     {
       title: 'Secret readable by every user',
-      symptom: 'A security scan or an audit finds that any local user can read a private key or a token.',
+      symptom: 'A security scan or an audit finds that any local user can read a private key or a database password.',
       signals:
-        '`ls -l` shows `-rw-r--r-- 1 root root 1704 /etc/billing/tls.key`. In Kubernetes, the Secret volume has no `defaultMode`, so files are `0644`.',
-      fix: 'Set mode `0600` or `0640` with a dedicated group. In Kubernetes, set `defaultMode: 0440` and `fsGroup`. Rotate the secret if an untrusted user had access.',
+        '`ls -l` shows `-rw-r--r-- 1 root root 1704 Nov 30 09:12 /etc/billing/tls.key`. As a normal user, `systemctl show -p Environment billing-api` prints `DATABASE_URL=postgres://billing:...@10.0.3.12/billing`.',
+      fix: 'Set mode `0640` with owner `root` and group `billing`. Move passwords from `Environment=` to `LoadCredential=`. Rotate every secret that other users could read.',
     },
   ],
   drill: {
     id: '02.2.d',
     type: 'defect',
     exercise: 'defect',
+    proofs: ['b'],
     prompt:
       'An agent wrote this unit file for `billing-api`. The service binds 443 and renders invoice PDFs with Chromium. An export job in the group `billing` reads the invoices. Find the permission defects.',
     artifact: {
@@ -443,55 +447,65 @@ export const lesson: Lesson = {
       id: '02.2.r1',
       type: 'defect',
       exercise: 'review',
+      proofs: ['b'],
       prompt:
-        'An agent wrote this Dockerfile. The cluster enforces `runAsNonRoot: true`, and the pod spec sets no `runAsUser`. The service stores user uploads in `/app/uploads`. Find the defects.',
+        'An agent prepared a VM for `billing-api`. The unit has `User=billing` and `ExecStartPre=+/opt/billing/bin/migrate.sh`. Other services and operators also log in to this VM. Review the file modes and find the defects.',
       artifact: {
-        title: 'Dockerfile',
-        language: 'dockerfile',
+        title: 'agent PR #517: host check output',
+        language: 'shell',
         lines: [
-          'FROM node:22-bookworm-slim',
-          'WORKDIR /app',
-          'COPY package.json package-lock.json ./',
-          'RUN npm ci --omit=dev',
-          'COPY dist/ ./dist/',
-          'RUN mkdir -p /app/uploads && chmod -R 777 /app/uploads',
-          'RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app',
-          'USER app',
-          'EXPOSE 8080',
-          'CMD ["node", "dist/server.js"]',
+          '$ namei -l /opt/billing/bin/migrate.sh',
+          'f: /opt/billing/bin/migrate.sh',
+          'drwxr-xr-x root    root    /',
+          'drwxr-xr-x root    root    opt',
+          'drwxr-xr-x billing billing billing',
+          'drwxr-xr-x billing billing bin',
+          '-rwxr-xr-x billing billing migrate.sh',
+          '$ ls -l /etc/billing',
+          'total 12',
+          '-rw-r----- 1 root billing  412 Nov 30 09:12 config.yaml',
+          '-rw-r--r-- 1 root root    2155 Nov 30 09:12 tls.crt',
+          '-rw-r--r-- 1 root root    1704 Nov 30 09:12 tls.key',
+          '$ ls -ld /var/lib/billing',
+          'drwxr-x--- 2 billing billing 4096 Nov 30 09:15 /var/lib/billing',
         ],
       },
       defects: [
         {
-          lines: [6],
-          title: 'The upload directory is world-writable.',
-          why: 'Mode `777` lets any uid in the container, or on a shared volume, write, delete, or replace uploaded files. The service needs write access only for its own user.',
-          fix: 'Use `install -d -o 10001 -g 10001 -m 0750 /app/uploads` after the user exists.',
+          lines: [5, 6, 7],
+          title: 'The service user owns the code and a script that systemd runs as root.',
+          why: 'The `+` prefix runs `migrate.sh` as root at every start. An exploit that runs as `billing` can change the script, and the next restart runs the change as root. It can also replace `server.js` and keep control after a deploy.',
+          fix: 'Run `chown -R root:root /opt/billing` and keep the mode `0755`. The service only reads and runs its code.',
         },
         {
-          lines: [8],
-          title: 'The user is a name, so Kubernetes cannot verify that it is non-root.',
-          why: 'With `runAsNonRoot: true` and no `runAsUser` in the pod, the kubelet needs a numeric image user. The pod fails with `CreateContainerConfigError`, and the rollout stops.',
-          fix: 'Use `USER 10001:10001`.',
+          lines: [12],
+          title: 'The TLS private key is readable by every user.',
+          why: 'Mode `0644` gives read access to all local users and all other services. Anyone who reads the key can impersonate the service.',
+          fix: 'Run `chown root:billing tls.key` and `chmod 0640 tls.key`, or load the key with `LoadCredential=`. Then replace the key, because other users could read it.',
         },
       ],
       decoys: [
         {
-          lines: [9],
-          why: 'Port 8080 needs no capability. The load balancer or the Service maps 443 to it.',
+          lines: [10],
+          why: '`0640` with owner `root` and group `billing` is the correct pattern for config that the service reads and must not change.',
         },
         {
-          lines: [7],
-          why: 'A dedicated user with a fixed uid and no login shell is the correct pattern. The fixed uid lets the `USER` line and volume owners use the number.',
+          lines: [11],
+          why: 'A certificate is public data. Every client receives it in the TLS handshake, so mode `0644` is correct.',
+        },
+        {
+          lines: [14],
+          why: 'The state directory belongs to the service user with `0750`. This is the one path that the service must write.',
         },
       ],
       explanation:
-        'Check the user, the uid format, and the mode of every writable path. A writable path must belong to the service user, not to everyone.',
+        'For each path, ask two questions. Who can write it, and does root run or trust it? Who can read it, and is it a secret? Code that root runs must be writable only by root.',
     },
     {
       id: '02.2.r2',
       type: 'choice',
       exercise: 'predict',
+      proofs: ['a'],
       prompt:
         'A process runs as uid 1001. It opens `/srv/app/config.yaml`, which has mode `0644` and owner `root`. The directory `/srv/app` has mode `0700` and owner `root`. What happens?',
       options: [
@@ -526,9 +540,10 @@ export const lesson: Lesson = {
       id: '02.2.r3',
       type: 'choice',
       exercise: 'tradeoff',
+      proofs: ['b'],
       justify: true,
       prompt:
-        'A service runs on VMs behind a cloud load balancer that terminates TLS on port 443. The team wants the service to accept traffic on 443. Which design do you approve?',
+        'A service runs on VMs behind a cloud load balancer that terminates TLS on port 443. Clients must reach the service on port 443. Which design do you approve?',
       options: [
         {
           id: 'a',
@@ -562,6 +577,7 @@ export const lesson: Lesson = {
       id: '02.2.r4',
       type: 'numeric',
       exercise: 'recall',
+      proofs: ['a'],
       prompt:
         'A service runs with `UMask=0027`. It creates a file and requests mode `0666`. What is the mode of the new file? Enter the three octal digits, for example 644.',
       unit: 'octal',
@@ -578,6 +594,7 @@ export const lesson: Lesson = {
       id: '02.2.r5',
       type: 'match',
       exercise: 'recall',
+      proofs: ['b'],
       prompt: 'Match each systemd directive to its effect.',
       pairs: [
         { id: 'a', left: '`NoNewPrivileges=yes`', right: 'setuid binaries cannot raise privileges' },
@@ -591,10 +608,10 @@ export const lesson: Lesson = {
     },
   ],
   checklist: [
-    'The service runs as a dedicated non-root user with a numeric uid in images.',
+    'The service runs as a dedicated non-root user, and its code and every `+` script belong to root.',
     'Each capability has a reason, and `CAP_SYS_ADMIN`, `CAP_DAC_OVERRIDE`, and `CAP_NET_RAW` are rejected by default.',
-    'Writable paths are listed and owned by the service user; nothing is `0777`.',
-    'Keys and tokens are `0600` or `0640`, and Kubernetes Secret volumes set `defaultMode`.',
+    'Writable paths are listed and owned by the service user; nothing is `0777`, and the umask is `0027` or stricter.',
+    'Keys and tokens are `0600` or `0640`, and no secret is in `Environment=` of a unit file.',
     'The unit file sets `NoNewPrivileges`, `ProtectSystem`, `ProtectHome`, and `PrivateTmp`, or the PR explains why not.',
     'The service uses a high port behind a load balancer when it can, and no capability.',
   ],

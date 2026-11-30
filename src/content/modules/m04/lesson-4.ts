@@ -16,7 +16,7 @@ export const diagrams: Diagram[] = [
       { id: 'a1', from: 'app', to: 'c1', kind: 'sync', label: 'acquire' },
       { id: 'a2', from: 'c1', to: 'tax', kind: 'sync', label: '1 RTT' },
       { id: 'a3', from: 'app', to: 'c2', kind: 'sync', label: 'no idle conn', labelSide: 'b' },
-      { id: 'a4', from: 'c2', to: 'tax', kind: 'sync', label: '3 RTT', labelSide: 'b' },
+      { id: 'a4', from: 'c2', to: 'tax', kind: 'sync', label: '4 RTT', labelSide: 'b' },
     ],
     groups: [{ id: 'pool', label: 'connection pool', col: 1, row: 0, w: 1, h: 3 }],
     steps: [
@@ -26,63 +26,62 @@ export const diagrams: Diagram[] = [
         packet: 'a1',
       },
       {
-        caption: 'The request goes out on the warm connection. The request and the response cost one RTT: 80 ms.',
+        caption: 'The request goes out on the warm connection. Its window is already large, so the request and the full 40 KB response cost one RTT plus 20 ms of server time: 100 ms.',
         active: ['c1', 'a2', 'tax'],
         packet: 'a2',
       },
       {
-        caption: 'A second call starts while conn 1 is busy. The pool has no idle connection, so it opens conn 2.',
+        caption: 'A call from a second checkout starts while conn 1 is busy. The pool has no idle connection, so it opens conn 2.',
         active: ['app', 'a3', 'c2', 'pool'],
         packet: 'a3',
       },
       {
-        caption: 'conn 2 pays for TCP and TLS 1.3 first. The call costs three RTTs: 240 ms. After the response, conn 2 stays in the pool for later calls.',
+        caption: 'conn 2 pays two RTTs for TCP and TLS 1.3. Its window starts small, so the 40 KB response needs two flights. The call costs four RTTs plus server time: 340 ms.',
         active: ['c2', 'a4', 'tax'],
         packet: 'a4',
+      },
+      {
+        caption: 'After the response, conn 2 stays in the pool with a larger window. The next call on it costs one RTT.',
+        active: ['c2', 'pool'],
       },
     ],
   },
   {
-    id: 'd04-keepalive-race',
-    title: 'The keep-alive race behind a load balancer',
-    cols: 3,
+    id: 'd04-slow-start',
+    title: 'Slow start on a new connection',
+    cols: 4,
     rows: 2,
     nodes: [
-      { id: 'cl', kind: 'client', label: 'API client', col: 0, row: 0 },
-      { id: 'alb', kind: 'balancer', label: 'ALB', sub: 'idle timeout 60s', col: 1, row: 0 },
-      { id: 'svc', kind: 'service', label: 'orders-api', sub: 'keep-alive 5s', col: 2, row: 0 },
-      { id: 'n1', kind: 'note', label: 'log: target -', sub: 'elb_status 502', col: 1, row: 1 },
+      { id: 'cl', kind: 'client', label: 'checkout-api', sub: 'new connection', col: 0, row: 0 },
+      { id: 'srv', kind: 'service', label: 'tax-api', sub: '40 KB response', col: 3, row: 0 },
+      { id: 'nc', kind: 'note', label: 'received', sub: '14.6 then 43.8 KB', col: 0, row: 1 },
+      { id: 'ns', kind: 'note', label: 'cwnd', sub: '10, then 20 seg', col: 3, row: 1 },
     ],
     edges: [
-      { id: 'k1', from: 'cl', to: 'alb', kind: 'sync', label: 'POST /orders' },
-      { id: 'k2', from: 'alb', to: 'svc', kind: 'sync', label: 'reused conn' },
-      { id: 'k3', from: 'svc', to: 'alb', kind: 'async', label: 'FIN at 5 s', labelSide: 'b' },
-      { id: 'k4', from: 'alb', to: 'cl', kind: 'reply', label: '502', labelSide: 'b' },
+      { id: 'q', from: 'cl', to: 'srv', kind: 'sync', label: 'POST' },
+      { id: 'f', from: 'srv', to: 'cl', kind: 'reply', label: 'data flight', labelSide: 'b' },
+      { id: 'k', from: 'cl', to: 'srv', kind: 'async', label: 'ACKs' },
     ],
     steps: [
       {
-        caption: 'Earlier, the ALB sent a request on this pooled connection. Since then, the connection is idle.',
-        active: ['alb', 'svc', 'k2'],
+        caption: 'The handshakes are done. The client sends the request. It fits in one segment.',
+        active: ['cl', 'srv', 'q'],
+        packet: 'q',
       },
       {
-        caption: 'After 5 s idle, orders-api closes the connection and sends a FIN. The ALB keeps idle connections for 60 s, so it still plans to reuse it.',
-        active: ['svc', 'k3', 'alb'],
-        packet: 'k3',
+        caption: 'The server may send only its initial window: 10 segments, about 14.6 KB. The rest of the response waits in the send buffer.',
+        active: ['srv', 'f', 'ns'],
+        packet: 'f',
       },
       {
-        caption: 'A new request arrives. At the same moment, the ALB sends it on the connection. The FIN has not arrived yet.',
-        active: ['cl', 'k1', 'alb', 'k2'],
-        packet: 'k2',
+        caption: 'The client acknowledges the segments. Each ACK grows the window by one segment, so the window doubles to 20 segments.',
+        active: ['cl', 'k', 'ns'],
+        packet: 'k',
       },
       {
-        caption: 'The orders-api socket is closed. Its kernel answers the request bytes with a TCP reset. The service never sees the request.',
-        active: ['svc'],
-        failed: ['k2'],
-      },
-      {
-        caption: 'The ALB returns 502 to the client. The access log shows `target_status_code` as `-`, because no target answered.',
-        active: ['alb', 'k4', 'cl', 'n1'],
-        packet: 'k4',
+        caption: 'The second flight carries up to 29.2 KB. The client now has 43.8 KB, so the 40 KB response is complete after one extra RTT.',
+        active: ['srv', 'f', 'cl', 'nc'],
+        packet: 'f',
       },
     ],
   },
@@ -99,8 +98,8 @@ export const glossary: GlossaryTerm[] = [
     id: 'idle-timeout',
     term: 'Idle timeout',
     definition:
-      'The time that one side keeps an open connection with no traffic before it closes it. Each side of a connection has its own idle timeout.',
-    aws: 'ALB idle_timeout attribute (default 60 s)',
+      'The time that one side keeps an open connection with no traffic before it closes it. Each side of a connection, and each balancer or NAT device on the path, has its own idle timeout.',
+    aws: 'ALB idle_timeout attribute (default 60 s); NLB and NAT gateway TCP idle timeout (350 s)',
     gcp: 'Application Load Balancer HTTP keepalive timeout (default 610 s)',
   },
   {
@@ -109,16 +108,22 @@ export const glossary: GlossaryTerm[] = [
     definition:
       'A set of open HTTP connections to one upstream that a client keeps and reuses. It has a size limit and an idle timeout. When all connections are busy, new requests wait or open a new connection.',
   },
+  {
+    id: 'initial-congestion-window',
+    term: 'Initial congestion window',
+    definition:
+      'The congestion window of a new TCP connection before the first ACK arrives. Linux uses 10 segments (RFC 6928), about 14.6 KB. The `initcwnd` route option can change it.',
+  },
 ];
 
 export const lesson: Lesson = {
   id: '04.4',
-  title: 'Connections: keep-alive, pooling, timeouts',
+  title: 'Connections: keep-alive, pooling, and slow start',
   minutes: 25,
   objectives: [
-    'Calculate the latency gain from connection reuse between two services.',
-    'Find an idle-timeout mismatch between a load balancer and a service that causes 502 errors.',
-    'Size a connection pool from traffic and latency, and select the timeouts that an HTTP client needs.',
+    'Calculate the latency gain from connection reuse, including the slow-start round trips of a cold connection.',
+    "Size an HTTP connection pool from the request rate and the latency with Little's law.",
+    'Select the connect, response and pool timeouts that an HTTP client needs.',
   ],
   pretest: [
     {
@@ -126,14 +131,14 @@ export const lesson: Lesson = {
       type: 'numeric',
       exercise: 'estimate',
       prompt:
-        'The RTT between two services is 50 ms. The client opens a new TCP connection with TLS 1.3 for one HTTPS request. The server time is 0. How many milliseconds pass before the full response arrives?',
+        'The RTT between two services is 50 ms. The client opens a new TCP connection with TLS 1.3 for one HTTPS request. The response is 2 KB, and the server time is 0. How many milliseconds pass before the full response arrives?',
       unit: 'ms',
       answer: 150,
       tolerance: { kind: 'abs', value: 10 },
       steps: [
         'TCP handshake: 1 RTT = 50 ms.',
         'TLS 1.3 handshake: 1 RTT = 50 ms.',
-        'Request and response: 1 RTT = 50 ms.',
+        'Request and response: 1 RTT = 50 ms. A 2 KB response fits in the first flight.',
         'Total: 3 RTT = 150 ms. On a reused connection, the same call takes 50 ms.',
       ],
       explanation:
@@ -144,45 +149,45 @@ export const lesson: Lesson = {
       type: 'choice',
       exercise: 'predict',
       prompt:
-        'An AWS ALB has the default idle timeout of 60 s. Behind it, a Node.js 24 service keeps idle connections for 5 s, the default. What do you expect to see?',
+        'A server sends a 60 KB response on a new TCP connection. Its initial congestion window is 10 segments of 1,460 bytes, and the window doubles each round trip. In how many flights does the response arrive?',
       options: [
         {
           id: 'a',
-          text: 'A small number of random 502 errors that the service never logs.',
+          text: 'Three: about 14.6 KB, then 29.2 KB, then the last 16.2 KB.',
           correct: true,
-          why: 'The service closes idle connections that the ALB still plans to reuse. Some requests hit a closed socket and the ALB returns 502.',
+          why: 'Two flights carry only 43.8 KB. The third flight completes the response, so the call costs two extra RTTs.',
         },
         {
           id: 'b',
-          text: 'Many 504 errors after 5 s of waiting.',
+          text: 'One, because the link has 1 Gbit/s of bandwidth.',
           correct: false,
-          why: 'No request waits for 5 s. The failure is a reset on reuse, which the ALB reports as 502.',
+          why: 'The window limits a new connection, not the bandwidth. Engineers who forget this expect fast links to make cold calls fast.',
         },
         {
           id: 'c',
-          text: 'No effect, because the ALB opens a new connection when the old one closes.',
+          text: 'Two, because the window doubles after the first flight.',
           correct: false,
-          why: 'It does, after it sees the close. The race happens before the FIN reaches the ALB.',
+          why: 'Two flights carry 14.6 + 29.2 = 43.8 KB. That is less than 60 KB.',
         },
         {
           id: 'd',
-          text: 'Higher latency on every request, because each one opens a new connection.',
+          text: 'About 42: one segment per round trip.',
           correct: false,
-          why: 'Under steady load the connections stay busy and are reused. The problem is a low error rate, not latency.',
+          why: 'TCP sends a full window per round trip, not one segment. The window also grows each round trip.',
         },
       ],
       explanation:
-        'When two sides have different idle timeouts, the side with the shorter timeout must be the one that opens and reuses connections.',
+        'A new connection starts with a small window. A response larger than about 14.6 KB needs more than one round trip, even on a fast link.',
     },
   ],
   scenario: [
     {
       kind: 'p',
-      text: 'checkout-api in eu-west-1 calls tax-api in us-east-1 three times per checkout, one call after the other. The RTT between the regions is 80 ms.',
+      text: 'checkout-api in eu-west-1 calls tax-api in us-east-1 three times per checkout, one call after the other. The RTT between the regions is 80 ms. Each tax response is about 40 KB.',
     },
     {
       kind: 'p',
-      text: 'The agent-written HTTP client sends `Connection: close` on every call. So every call opens a new TCP and TLS connection. Checkout p50 latency is 820 ms. The product team asks for less than 400 ms, and the agent proposes a cache for tax rates.',
+      text: 'The agent-written HTTP client sends `Connection: close` on every call. So every call opens a new TCP and TLS connection, and every response starts with a small send window. Checkout p50 latency is 1,060 ms. The product team asks for less than 400 ms, and the agent proposes a cache for tax rates.',
     },
   ],
   segments: [
@@ -200,78 +205,102 @@ export const lesson: Lesson = {
           rows: [
             ['TCP handshake', '1', '80 ms'],
             ['TLS 1.3 handshake', '1', '80 ms'],
-            ['Request and response', '1', '80 ms'],
+            ['Request and response (small response)', '1', '80 ms'],
             ['**New connection, total**', '**3**', '**240 ms**'],
             ['**Reused connection**', '**1**', '**80 ms**'],
           ],
         },
         {
           kind: 'p',
-          text: 'A reused connection skips the first two rows, so the gain per call is 2 × RTT. With TLS 1.2, the handshake needs two RTTs, and the gain is 3 × RTT. The server also skips the TLS key exchange, which costs CPU for every new connection.',
+          text: 'A reused connection skips the first two rows, so the gain per call is at least 2 × RTT. With TLS 1.2, the handshake needs two RTTs, and the gain is 3 × RTT. The server also skips the TLS key exchange, which costs CPU for every new connection.',
         },
         {
           kind: 'diagram',
           diagramId: 'd04-conn-reuse',
-          caption: 'A warm connection costs one RTT per call. A new connection costs three.',
+          caption: 'A warm connection costs one RTT per call. A new connection costs the handshakes plus the slow-start flights.',
         },
       ],
     },
     {
       id: '04.4.s2',
-      heading: 'Keep-alive and idle timeouts',
+      heading: 'Slow start: the cold window',
       blocks: [
         {
           kind: 'p',
-          text: 'HTTP/1.1 connections are persistent by default. With {{term:http-keep-alive}}, the connection stays open after the response for the next request. Each side closes an idle connection after its own {{term:idle-timeout}}.',
-        },
-        {
-          kind: 'table',
-          head: ['Component', 'Default idle timeout'],
-          rows: [
-            ['AWS ALB', '60 s'],
-            ['nginx `keepalive_timeout` (client side)', '75 s'],
-            ['Node.js `server.keepAliveTimeout`', '5 s (Node.js 26 and earlier)'],
-            ['undici `keepAliveTimeout` (Node.js `fetch`)', '4 s'],
-          ],
+          text: 'A new connection has one more cost. TCP does not know the capacity of the path, so the sender starts with a small {{term:congestion-window}}. On Linux, the {{term:initial-congestion-window}} is 10 segments, about 14.6 KB. This phase is {{term:slow-start}}.',
         },
         {
           kind: 'p',
-          text: 'The rule: the side that reuses connections must close idle connections first. So the server idle timeout must be longer than the idle timeout of the client or balancer in front of it.',
+          text: 'In slow start, the window doubles each round trip while no packet is lost. A response larger than the window needs more flights, and each extra flight costs one RTT. A warm connection with a large window sends the same response in one flight.',
         },
         {
-          kind: 'notice',
-          level: 'note',
-          text: 'Defaults change between versions. The Node.js main branch changes the server default to 65 s for Node.js 27. Set the value explicitly in every service, and do not depend on the default.',
+          kind: 'table',
+          head: ['Flight', 'Window', 'Sent in this flight', 'Total sent'],
+          rows: [
+            ['1', '10 segments', '14.6 KB', '14.6 KB'],
+            ['2', '20 segments', '29.2 KB', '43.8 KB'],
+            ['3', '40 segments', '58.4 KB', '102.2 KB'],
+            ['4', '80 segments', '116.8 KB', '219 KB'],
+          ],
+        },
+        {
+          kind: 'diagram',
+          diagramId: 'd04-slow-start',
+          caption: 'A 40 KB response on a new connection needs two flights. The second flight costs one extra RTT.',
+        },
+        {
+          kind: 'metric',
+          chart: {
+            title: 'Bytes received after each RTT, 60 KB response',
+            unit: 'KB',
+            x: ['RTT 1', 'RTT 2', 'RTT 3', 'RTT 4'],
+            series: [
+              { label: 'new connection (cold window)', points: [14.6, 43.8, 60, 60] },
+              { label: 'warm connection', points: [60, 60, 60, 60] },
+            ],
+            threshold: { value: 60, label: 'response size' },
+          },
+        },
+        {
+          kind: 'ask',
+          question: 'A 60 KB response goes out on a new TLS 1.3 connection. How many RTTs does the call cost in total?',
+          answer:
+            'Five. TCP and TLS cost two RTTs. The response then needs three flights: 14.6 KB, 29.2 KB, and the last 16.2 KB. A warm connection with an open window needs one RTT.',
         },
         {
           kind: 'notice',
           level: 'caution',
-          text: 'In nginx before 1.29.7, the `keepalive` directive in an `upstream` block does nothing alone. nginx also needs `proxy_http_version 1.1;` and `proxy_set_header Connection "";`. Without them, nginx opens a new connection for each request to the upstream. From 1.29.7 (stable 1.30), upstream keep-alive is on by default. Many Linux distributions still ship older versions, so check the version first.',
+          text: 'A pooled connection can lose its window. Linux `net.ipv4.tcp_slow_start_after_idle=1` is the default. After an idle time longer than the retransmission timeout, the sender cuts the window back toward 10 segments. The setting acts on the sending side, so for large responses change it on the server host.',
+        },
+        {
+          kind: 'notice',
+          level: 'note',
+          text: 'This model ignores the bytes of the TLS handshake. They grow the window a little before the response leaves, but the flight count rarely changes.',
         },
       ],
     },
     {
       id: '04.4.s3',
-      heading: 'The keep-alive race',
+      heading: 'Keep-alive',
       blocks: [
         {
           kind: 'p',
-          text: 'Behind an ALB with a 60 s idle timeout, a Node.js service with the default 5 s keep-alive closes idle connections first. The ALB does not know yet. It can send the next request on the connection at the moment the service closes it.',
-        },
-        {
-          kind: 'diagram',
-          diagramId: 'd04-keepalive-race',
-          caption: 'The race needs a request and a close at almost the same time. With thousands of connections per day, it happens every day.',
+          text: 'HTTP/1.1 connections are persistent by default. With {{term:http-keep-alive}}, the connection stays open after the response for the next request. The next request skips both handshakes, and it uses the window that the connection already has.',
         },
         {
           kind: 'p',
-          text: 'The result is a low, random 502 rate. The service logs show nothing, because the request never reached the application. The fix is one setting: `server.keepAliveTimeout = 65_000`, longer than the ALB timeout.',
+          text: 'Each side closes an idle connection after its own {{term:idle-timeout}}. Lesson 04.6 shows the errors that appear when the idle timeouts of two sides do not fit together.',
+        },
+        {
+          kind: 'notice',
+          level: 'caution',
+          text: 'In nginx 1.26, the version in many Linux distributions, the `keepalive` directive in an `upstream` block does nothing alone. nginx also needs `proxy_http_version 1.1;` and `proxy_set_header Connection "";`. Without them, nginx opens a new connection for each request to the upstream. Defaults can change between releases, so set both lines explicitly in every version.',
         },
         {
           kind: 'ask',
-          question: 'Why is the 502 rate from this race highest at night, when traffic is low?',
+          question: 'Why does `Connection: close` cost more than the two handshakes?',
           answer:
-            'At high traffic, each connection gets a new request within 5 s, so it never reaches the service idle timeout. At low traffic, connections stay idle longer than 5 s. The service then closes more connections, and each close is a chance for the race.',
+            'Each new connection also starts in slow start. A response larger than about 14.6 KB then needs extra round trips. Keep-alive removes both costs while the connection stays open and busy.',
         },
       ],
     },
@@ -291,7 +320,7 @@ export const lesson: Lesson = {
           kind: 'ask',
           question: 'What happens to the pool when the upstream latency increases from 40 ms to 400 ms at the same request rate?',
           answer:
-            'Connections in use increase ten times, to 600. The pool reaches its limit, and new requests wait in the queue. A slow dependency becomes a queue in the caller. Lesson 05.5 and module M16 show how timeouts limit this.',
+            'Connections in use increase ten times, to 600. The pool reaches its limit, and new requests wait in the queue. A slow dependency becomes a queue in the caller. Lesson 04.6 shows the signals of a full pool, and lesson 05.5 shows how timeouts limit the wait.',
         },
         {
           kind: 'notice',
@@ -331,52 +360,56 @@ export const lesson: Lesson = {
     problem: [
       {
         kind: 'p',
-        text: 'checkout-api calls tax-api three times per checkout, in sequence. The RTT is 80 ms. tax-api needs 20 ms per call. The client uses TLS 1.3 and sends `Connection: close`. checkout-api adds 40 ms of its own work. Calculate the checkout p50 now and with connection reuse.',
+        text: 'checkout-api calls tax-api three times per checkout, in sequence. The RTT is 80 ms. tax-api needs 20 ms per call, and each response is 40 KB. The client uses TLS 1.3 and sends `Connection: close`. checkout-api adds 40 ms of its own work. Calculate the checkout p50 now and with connection reuse.',
       },
     ],
     steps: [
       {
-        text: 'One call on a new connection: TCP 80 ms + TLS 80 ms + request 80 ms + server 20 ms = 260 ms.',
+        text: 'Handshakes on a new connection: TCP 80 ms + TLS 1.3 80 ms = 160 ms before the request leaves.',
         fade: 0,
       },
       {
-        text: 'Three sequential calls on new connections: 3 × 260 ms = 780 ms. With 40 ms of own work, checkout takes 820 ms. This matches the measured p50.',
+        text: 'The request and the first flight take 80 ms, plus 20 ms of server time. A 40 KB response needs a second flight (14.6 + 29.2 = 43.8 KB), which adds 80 ms. One cold call: 160 + 80 + 20 + 80 = 340 ms.',
         fade: 1,
       },
       {
-        text: 'One call on a warm connection: 80 ms + 20 ms = 100 ms. Three calls: 300 ms.',
+        text: 'Three sequential cold calls: 3 × 340 = 1,020 ms. With 40 ms of own work, checkout takes 1,060 ms. This matches the measured p50.',
         fade: 1,
       },
       {
-        text: 'Gain: 780 − 300 = 480 ms per checkout. Checkout p50 decreases from 820 ms to about 340 ms, below the 400 ms target, with no cache.',
+        text: 'One call on a warm connection with an open window: 80 ms + 20 ms = 100 ms. Three calls: 300 ms. Checkout p50: 340 ms.',
         fade: 2,
       },
       {
-        text: 'Check the cold start. After a deploy or a scale-out, the pool is empty, and the first call to tax-api still costs 260 ms. Open a few connections at startup if the first requests matter.',
+        text: 'Gain: 1,060 − 340 = 720 ms per checkout. The handshakes give 480 ms of it, and slow start gives 240 ms. The 400 ms target is met with no cache.',
+        fade: 2,
+      },
+      {
+        text: 'Check the idle case. At night, a pooled connection can stay idle for seconds. With the Linux default `tcp_slow_start_after_idle=1` on the tax-api hosts, each response needs two flights again: 180 ms per call instead of 100 ms.',
         fade: 0,
       },
       {
-        text: 'Compare one region. At 0.5 ms RTT, the gain is 3 × 2 × 0.5 = 3 ms per checkout. Reuse then matters for CPU and port use more than for latency.',
+        text: 'Check the cold start. After a deploy or a scale-out, the pool is empty, and the first calls still cost 340 ms. Open a few connections at startup if the first requests matter.',
         fade: 0,
       },
     ],
     result:
-      'Connection reuse saves 2 × RTT per call with TLS 1.3. Across regions it saves 480 ms per checkout and removes the need for the proposed cache. In one zone, the latency gain is small, but the CPU and port savings remain.',
+      'Connection reuse saves the two handshake RTTs and the slow-start RTTs on every call. Across regions it saves 720 ms per checkout and removes the need for the proposed cache. In one zone the latency gain is small, but the CPU and port savings remain.',
   },
   failureModes: [
-    {
-      title: '502 errors from the keep-alive race',
-      symptom: 'A low, steady 502 rate of 0.01% to 0.1%, higher at night. The service logs show no error for these requests.',
-      signals:
-        'ALB access log: `https 2026-11-12T03:15:02.118071Z app/prod-api/50dc6c495c0c9188 203.0.113.7:51234 10.0.4.12:8080 0.001 -1 -1 502 - 312 293 "POST https://api.example.com:443/v1/orders HTTP/1.1"`. The `target_processing_time` is -1 and the target status is `-`. `HTTPCode_ELB_502_Count` rises while `HTTPCode_Target_5XX_Count` stays at 0.',
-      fix: 'Set `server.keepAliveTimeout` above the ALB idle timeout, for example 65 s, and `server.headersTimeout` slightly above that, for example 66 s.',
-    },
     {
       title: 'No reuse: connection churn',
       symptom: 'High latency on every call, high CPU in TLS on both sides, and errors such as `connect EADDRNOTAVAIL` at peak.',
       signals:
         'On the nginx host, `ss -s` shows `TCP: 30112 (estab 96, closed 29870, orphaned 0, timewait 29860)`. The nginx 1.26 config has `keepalive 32;` in the upstream block but no `proxy_http_version 1.1;`.',
-      fix: 'In nginx before 1.29.7, add `proxy_http_version 1.1;` and `proxy_set_header Connection "";`. In service code, use one shared pool per upstream and remove `Connection: close`.',
+      fix: 'Add `proxy_http_version 1.1;` and `proxy_set_header Connection "";` to the location block. In service code, use one shared pool per upstream and remove `Connection: close`.',
+    },
+    {
+      title: 'Slow start after idle',
+      symptom: 'An endpoint with large responses is slower at low traffic than at peak, although the caller uses a connection pool.',
+      signals:
+        'The p50 of `GET /v1/reports/:id` (180 KB, RTT 70 ms) is 320 ms at 03:00 and 110 ms at 14:00. On the server, `ss -ti` for an idle pooled connection shows `cubic wscale:7,7 rto:272 rtt:70.4/0.3 mss:1448 cwnd:10`. Traces show three extra round trips in the body download.',
+      fix: 'Set `net.ipv4.tcp_slow_start_after_idle=0` on the hosts that send the large responses. Compress the responses, so they need fewer flights.',
     },
     {
       title: 'Missing response timeout',
@@ -390,230 +423,160 @@ export const lesson: Lesson = {
     id: '04.4.d',
     type: 'defect',
     exercise: 'defect',
+    proofs: ['b', 'd'],
     prompt:
-      'An agent wrote the startup file of a Node.js service. Read the comments for the environment. Mark the lines with defects.',
+      'An agent wrote the tax client of checkout-api. Read the comments for the environment. Mark the lines with defects.',
     artifact: {
-      title: 'src/server.ts (agent output)',
+      title: 'checkout-api/src/tax-client.ts (agent output)',
       language: 'ts',
       lines: [
-        '// Runs behind an AWS ALB (idle timeout: 60 s, the default).',
-        '// Calls inventory-api (same region): about 1,500 requests/s at p50 40 ms, p99 120 ms.',
-        '// inventory-api server keep-alive timeout: 65 s.',
-        "import http from 'node:http';",
-        "import { Agent, setGlobalDispatcher } from 'undici';",
-        "import { app } from './app';",
+        '// checkout-api runs in eu-west-1. tax-api runs in us-east-1. RTT: 80 ms.',
+        '// Peak: 300 checkouts/s, 3 tax calls per checkout, one after the other.',
+        '// tax-api: 20 ms server time at p50, 150 ms at p99. Responses: 30 to 60 KB.',
+        "import { Agent, request } from 'undici';",
+        "import type { Cart, TaxLine } from './types';",
         '',
-        'setGlobalDispatcher(',
-        '  new Agent({',
-        '    connections: 8, // max connections per origin',
-        '    keepAliveTimeout: 4_000, // close idle pooled connections after 4 s',
-        '    connect: { timeout: 1_000 },',
+        "const TAX_URL = process.env.TAX_URL ?? 'https://tax.internal.example.com';",
+        'const CONNECT_TIMEOUT_MS = 2_000; // TCP + TLS 1.3 = 2 RTT = 160 ms, plus margin',
+        '',
+        'export async function getTaxLines(cart: Cart): Promise<TaxLine[]> {',
+        '  // A new agent per call keeps the calls isolated from each other.',
+        '  const dispatcher = new Agent({',
+        '    connections: 8,',
+        '    connect: { timeout: CONNECT_TIMEOUT_MS },',
         '    headersTimeout: 300_000,',
         '    bodyTimeout: 300_000,',
-        '  }),',
-        ');',
-        '',
-        'const server = http.createServer(app);',
-        'server.keepAliveTimeout = 5_000;',
-        'server.headersTimeout = 6_000;',
-        'server.listen(8080);',
+        '  });',
+        '  const res = await request(`${TAX_URL}/v1/tax-lines`, {',
+        "    method: 'POST',",
+        '    dispatcher,',
+        "    headers: { 'content-type': 'application/json' },",
+        '    body: JSON.stringify(cart),',
+        '  });',
+        '  if (res.statusCode !== 200) {',
+        '    await res.body.dump();',
+        '    throw new Error(`tax-api returned ${res.statusCode}`);',
+        '  }',
+        '  return (await res.body.json()) as TaxLine[];',
+        '}',
       ],
     },
     defects: [
       {
-        lines: [10],
-        title: 'The pool is far too small for the traffic',
-        why: "Little's law: 1,500/s × 0.04 s = 60 connections in use. 8 connections serve at most 8 / 0.04 s = 200 requests/s, so the pool queue grows without limit.",
-        fix: 'Set `connections` to about 100, from the calculation plus headroom. Add a metric for pool wait time.',
+        lines: [11, 12],
+        title: 'A new agent per call: no connection is reused',
+        why: 'Each call opens a new connection. It pays TCP and TLS (160 ms) and slow start: a 60 KB response needs three flights. A cold call costs about 420 ms, a warm call 100 ms. The agents are also never closed, so idle sockets pile up.',
+        fix: 'Create one `Agent` at module level and share it for all calls to tax-api. Close it only at shutdown.',
       },
       {
-        lines: [13, 14],
+        lines: [13],
+        title: 'The pool limit is far below the load',
+        why: "Little's law: 900 calls/s × 0.1 s = 90 connections in use at p50. A limit of 8 serves at most 8 / 0.1 s = 80 calls/s. When the agent is shared, the queue grows without limit.",
+        fix: 'Set `connections` from rate × latency with headroom for the p99: about 200. Add a metric for pool wait time.',
+      },
+      {
+        lines: [15, 16],
         title: 'Response timeouts of 5 minutes',
-        why: 'A slow inventory-api holds each connection for up to 300 s. With a small pool, a few slow calls block all other calls.',
-        fix: 'Set `headersTimeout` and `bodyTimeout` near 1 s. That is above the inventory p99 of 120 ms and below the deadline of the caller.',
-      },
-      {
-        lines: [19],
-        title: 'Server keep-alive is shorter than the ALB idle timeout',
-        why: 'The service closes idle connections after 5 s, but the ALB reuses them for 60 s. Some requests hit a closed socket and get 502.',
-        fix: 'Set `server.keepAliveTimeout = 65_000` and `server.headersTimeout = 66_000`.',
+        why: 'A slow tax-api holds each connection for up to 300 s. Checkout requests pile up behind it, and memory grows.',
+        fix: 'Set `headersTimeout` and `bodyTimeout` near 1 s. That is above the p99 of 150 ms plus one RTT, and below the deadline of the caller.',
       },
     ],
     decoys: [
       {
-        lines: [11],
-        why: 'The client pool closes idle connections after 4 s. That is shorter than the 65 s timeout of inventory-api, so the client closes first. This is the correct order.',
+        lines: [8],
+        why: 'A 2 s connect timeout is correct across regions. TCP and TLS 1.3 setup takes 160 ms, and the margin covers one lost SYN.',
       },
       {
-        lines: [12],
-        why: 'A 1 s connect timeout is reasonable in one region, where TCP and TLS setup take a few milliseconds.',
+        lines: [19],
+        why: 'POST is correct here. The call sends a cart in the body and gets a computed result. It changes no state, but GET with a body is not portable.',
+      },
+      {
+        lines: [25],
+        why: '`dump()` reads and discards the error body, so the connection goes back to the pool. An unread body keeps the connection busy. This is the correct pattern.',
       },
     ],
     explanation:
-      'Check each connection setting against its partner. Pool size goes against rate × latency. Client timeouts go against the upstream latency. Server keep-alive goes against the balancer idle timeout.',
+      'Check each connection setting against its partner. A client object must live as long as the process, or no connection is reused. Pool size goes against rate × latency. Timeouts go against the upstream p99 and the deadline of the caller.',
   },
   retrieval: [
     {
       id: '04.4.r1',
       type: 'numeric',
       exercise: 'estimate',
+      proofs: ['d'],
       prompt:
-        'A service in us-west-2 calls an API in eu-central-1 once per request. The RTT is 150 ms. Today every call opens a new connection with TLS 1.3. How many milliseconds does connection reuse save per call?',
+        'A service in us-west-2 calls an API in eu-central-1 once per request. The RTT is 150 ms. The response is 3 KB. Today every call opens a new connection with TLS 1.3. How many milliseconds does connection reuse save per call?',
       unit: 'ms',
       answer: 300,
       tolerance: { kind: 'abs', value: 10 },
       steps: [
-        'New connection: TCP 1 RTT + TLS 1.3 1 RTT + request 1 RTT = 3 RTT = 450 ms.',
+        'New connection: TCP 1 RTT + TLS 1.3 1 RTT + request 1 RTT = 3 RTT = 450 ms. A 3 KB response fits in the first flight.',
         'Reused connection: 1 RTT = 150 ms.',
         'Gain: 450 − 150 = 300 ms per call.',
       ],
-      explanation: 'The gain is 2 × RTT per call with TLS 1.3. It is large across regions and small inside one zone.',
+      explanation:
+        'For a small response, the gain is 2 × RTT per call with TLS 1.3. A larger response adds the slow-start flights to the gain.',
     },
     {
       id: '04.4.r2',
-      type: 'drill',
-      exercise: 'drill',
-      prompt: 'You are on call for orders-api. Work through the alert.',
+      type: 'numeric',
+      exercise: 'estimate',
+      proofs: ['d', 'a'],
+      prompt:
+        'A client opens a new TLS 1.3 connection to a server with a 100 ms RTT and sends one request. The response is 100 KB. The server starts with 10 segments of 1,460 bytes and doubles the window each round trip. Ignore server time. How many milliseconds pass from the first SYN until the full response arrives?',
+      unit: 'ms',
+      answer: 500,
+      tolerance: { kind: 'abs', value: 20 },
       steps: [
-        {
-          id: 's1',
-          situation: [
-            {
-              kind: 'p',
-              text: 'An alert fires for ALB 5xx errors on orders-api. The day before, the team moved the service from an nginx-based platform to Node.js behind an ALB. The request rate falls from 2,400/s at 20:00 to 250/s at 02:00.',
-            },
-            {
-              kind: 'metric',
-              chart: {
-                title: 'orders-api ALB 5xx, per 5 minutes',
-                unit: 'count',
-                x: ['20:00', '21:00', '22:00', '23:00', '00:00', '01:00', '02:00', '03:00'],
-                series: [
-                  { label: 'HTTPCode_ELB_502_Count', points: [3, 5, 9, 14, 18, 21, 19, 16] },
-                  { label: 'HTTPCode_Target_5XX_Count', points: [0, 0, 0, 0, 0, 1, 0, 0] },
-                ],
-              },
-            },
-          ],
-          prompt: 'What is the best first hypothesis?',
-          options: [
-            {
-              id: 'a',
-              text: 'A connection problem between the ALB and the targets, for example an idle-timeout mismatch.',
-              correct: true,
-              why: 'The ALB makes the 502s, the targets report no errors, and the rate rises as traffic falls. That matches the keep-alive race.',
-            },
-            {
-              id: 'b',
-              text: 'Unhandled exceptions in the new Node.js handlers.',
-              correct: false,
-              why: 'Handler errors appear in `HTTPCode_Target_5XX_Count`, which stays near 0.',
-            },
-            {
-              id: 'c',
-              text: 'The ALB is overloaded and needs more capacity.',
-              correct: false,
-              why: 'The errors increase while traffic decreases. Overload follows traffic.',
-            },
-            {
-              id: 'd',
-              text: 'The targets are too slow and hit the ALB timeout.',
-              correct: false,
-              why: 'A target timeout gives 504, not 502. Low traffic also makes targets faster, not slower.',
-            },
-          ],
-        },
-        {
-          id: 's2',
-          situation: [
-            {
-              kind: 'artifact',
-              artifact: {
-                title: 'ALB access log and server config',
-                language: 'log',
-                lines: [
-                  'https 2026-11-12T01:42:17.093220Z app/prod-api/50dc6c495c0c9188 203.0.113.7:51234 10.0.4.12:8080 0.001 -1 -1 502 - 412 293 "POST https://api.example.com:443/v1/orders HTTP/1.1"',
-                  '# src/server.ts',
-                  'server.keepAliveTimeout = 5_000;  // Node.js default',
-                  '# ALB attribute idle_timeout.timeout_seconds = 60',
-                ],
-              },
-            },
-          ],
-          prompt: 'Which change fixes the cause?',
-          options: [
-            {
-              id: 'a',
-              text: 'Set `server.keepAliveTimeout` to 65 s and `server.headersTimeout` to 66 s.',
-              correct: true,
-              why: 'The service then keeps idle connections longer than the ALB. The ALB always closes first, so it never reuses a connection that the service closed.',
-            },
-            {
-              id: 'b',
-              text: 'Set the ALB idle timeout to 4 s.',
-              correct: false,
-              why: 'This removes the race, but the ALB idle timeout also limits time without data. Any request that sends nothing for 4 s then fails, and reuse decreases.',
-            },
-            {
-              id: 'c',
-              text: 'Make the client retry every 502.',
-              correct: false,
-              why: 'This hides the symptom. For `POST /v1/orders`, a retry is safe only with an idempotency key.',
-            },
-            {
-              id: 'd',
-              text: 'Add two more instances.',
-              correct: false,
-              why: 'More instances means more idle connections at night. The race happens more often, not less.',
-            },
-          ],
-        },
-      ],
-      debrief: [
-        'Separate balancer-made errors from target-made errors first. Here, the targets reported nothing.',
-        'A 5xx rate that rises when traffic falls points to idle connections, not to load.',
-        'The cause was a default: Node.js 26 and earlier keep idle connections for 5 s. The old nginx platform had used 75 s. Set the value explicitly, because defaults change between versions.',
+        'Handshakes: TCP 100 ms + TLS 1.3 100 ms = 200 ms.',
+        'Flights: 14.6 KB, then 29.2 KB (43.8 KB in total), then 58.4 KB (102.2 KB in total). A 100 KB response needs three flights.',
+        'The request and the three flights take 3 RTT = 300 ms.',
+        'Total: 200 + 300 = 500 ms. On a warm connection with an open window, the same call takes 100 ms.',
       ],
       explanation:
-        'The keep-alive race gives ALB-made 502s with `-1` processing times and no target logs. The fix is a server idle timeout longer than the balancer idle timeout.',
+        'For a cold connection, count the handshakes and the slow-start flights. Here the slow start costs as much as both handshakes together.',
     },
     {
       id: '04.4.r3',
       type: 'choice',
-      exercise: 'recall',
-      prompt: 'Two sides share pooled HTTP connections. Which idle-timeout rule prevents requests on closed connections?',
+      exercise: 'predict',
+      proofs: ['a'],
+      prompt:
+        'A pooled HTTPS connection to a report service has been idle for 20 s. The report service runs on Linux with default TCP settings. The RTT is 60 ms. The next response is 200 KB. What happens?',
       options: [
         {
           id: 'a',
-          text: 'The side that reuses connections (client or balancer) has the shorter idle timeout.',
+          text: 'No handshake is needed, but the server starts again with a small window. The response needs about four flights.',
           correct: true,
-          why: 'Then the reusing side always closes first. It never sends a request on a connection that the other side already closed.',
+          why: 'With `tcp_slow_start_after_idle=1`, an idle time longer than the retransmission timeout cuts the window. Flights of 14.6, 29.2, 58.4 and 116.8 KB reach 219 KB on the fourth.',
         },
         {
           id: 'b',
-          text: 'The server has the shorter idle timeout, to free resources fast.',
+          text: 'The response arrives in one RTT, because the connection is warm.',
           correct: false,
-          why: 'This is the configuration that causes the race. The client reuses a connection that the server closed.',
+          why: 'The connection is open, but its window is not warm after 20 s idle. Engineers who assume this underestimate the latency of large responses at low traffic.',
         },
         {
           id: 'c',
-          text: 'Both sides use the same value.',
+          text: 'The client must do a new TCP and TLS handshake, because the connection was idle.',
           correct: false,
-          why: 'Equal values still race, because the two timers do not start at the same moment.',
+          why: 'An idle connection stays open until an idle timeout closes it. Idle time alone does not force a new handshake.',
         },
         {
           id: 'd',
-          text: 'Idle timeouts do not matter if TCP keepalive is on.',
+          text: 'The client receive window limits the download, so the client must raise its buffers.',
           correct: false,
-          why: 'TCP keepalive probes check that the peer exists. They do not stop the server from closing an idle HTTP connection.',
+          why: 'Linux receive buffers grow to megabytes. Here the congestion window of the sender is the limit, so a change on the client does not help.',
         },
       ],
-      explanation: 'Client idle timeout < server idle timeout. For an ALB at 60 s, set the service to 65 s or more.',
+      explanation:
+        'Keep-alive saves the handshakes. It saves the slow-start flights only while the connection stays busy, or when the sender sets `tcp_slow_start_after_idle=0`.',
     },
     {
       id: '04.4.r4',
       type: 'numeric',
       exercise: 'estimate',
+      proofs: ['d'],
       prompt:
         'A service sends 1,200 requests per second to one upstream. Each request holds a connection for 50 ms. How many connections are in use on average?',
       unit: 'connections',
@@ -631,22 +594,24 @@ export const lesson: Lesson = {
       id: '04.4.r5',
       type: 'order',
       exercise: 'order',
+      proofs: ['a'],
       prompt: 'Put the phases of an HTTPS call on a new connection in order.',
       items: [
         { id: 'a', text: 'Resolve the host name with DNS.' },
         { id: 'b', text: 'Open the TCP connection (SYN, SYN-ACK, ACK).' },
         { id: 'c', text: 'Do the TLS handshake and check the certificate.' },
         { id: 'd', text: 'Send the request headers and body.' },
-        { id: 'e', text: 'Wait for the first byte of the response headers.' },
-        { id: 'f', text: 'Read the response body and return the connection to the pool.' },
+        { id: 'e', text: 'Receive the response in slow-start flights: 10 segments, then 20, then 40.' },
+        { id: 'f', text: 'Read the full body and return the connection to the pool.' },
       ],
       explanation:
-        'Each phase needs its own timeout. A reused connection starts at the fourth step, so it skips DNS, TCP and TLS.',
+        'Each phase needs its own timeout. A reused connection starts at the fourth step, and a busy one also skips most of the slow-start flights.',
     },
     {
       id: '04.4.r6',
       type: 'choice',
       exercise: 'predict',
+      proofs: ['b'],
       prompt:
         'A server runs nginx 1.26, the version in many Linux distributions. An upstream block has `keepalive 32;`. The location block has `proxy_pass http://inventory;` but no `proxy_http_version` setting. What happens to connections to the upstream?',
       options: [
@@ -654,7 +619,7 @@ export const lesson: Lesson = {
           id: 'a',
           text: 'nginx opens a new connection for each request, because it speaks HTTP/1.0 to the upstream by default.',
           correct: true,
-          why: 'Before nginx 1.29.7, the default `proxy_http_version` is 1.0, and nginx sends `Connection: close`. The `keepalive` pool stays empty.',
+          why: 'In nginx 1.26, the default `proxy_http_version` is 1.0, and nginx sends `Connection: close`. The `keepalive` pool stays empty.',
         },
         {
           id: 'b',
@@ -676,15 +641,16 @@ export const lesson: Lesson = {
         },
       ],
       explanation:
-        'This is a common config defect in agent output. Before nginx 1.29.7, check for three lines together: `keepalive`, `proxy_http_version 1.1` and `proxy_set_header Connection ""`. From 1.29.7, upstream keep-alive is the default.',
+        'This is a common config defect in agent output. Check for three lines together: `keepalive`, `proxy_http_version 1.1` and `proxy_set_header Connection ""`. Do not depend on the default of the installed version.',
     },
   ],
   checklist: [
-    'Outbound HTTP clients reuse connections: no `Connection: close`, one shared pool per upstream, no new client per request.',
-    'The server keep-alive timeout is longer than the idle timeout of the balancer or proxy in front of it.',
+    'Outbound HTTP clients reuse connections: no `Connection: close`, one shared pool per upstream, no new client or agent per request.',
+    'Latency estimates for new connections count the handshakes and the slow-start flights for the response size.',
+    'Hosts that send large responses on pooled connections set `net.ipv4.tcp_slow_start_after_idle=0`, or the design accepts the extra round trips.',
     "The pool limit comes from rate × latency with headroom (Little's law), and pool wait time has a metric.",
     'Every outbound call has connect, response-header and total timeouts below the deadline of the caller.',
-    'On nginx before 1.29.7, upstream keep-alive uses `proxy_http_version 1.1` and clears the `Connection` header.',
+    'nginx upstream keep-alive sets `proxy_http_version 1.1` and clears the `Connection` header explicitly, whatever the version default is.',
   ],
-  glossary: ['http-keep-alive', 'idle-timeout', 'http-connection-pool'],
+  glossary: ['http-keep-alive', 'idle-timeout', 'http-connection-pool', 'initial-congestion-window'],
 };
