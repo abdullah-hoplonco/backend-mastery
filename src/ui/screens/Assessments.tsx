@@ -21,6 +21,14 @@ import { QuestionView, type AnswerResult } from '../components/QuestionView';
 import { TermScope } from '../components/RichText';
 import { plans, useProgress } from '../hooks';
 
+const PROOF_NAMES: Record<string, string> = {
+  a: 'a · Predict',
+  b: 'b · Review',
+  c: 'c · Decide and specify',
+  d: 'd · Estimate',
+  e: 'e · Operate',
+};
+
 function authoredModules(level: Level): ModuleLessons[] {
   return planByLevel(level)
     .filter((p) => p.authored)
@@ -66,7 +74,8 @@ function ExamRunner({ level, attempt }: { level: Level; attempt: number }) {
         <ul>
           <li>The exam has {items.length} questions from all modules of the level, in mixed order.</li>
           <li>It includes agent-review drills and failure drills.</li>
-          <li>Pass: 80% in total and 70% in each module.</li>
+          <li>It has one agent output with no defect. For that item, the correct decision is to approve it.</li>
+          <li>Pass: 80% in total, 70% in each module, and 70% in each proof (predict, review, decide, estimate, operate).</li>
           <li>If you do not pass, you can take the exam again after 48 hours, with different questions.</li>
         </ul>
         <div className="notice notice--caution">
@@ -110,7 +119,29 @@ function ExamRunner({ level, attempt }: { level: Level; attempt: number }) {
             ))}
           </tbody>
         </table>
-        {!result.passed && <p>Review the modules below 70%. Your daily review already contains their questions.</p>}
+        {Object.keys(result.perProof).length > 0 && (
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Proof</th>
+                <th scope="col">Score</th>
+                <th scope="col">Minimum</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(result.perProof)
+                .sort(([a], [b]) => a.localeCompare(b))
+                .map(([p, s]) => (
+                  <tr key={p}>
+                    <th scope="row">{PROOF_NAMES[p] ?? p}</th>
+                    <td className={s < 0.7 ? 'is-error' : undefined}>{Math.round(s * 100)}%</td>
+                    <td>70%</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        )}
+        {!result.passed && <p>Review the modules and proofs below 70%. Your daily review already contains their questions.</p>}
         <Link className="btn-primary" to="/course">
           Open the course map
         </Link>
@@ -121,7 +152,7 @@ function ExamRunner({ level, attempt }: { level: Level; attempt: number }) {
   const item = items[scored.length]!;
   const onDone = async (r: AnswerResult) => {
     await recordAnswer(db, { questionId: item.question.id, lessonId: item.lessonId, moduleId: item.moduleId, context: 'exam', correct: r.correct, score: r.score, confidence: r.confidence, ms: r.ms });
-    const all = [...scored, { moduleId: item.moduleId, score: r.score, correct: r.correct, confidence: r.confidence }];
+    const all = [...scored, { moduleId: item.moduleId, score: r.score, correct: r.correct, confidence: r.confidence, proofs: item.question.proofs ?? [] }];
     setScored(all);
     if (all.length === items.length) {
       const res = scoreExam(all);

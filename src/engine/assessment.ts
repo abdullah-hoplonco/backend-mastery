@@ -34,26 +34,97 @@ export interface ModuleLessons {
   lessons: Lesson[];
 }
 
+/** Items per module in a level exam. Level 2 (12 modules) gives 48 items. */
+export const EXAM_ITEMS_PER_MODULE = 4;
+/** Each proof that the level teaches has at least this share of the exam weight. */
+export const EXAM_PROOF_MIN_SHARE = 0.15;
+/** Pass rule per proof. */
+export const EXAM_PROOF_MIN = 0.7;
+
+const isClean = (q: Question) => q.type === 'defect' && q.defects.length === 0;
+
 /**
- * Level exam: interleaved items from every module of the level.
- *   - 2 retrieval questions per lesson, rotated by attempt number (new items on a retake when the pool allows).
- *   - Every lesson drill that is a failure drill or a defect review (exercise 'drill', 'defect', 'review').
+ * Level exam (docs/CURRICULUM.md section 2):
+ *   - EXAM_ITEMS_PER_MODULE items per module: 1 lesson drill (rotated by attempt) + retrieval items spread across lessons.
+ *   - At least 1 failure drill (type 'drill').
+ *   - Each proof present in the level's pool has >= 15% of the items, when the pool allows.
+ *   - Exactly 1 clean artifact (correct answer: approve), when the pool has one.
+ *   - A retake (attempt + 1) rotates to different items when the pool allows.
  *   - Interleaved across modules.
  */
 export function buildLevelExam(modules: ModuleLessons[], attempt: number): ExamItem[] {
   const items: ExamItem[] = [];
+  const spare: ExamItem[] = [];
   for (const m of modules) {
-    m.lessons.forEach((l, li) => {
-      const pool = l.retrieval;
-      if (pool.length > 0) {
-        const start = (attempt * 2 + li) % pool.length;
-        const picks = [pool[start]!, pool[(start + 1) % pool.length]!].filter((q, i, arr) => arr.indexOf(q) === i);
-        for (const q of picks) items.push({ moduleId: m.moduleId, lessonId: l.id, question: q });
+    const n = m.lessons.length;
+    if (n === 0) continue;
+    const take = Math.min(EXAM_ITEMS_PER_MODULE, Math.max(1, n));
+    const drillLesson = m.lessons[(attempt * 3) % n]!;
+    const chosen: ExamItem[] = [{ moduleId: m.moduleId, lessonId: drillLesson.id, question: drillLesson.drill }];
+    // Retrieval: walk the lessons from a rotated start, one item per lesson, rotated by attempt.
+    const pools = m.lessons.map((l) => shuffle(l.retrieval, 31 * attempt + l.id.length + n).map((q) => ({ moduleId: m.moduleId, lessonId: l.id, question: q })));
+    const startL = (attempt * 2 + 1) % n;
+    for (let round = 0; chosen.length < take && round < 6; round++) {
+      for (let k = 0; k < n && chosen.length < take; k++) {
+        const pool = pools[(startL + k) % n]!;
+        const it = pool[(round + attempt) % Math.max(1, pool.length)];
+        if (it && !chosen.some((c) => c.question.id === it.question.id)) chosen.push(it);
       }
-      // Alternate lessons contribute their drill, so the exam contains defect reviews and failure drills.
-      if ((li + attempt) % 2 === 0) items.push({ moduleId: m.moduleId, lessonId: l.id, question: l.drill });
-    });
+    }
+    items.push(...chosen);
+    for (const pool of pools) for (const it of pool) if (!chosen.some((c) => c.question.id === it.question.id)) spare.push(it);
+    for (const l of m.lessons) if (l !== drillLesson) spare.push({ moduleId: m.moduleId, lessonId: l.id, question: l.drill });
   }
+  if (items.length === 0) return items;
+
+  /** Replace one item of the same module (not a protected one) with the candidate. */
+  const swapIn = (cand: ExamItem, protect: (it: ExamItem) => boolean): boolean => {
+    // Prefer a retrieval item (not a lesson drill) of the same module, so that module counts stay equal.
+    const isLessonDrill = (it: ExamItem) => modules.some((m) => m.lessons.some((l) => l.drill === it.question));
+    let any = items.findIndex((it) => it.moduleId === cand.moduleId && !protect(it) && !isLessonDrill(it));
+    if (any < 0) any = items.findIndex((it) => it.moduleId === cand.moduleId && !protect(it));
+    if (any < 0) return false;
+    spare.push(items[any]!);
+    items[any] = cand;
+    spare.splice(spare.indexOf(cand), 1);
+    return true;
+  };
+
+  // At least one failure drill.
+  if (!items.some((it) => it.question.type === 'drill')) {
+    const cand = spare.find((it) => it.question.type === 'drill');
+    if (cand) swapIn(cand, () => false);
+  }
+
+  // Exactly one clean artifact.
+  const cleanIn = items.filter((it) => isClean(it.question));
+  if (cleanIn.length === 0) {
+    const cand = spare.find((it) => isClean(it.question));
+    if (cand) swapIn(cand, (it) => it.question.type === 'drill');
+  } else {
+    for (const extra of cleanIn.slice(1)) {
+      const cand = spare.find((it) => it.moduleId === extra.moduleId && !isClean(it.question) && it.question.type !== 'drill');
+      if (cand) {
+        items[items.indexOf(extra)] = cand;
+        spare.splice(spare.indexOf(cand), 1);
+      }
+    }
+  }
+
+  // Proof shares: raise each proof below the minimum, when the pool allows.
+  const proofsIn = new Set(items.concat(spare).flatMap((it) => it.question.proofs ?? []));
+  const share = (p: string) => items.filter((it) => it.question.proofs?.includes(p as never)).length / items.length;
+  for (const p of [...proofsIn].sort()) {
+    let guard = items.length;
+    while (share(p) < EXAM_PROOF_MIN_SHARE && guard-- > 0) {
+      // Do not remove a failure drill, the clean artifact, an item with this proof, or an item that another short proof needs.
+      const protect = (it: ExamItem) =>
+        it.question.type === 'drill' || isClean(it.question) || (it.question.proofs ?? []).some((q) => q === p || share(q) - 1 / items.length < EXAM_PROOF_MIN_SHARE);
+      const cands = spare.filter((it) => it.question.proofs?.includes(p as never) && !isClean(it.question));
+      if (!cands.some((cand) => swapIn(cand, protect))) break;
+    }
+  }
+
   return interleaveItems(shuffle(items, 1000 + attempt));
 }
 
@@ -73,20 +144,30 @@ export interface ScoredItem {
   score: number;
   correct: boolean;
   confidence: number;
+  /** Proofs of the question (level exams). */
+  proofs?: string[];
 }
 
-export function scoreExam(scored: ScoredItem[]): { score: number; perModule: Record<string, number>; passed: boolean } {
-  const perModuleSum: Record<string, { s: number; n: number }> = {};
-  for (const it of scored) {
-    const e = (perModuleSum[it.moduleId] ??= { s: 0, n: 0 });
-    e.s += it.score;
-    e.n += 1;
-  }
-  const perModule: Record<string, number> = {};
-  for (const [k, v] of Object.entries(perModuleSum)) perModule[k] = v.n ? v.s / v.n : 0;
+export function scoreExam(scored: ScoredItem[]): { score: number; perModule: Record<string, number>; perProof: Record<string, number>; passed: boolean } {
+  const mean = (key: (it: ScoredItem) => string[]) => {
+    const sum: Record<string, { s: number; n: number }> = {};
+    for (const it of scored)
+      for (const k of key(it)) {
+        const e = (sum[k] ??= { s: 0, n: 0 });
+        e.s += it.score;
+        e.n += 1;
+      }
+    return Object.fromEntries(Object.entries(sum).map(([k, v]) => [k, v.n ? v.s / v.n : 0]));
+  };
+  const perModule = mean((it) => [it.moduleId]);
+  const perProof = mean((it) => it.proofs ?? []);
   const score = scored.length ? scored.reduce((a, b) => a + b.score, 0) / scored.length : 0;
-  const passed = scored.length > 0 && score >= LEVEL_EXAM_PASS && Object.values(perModule).every((v) => v >= LEVEL_EXAM_MODULE_MIN);
-  return { score, perModule, passed };
+  const passed =
+    scored.length > 0 &&
+    score >= LEVEL_EXAM_PASS &&
+    Object.values(perModule).every((v) => v >= LEVEL_EXAM_MODULE_MIN) &&
+    Object.values(perProof).every((v) => v >= EXAM_PROOF_MIN);
+  return { score, perModule, perProof, passed };
 }
 
 /* ------------------------------------------------------------------ */

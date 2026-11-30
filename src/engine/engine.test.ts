@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rating } from 'ts-fsrs';
-import type { ChoiceQuestion, DefectQuestion, DrillQuestion, Lesson, NumericQuestion, OrderQuestion, WrittenQuestion, MatchQuestion } from '../content/schema';
+import type { ChoiceQuestion, DefectQuestion, DrillQuestion, Lesson, NumericQuestion, OrderQuestion, WrittenQuestion, MatchQuestion, Question } from '../content/schema';
 import { grade } from './grading';
 import { isHighConfidenceError, newCard, review, toRating, _internal } from './scheduler';
 import { buildQueue, interleave, requeue } from './queue';
@@ -317,6 +317,41 @@ describe('assessment', () => {
     const b = new Set(buildLevelExam(mods, 1).map((e) => e.question.id));
     const overlap = [...a].filter((x) => b.has(x)).length;
     expect(overlap).toBeLessThan(a.size);
+  });
+
+  it('the level exam has 4 items per module, a failure drill, one clean artifact, and proof shares', () => {
+    const P = (id: string, proofs: ('a' | 'b' | 'c' | 'd' | 'e')[], extra: Partial<Question> = {}) => ({ ...q(id), proofs, ...extra }) as Question;
+    const clean = (id: string) => ({ ...base, id, type: 'defect', exercise: 'review', proofs: ['b'], artifact: { title: 't', language: 'ts', lines: ['x'] }, defects: [] }) as Question;
+    const fdrill = (id: string) => ({ ...base, id, type: 'drill', exercise: 'drill', proofs: ['e'], steps: [], debrief: [] }) as Question;
+    const L = (id: string, retrieval: Question[], drill: Question): Lesson => ({ ...lesson(id), retrieval, drill });
+    const mm = ['20', '21', '22'].map((n) => ({
+      moduleId: `M${n}`,
+      lessons: [1, 2, 3, 4, 5].map((k) =>
+        L(
+          `${n}.${k}`,
+          [P(`${n}.${k}.r1`, ['a']), P(`${n}.${k}.r2`, ['a']), P(`${n}.${k}.r3`, k === 5 ? ['d'] : ['a']), k === 4 ? clean(`${n}.${k}.r4`) : P(`${n}.${k}.r4`, ['c'])],
+          k === 2 ? fdrill(`${n}.${k}.d`) : P(`${n}.${k}.d`, ['b']),
+        ),
+      ),
+    }));
+    for (const attempt of [0, 1, 2]) {
+      const exam = buildLevelExam(mm, attempt);
+      expect(exam).toHaveLength(12);
+      for (const m of mm) expect(exam.filter((e) => e.moduleId === m.moduleId)).toHaveLength(4);
+      expect(exam.some((e) => e.question.type === 'drill')).toBe(true);
+      expect(exam.filter((e) => e.question.type === 'defect' && e.question.defects.length === 0)).toHaveLength(1);
+      for (const p of ['a', 'b', 'c', 'd', 'e'] as const) {
+        expect(exam.filter((e) => e.question.proofs?.includes(p)).length / exam.length, `proof ${p}, attempt ${attempt}`).toBeGreaterThanOrEqual(0.15);
+      }
+    }
+  });
+
+  it('exam pass needs 70% per proof', () => {
+    const it = (proof: string, s: number) => ({ moduleId: 'A', score: s, correct: s === 1, confidence: 3, proofs: [proof] });
+    const r = scoreExam([it('a', 1), it('a', 1), it('a', 1), it('a', 1), it('a', 1), it('a', 1), it('a', 1), it('a', 1), it('d', 1), it('d', 0)]);
+    expect(r.score).toBeCloseTo(0.9);
+    expect(r.perProof.d).toBeCloseTo(0.5);
+    expect(r.passed).toBe(false);
   });
 
   it('exam pass needs 80% total and 70% per module', () => {
