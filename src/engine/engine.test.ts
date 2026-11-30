@@ -81,6 +81,21 @@ describe('grading', () => {
     expect(grade(q, { type: 'defect', lines: [2, 5, 3] }).correct).toBe(false);
     // Marking every line is not a strategy.
     expect(grade(q, { type: 'defect', lines: [1, 2, 4, 5, 6] }).correct).toBe(false);
+    // Score = min(recall, precision): one of two defects found, no false positive.
+    expect(grade(q, { type: 'defect', lines: [2] }).score).toBeCloseTo(0.5);
+  });
+
+  it('defect: clean artifact is approved only with no marks', () => {
+    const q: DefectQuestion = {
+      ...base,
+      id: 'q',
+      type: 'defect',
+      exercise: 'review',
+      artifact: { title: 't', language: 'ts', lines: ['1', '2', '3'] },
+      defects: [],
+    };
+    expect(grade(q, { type: 'defect', lines: [] })).toEqual({ correct: true, score: 1 });
+    expect(grade(q, { type: 'defect', lines: [2] })).toEqual({ correct: false, score: 0 });
   });
 
   it('match', () => {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Level } from './content/schema';
 import { Link } from './ui/components/Link';
+import { Tour } from './ui/components/Tour';
 import { usePath, useSetting } from './ui/hooks';
 import { LevelExam, Placement } from './ui/screens/Assessments';
 import { Course } from './ui/screens/Course';
@@ -96,7 +97,7 @@ export function App() {
         <Link to="/" className="brand">
           Backend Mastery
         </Link>
-        <nav aria-label="Main">
+        <nav aria-label="Main" data-tour="nav">
           <ul className="nav">
             {NAV.map((n) => (
               <li key={n.to}>
@@ -112,6 +113,7 @@ export function App() {
         {route(path)}
       </main>
       <UpdateBar />
+      <Tour />
     </>
   );
 }

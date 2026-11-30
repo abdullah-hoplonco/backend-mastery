@@ -133,7 +133,7 @@ export function validateModules(modules: Module[], opts: { only?: string } = {})
         break;
       case 'defect': {
         const n = q.artifact.lines.length;
-        if (q.defects.length === 0) err(`${q.id}: defect question needs at least 1 defect`);
+        // defects.length === 0 is a clean artifact (correct answer: approve). It must say so in the explanation.
         const used = new Set<number>();
         for (const d of [...q.defects, ...(q.decoys ?? [])]) {
           if (d.lines.length === 0) err(`${q.id}: defect/decoy with no lines`);
@@ -179,17 +179,25 @@ export function validateModules(modules: Module[], opts: { only?: string } = {})
     claim('lesson', l.id, m.id);
     if (!l.id.startsWith(m.id.slice(1) + '.')) err(`${w}: lesson id must start with ${m.id.slice(1)}.`);
     if (l.objectives.length < 1 || l.objectives.length > 3) err(`${w}: needs 1-3 objectives`);
-    if (l.pretest.length < 2 || l.pretest.length > 3) err(`${w}: needs 2-3 pretest questions (has ${l.pretest.length})`);
+    const cap = l.format === 'capstone';
+    if (cap) {
+      if (l.pretest.length > 3) err(`${w}: capstone needs 0-3 pretest questions (has ${l.pretest.length})`);
+      if (l.segments.length < 1 || l.segments.length > 3) err(`${w}: capstone needs 1-3 brief segments (has ${l.segments.length})`);
+      if (l.failureModes.length > 3) err(`${w}: capstone needs 0-3 failure modes`);
+      if (l.minutes < 20 || l.minutes > 30) err(`${w}: capstone minutes must be 20-30`);
+    } else {
+      if (l.pretest.length < 2 || l.pretest.length > 3) err(`${w}: needs 2-3 pretest questions (has ${l.pretest.length})`);
+      if (l.segments.length < 3 || l.segments.length > 6) err(`${w}: needs 3-6 segments (has ${l.segments.length})`);
+      if (l.failureModes.length < 2 || l.failureModes.length > 3) err(`${w}: needs 2-3 failure modes`);
+      if (l.minutes < 15 || l.minutes > 25) err(`${w}: minutes must be 15-25`);
+    }
     if (l.retrieval.length < 4 || l.retrieval.length > 6) err(`${w}: needs 4-6 retrieval questions (has ${l.retrieval.length})`);
-    if (l.segments.length < 3 || l.segments.length > 6) err(`${w}: needs 3-6 segments (has ${l.segments.length})`);
-    if (l.failureModes.length < 2 || l.failureModes.length > 3) err(`${w}: needs 2-3 failure modes`);
     if (l.checklist.length < 4 || l.checklist.length > 6) err(`${w}: needs 4-6 checklist items`);
-    if (l.minutes < 15 || l.minutes > 25) err(`${w}: minutes must be 15-25`);
     if (l.worked.steps.length < 4 || l.worked.steps.length > 7) err(`${w}: worked example needs 4-7 steps`);
     if (!l.worked.steps.some((s) => s.fade > 0)) err(`${w}: worked example needs at least one faded step`);
     const blocks = l.segments.flatMap((s) => s.blocks);
     if (!blocks.some((b) => b.kind === 'diagram')) err(`${w}: needs at least one diagram`);
-    if (!blocks.some((b) => b.kind === 'ask')) err(`${w}: needs at least one ask block`);
+    if (!cap && !blocks.some((b) => b.kind === 'ask')) err(`${w}: needs at least one ask block`);
     for (const t of l.glossary) if (!terms.has(t)) err(`${w}: glossary id "${t}" is not defined`);
 
     l.objectives.forEach((o, i) => rich(`${w}.objective${i + 1}`, o));

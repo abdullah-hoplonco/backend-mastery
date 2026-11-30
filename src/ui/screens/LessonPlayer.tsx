@@ -22,6 +22,20 @@ type Part =
   | { kind: 'summary' };
 
 function partsOf(l: Lesson): Part[] {
+  if (l.format === 'capstone') {
+    // Brief → review → debrief (model answer) → recall → result.
+    return [
+      { kind: 'objectives' },
+      ...(l.pretest.length > 0 ? [{ kind: 'pretest' as const }] : []),
+      { kind: 'scenario' },
+      ...l.segments.map((_, index) => ({ kind: 'segment' as const, index })),
+      { kind: 'drill' },
+      { kind: 'worked' },
+      ...(l.failureModes.length > 0 ? [{ kind: 'failures' as const }] : []),
+      { kind: 'retrieval' },
+      { kind: 'summary' },
+    ];
+  }
   return [
     { kind: 'objectives' },
     { kind: 'pretest' },
@@ -42,15 +56,15 @@ function partName(l: Lesson, p: Part): string {
     case 'pretest':
       return 'Pretest';
     case 'scenario':
-      return 'Scenario';
+      return l.format === 'capstone' ? 'Brief' : 'Scenario';
     case 'segment':
       return l.segments[p.index]!.heading;
     case 'worked':
-      return 'Worked example';
+      return l.format === 'capstone' ? 'Debrief: model answer' : 'Worked example';
     case 'failures':
       return 'Failure modes';
     case 'drill':
-      return 'Agent review';
+      return l.format === 'capstone' ? 'Review' : 'Agent review';
     case 'retrieval':
       return 'Recall';
     case 'summary':

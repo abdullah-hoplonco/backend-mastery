@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODULES } from './registry';
+import { LOAD_ERRORS, loadContent, MODULES } from './registry';
 import { validateModules } from './validate';
 
 /**
@@ -8,9 +8,15 @@ import { validateModules } from './validate';
  *   CONTENT_MODULE=M03 npx vitest run src/content   one module (ids from all modules are still checked for collisions)
  */
 const only = process.env.CONTENT_MODULE || undefined;
+await loadContent();
 
 describe(`content${only ? ` (${only})` : ''}`, () => {
   const report = validateModules(MODULES, { only });
+
+  it('loads every module file', () => {
+    const errors = only ? LOAD_ERRORS.filter((e) => e.includes(`/m${only.slice(1)}.ts`)) : LOAD_ERRORS;
+    expect(errors).toEqual([]);
+  });
 
   it('has the authored module(s)', () => {
     if (only) expect(MODULES.map((m) => m.id)).toContain(only);

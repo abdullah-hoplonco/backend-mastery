@@ -336,7 +336,9 @@ function NumericBody({ q, result, confidence, setConfidence, onCheck, response }
 
 function DefectBody({ q, result, confidence, setConfidence, onCheck }: BodyProps<DefectQuestion>) {
   const [sel, setSel] = useState<Set<number>>(new Set());
+  const [approve, setApprove] = useState(false);
   const locked = result !== null;
+  const clean = q.defects.length === 0;
   const resultMap = useMemo(() => {
     if (!locked) return undefined;
     const m = new Map<number, 'hit' | 'missed' | 'false' | 'decoy-ok'>();
@@ -352,11 +354,32 @@ function DefectBody({ q, result, confidence, setConfidence, onCheck }: BodyProps
     if (next.has(n)) next.delete(n);
     else next.add(n);
     setSel(next);
+    if (next.size > 0) setApprove(false);
   };
   return (
     <>
-      <p className="hint">Select each line that contains a defect. A defect can cover more than one line; one line of it is enough.</p>
+      <p className="hint">Select each line that contains a defect. A defect can cover more than one line; one line of it is enough. If you find no defect, select Approve.</p>
       <ArtifactView artifact={q.artifact} marks={{ selected: sel, onToggle: locked ? undefined : toggle, result: resultMap }} />
+      {!locked && (
+        <label className={`option approve${approve ? " is-on" : ""}`}>
+          <input
+            type="checkbox"
+            checked={approve}
+            onChange={(e) => {
+              setApprove(e.target.checked);
+              if (e.target.checked) setSel(new Set());
+            }}
+          />
+          <span>Approve: I find no defect in this artifact.</span>
+        </label>
+      )}
+      {locked && clean && (
+        <div className="solution">
+          <p className="defect__title">
+            <span className="label">Clean artifact</span> This artifact has no blocking defect. The correct decision is to approve it. A blocker on clean work costs the team time and trust.
+          </p>
+        </div>
+      )}
       {locked && (
         <div className="solution">
           {q.defects.map((d, i) => (
@@ -385,7 +408,7 @@ function DefectBody({ q, result, confidence, setConfidence, onCheck }: BodyProps
           ))}
         </div>
       )}
-      <CheckRow ready={sel.size > 0} confidence={confidence} setConfidence={setConfidence} onCheck={() => onCheck({ type: 'defect', lines: [...sel] })} locked={locked} />
+      <CheckRow ready={sel.size > 0 || approve} confidence={confidence} setConfidence={setConfidence} onCheck={() => onCheck({ type: 'defect', lines: approve ? [] : [...sel] })} locked={locked} />
     </>
   );
 }

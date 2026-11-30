@@ -73,6 +73,13 @@ All ids are unique in the whole course.
 - `numeric` estimates: `tolerance: { kind: 'ratio', factor: 2 }` for back-of-envelope; `abs` for exact calculation. Give `steps`.
 - `written`: 3–6 rubric items, `passCount` about 70% of them, 2–6 lines of model answer.
 
+### v0.2 rules (schema additions)
+
+- **Lesson detail.** For M06–M37, `docs/curriculum/MNN.md` is the lesson-level spec: outcomes, segments, failure modes, drill artifact, exercise codes, checklist. Follow it. When it has a SIZE WARNING, do not split the lesson. Use its "shorten" proposal, or keep the primary objective and cut the secondary material, so that the lesson fits 15–25 minutes.
+- **Proofs.** Set `proofs` (`'a'`–`'e'`, see `docs/CURRICULUM.md` section 4) on the drill and on every retrieval question. Use the module's P and s columns.
+- **Clean artifacts.** A `defect` question with `defects: []` is a clean artifact. The correct answer is "Approve". The explanation says why the artifact is correct and names the lines that look suspicious. Put clean artifacts where the detail doc asks for them (for example 00.4, the capstones, and some retrieval items from Level 2 on). Do not make the lesson drill a clean artifact unless the detail doc says so.
+- **Capstone format.** Lessons 36.2, 36.4, 36.6, 37.1, 37.3 and 37.5 set `format: 'capstone'`. The player shows: objectives, brief (`scenario` + 1–3 `segments`), review (`drill`), debrief (`worked` = the model answer with faded steps), optional `failureModes`, recall, checklist. `pretest` may be empty. `minutes`: 20–30. All other capstone lessons use the standard template.
+
 ## 4. Language: ASD-STE100
 
 The content test enforces sentence length. A reviewer checks the rest.

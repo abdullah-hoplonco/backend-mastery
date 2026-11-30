@@ -15,7 +15,7 @@ export function Glossary() {
         <p className="label">Reference</p>
         <h1>Glossary</h1>
       </header>
-      <label className="field">
+      <label className="field" data-tour="glossary-search">
         <span className="label">Find a term</span>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="For example: idempotency" />
       </label>

@@ -6,7 +6,7 @@ export const CATALOG: CatalogModule[] = [
     "id": "M00",
     "level": 1,
     "title": "Review method for agent output",
-    "outcome": "You use one fixed method to review any agent output, and you report defects in a standard format.",
+    "outcome": "You use one fixed method to review any agent output, report defects in a standard format, and record decisions with reasons.",
     "prerequisites": [],
     "lessons": [
       {
@@ -18,6 +18,16 @@ export const CATALOG: CatalogModule[] = [
         "id": "00.2",
         "title": "Severity and the defect report",
         "objective": "Classify a defect as blocker, major, or minor. Write a report with location, impact, and fix."
+      },
+      {
+        "id": "00.3",
+        "title": "Write a decision note",
+        "objective": "Write a decision note with two options, the criteria, and the reason for the choice."
+      },
+      {
+        "id": "00.4",
+        "title": "Approve clean work: false positives and evidence thresholds",
+        "objective": "Judge four short agent artifacts. Approve the two clean ones, and report the defects in the other two with no false blocker."
       }
     ]
   },
@@ -43,7 +53,7 @@ export const CATALOG: CatalogModule[] = [
       {
         "id": "01.3",
         "title": "Blocking and non-blocking I/O",
-        "objective": "Predict how many concurrent requests a blocking server and a non-blocking server can serve."
+        "objective": "Predict concurrent request capacity for blocking and non-blocking servers, and calculate the threads needed from request rate and latency (Little's Law)."
       },
       {
         "id": "01.4",
@@ -59,6 +69,11 @@ export const CATALOG: CatalogModule[] = [
         "id": "01.6",
         "title": "Heap, stack, garbage collection, and leaks",
         "objective": "Identify a memory leak from a memory-over-time graph. Name two probable causes."
+      },
+      {
+        "id": "01.7",
+        "title": "Latency distributions: percentiles and histograms",
+        "objective": "Calculate p50, p95, and p99 from a latency sample, and state what the average hides."
       }
     ]
   },
@@ -79,7 +94,7 @@ export const CATALOG: CatalogModule[] = [
       {
         "id": "02.2",
         "title": "Users, permissions, and least privilege",
-        "objective": "Find permission defects in a service unit file and a Dockerfile."
+        "objective": "Find permission defects in a service unit file and in file modes."
       },
       {
         "id": "02.3",
@@ -93,13 +108,13 @@ export const CATALOG: CatalogModule[] = [
       },
       {
         "id": "02.5",
-        "title": "Resource limits: ulimit, cgroups, OOM killer",
+        "title": "Resource limits: ulimit and the host OOM killer",
         "objective": "Predict which process the OOM killer stops. Identify the evidence in kernel logs."
       },
       {
         "id": "02.6",
         "title": "Diagnostic tools (concept level)",
-        "objective": "Select the correct tool for six symptoms (high CPU, port in use, disk full, and others)."
+        "objective": "Select the correct tool for six symptoms: high CPU, memory growth, port in use, disk full, slow disk I/O, and DNS failure."
       }
     ]
   },
@@ -107,7 +122,7 @@ export const CATALOG: CatalogModule[] = [
     "id": "M03",
     "level": 1,
     "title": "Networking",
-    "outcome": "You predict the network cost and failure modes of a connection, from address lookup to encrypted transfer.",
+    "outcome": "You predict the network cost and failure modes of a connection, from address lookup to encrypted transfer, and you check crypto choices in agent code.",
     "prerequisites": [
       "M01"
     ],
@@ -119,8 +134,8 @@ export const CATALOG: CatalogModule[] = [
       },
       {
         "id": "03.2",
-        "title": "TCP: handshake, reliability, flow and congestion control",
-        "objective": "Calculate the minimum time to open a TCP connection from the round-trip time."
+        "title": "TCP: handshake and reliability",
+        "objective": "Calculate connection setup time from the round-trip time, and predict the delay that one lost packet adds to tail latency."
       },
       {
         "id": "03.3",
@@ -139,13 +154,18 @@ export const CATALOG: CatalogModule[] = [
       },
       {
         "id": "03.6",
+        "title": "Cryptography building blocks for reviewers",
+        "objective": "Select a hash, MAC, signature, or encryption for five server tasks, and find one misuse in agent code."
+      },
+      {
+        "id": "03.7",
         "title": "TLS: handshake, certificates, trust chains",
         "objective": "Order the TLS 1.3 handshake steps. Diagnose an expired or mismatched certificate."
       },
       {
-        "id": "03.7",
-        "title": "Latency numbers",
-        "objective": "Estimate the latency of a request path from memory, disk, same-zone, and cross-region numbers."
+        "id": "03.8",
+        "title": "Latency and throughput numbers",
+        "objective": "Estimate the latency of a request path from latency constants, and check a throughput claim against the reference card."
       }
     ]
   },
@@ -153,7 +173,7 @@ export const CATALOG: CatalogModule[] = [
     "id": "M04",
     "level": 1,
     "title": "HTTP in depth",
-    "outcome": "You read and judge the HTTP contract of a service: semantics, caching, and connection behavior.",
+    "outcome": "You read and judge the HTTP contract of a service: semantics, caching, connection behavior, and connection failures.",
     "prerequisites": [
       "M03"
     ],
@@ -175,18 +195,18 @@ export const CATALOG: CatalogModule[] = [
       },
       {
         "id": "04.4",
-        "title": "Connections: keep-alive, pooling, timeouts",
-        "objective": "Calculate the latency gain from connection reuse between two services."
+        "title": "Connections: keep-alive, pooling, and slow start",
+        "objective": "Calculate the latency gain from connection reuse, including the slow-start round trips of a cold connection."
       },
       {
         "id": "04.5",
-        "title": "HTTP/2: multiplexing and head-of-line blocking",
-        "objective": "Compare HTTP/1.1 and HTTP/2 behavior when one response is slow."
+        "title": "HTTP/2 and HTTP/3",
+        "objective": "Compare HTTP/1.1, HTTP/2, and HTTP/3 behavior when one response is slow or packets are lost."
       },
       {
         "id": "04.6",
-        "title": "HTTP/3 and QUIC",
-        "objective": "Identify when HTTP/3 decreases latency, and what it changes for load balancers."
+        "title": "Connection failures: resets, idle timeouts, and pool exhaustion",
+        "objective": "Find an idle-timeout mismatch between a server and a client pool, and predict the reset errors in the logs."
       }
     ]
   },
@@ -194,7 +214,7 @@ export const CATALOG: CatalogModule[] = [
     "id": "M05",
     "level": 1,
     "title": "The full request path",
-    "outcome": "You trace one request through every hop, and you find the hop that adds latency or fails.",
+    "outcome": "You trace one request through every hop, find the hop that adds latency or fails, estimate its load, and apply a review checklist.",
     "prerequisites": [
       "M02",
       "M04"
@@ -208,78 +228,83 @@ export const CATALOG: CatalogModule[] = [
       {
         "id": "05.2",
         "title": "CDN and edge caching",
-        "objective": "Predict an edge cache hit or miss for a set of requests and headers."
+        "objective": "Predict edge cache hits for a set of requests, and find a CDN rule that caches an authenticated or Set-Cookie response."
       },
       {
         "id": "05.3",
         "title": "Load balancers: L4 and L7, algorithms, health checks",
-        "objective": "Select L4 or L7 balancing for a workload. Find a health-check defect."
+        "objective": "Select L4 or L7 balancing for a workload, and find a deep health check that removes all nodes when one dependency slows."
       },
       {
         "id": "05.4",
-        "title": "API gateways and reverse proxies",
-        "objective": "Identify which concerns belong in the gateway and which belong in the service."
+        "title": "API gateways, reverse proxies, and trust boundaries",
+        "objective": "Assign concerns to the gateway or the service, and mark the trust boundaries where a hop must check identity and input."
       },
       {
         "id": "05.5",
-        "title": "Timeouts along the path",
-        "objective": "Find a misconfiguration where an inner timeout is longer than the outer timeout."
+        "title": "Timeouts and unknown outcomes",
+        "objective": "Predict the server states after a client timeout, and find an inner timeout that is longer than the outer timeout."
       },
       {
         "id": "05.6",
         "title": "Read a request through logs, metrics, and a trace",
-        "objective": "Use a trace and two log lines to find the hop that adds the most latency."
+        "objective": "Find the slow hop from a trace and a p99 histogram, then select a mitigation before a root-cause action in a worked drill."
+      },
+      {
+        "id": "05.7",
+        "title": "Retries: backoff, jitter, and limits",
+        "objective": "Find a retry loop with no backoff, jitter, or attempt limit, and state why a retried non-idempotent call needs an idempotency key."
+      },
+      {
+        "id": "05.8",
+        "title": "Back-of-envelope method",
+        "objective": "Estimate peak QPS from daily users, actions per user, and a peak factor, and check the result against a reference number."
+      },
+      {
+        "id": "05.9",
+        "title": "Apply an architecture checklist to a request path",
+        "objective": "Apply a six-item checklist (data, failure, security, scale, cost, operations) to a three-component design, and record one finding per item."
       }
     ]
   },
   {
     "id": "M06",
     "level": 2,
-    "title": "API design",
-    "outcome": "You review an API spec for semantics, compatibility, failure behavior, and abuse limits.",
+    "title": "API design: contracts and specs",
+    "outcome": "You write a short spec for an endpoint, and you review an API contract for semantics, compatibility, and failure behavior.",
     "prerequisites": [
       "M05"
     ],
     "lessons": [
       {
         "id": "06.1",
+        "title": "Write a spec for an agent: the base template",
+        "objective": "Write a spec for one endpoint with scope, non-goals, constraints, failure behavior, numeric limits, and three acceptance checks."
+      },
+      {
+        "id": "06.2",
         "title": "Resource modeling and REST semantics",
         "objective": "Find three REST contract defects in an agent-written OpenAPI spec."
       },
       {
-        "id": "06.2",
+        "id": "06.3",
         "title": "Error contracts and rate-limit responses",
         "objective": "Write an error contract that separates client errors, server errors, and retryable errors."
       },
       {
-        "id": "06.3",
+        "id": "06.4",
         "title": "Pagination: offset and cursor",
         "objective": "Predict the defect of offset pagination under concurrent inserts. Select a cursor design."
       },
       {
-        "id": "06.4",
-        "title": "Idempotency keys",
-        "objective": "Order the server steps for a request with an idempotency key. Find a race in an implementation."
-      },
-      {
         "id": "06.5",
-        "title": "Versioning and backward compatibility",
-        "objective": "Classify ten API changes as compatible or breaking."
+        "title": "Idempotency keys: the contract",
+        "objective": "Specify the replay response, key scope, and expiry for an idempotency key, and order the server steps."
       },
       {
         "id": "06.6",
-        "title": "gRPC and Protocol Buffers on the server",
-        "objective": "Select REST or gRPC for internal and external APIs. Find a field-number reuse defect."
-      },
-      {
-        "id": "06.7",
-        "title": "GraphQL on the server: resolvers, N+1, query cost",
-        "objective": "Find an N+1 defect and a missing query-cost limit in a GraphQL server."
-      },
-      {
-        "id": "06.8",
-        "title": "Webhooks and push APIs (SSE, WebSocket)",
-        "objective": "Find the delivery, signing, and retry defects in a webhook sender design."
+        "title": "Versioning and backward compatibility",
+        "objective": "Classify ten API changes as compatible or breaking."
       }
     ]
   },
@@ -287,7 +312,7 @@ export const CATALOG: CatalogModule[] = [
     "id": "M07",
     "level": 2,
     "title": "Relational databases I: modeling and query performance",
-    "outcome": "You find schema, index, and query defects in agent-written data-access code.",
+    "outcome": "You find schema, index, query, pool, and injection defects in agent-written data-access code.",
     "prerequisites": [
       "M05"
     ],
@@ -325,588 +350,603 @@ export const CATALOG: CatalogModule[] = [
       {
         "id": "07.7",
         "title": "Connection pools and connection limits",
-        "objective": "Calculate the total connections from N service instances. Find a pool-size defect."
+        "objective": "Calculate the pool size from request rate and query latency, and find a pool-size defect or a missing acquire timeout."
       },
       {
         "id": "07.8",
         "title": "N+1 queries and ORM pitfalls",
         "objective": "Find N+1 queries and unbounded result sets in agent-written data-access code."
+      },
+      {
+        "id": "07.9",
+        "title": "SQL injection and safe query building",
+        "objective": "Find string-built SQL in agent data-access code, such as a dynamic ORDER BY, and replace it with parameters or an allow-list."
       }
     ]
   },
   {
     "id": "M08",
     "level": 2,
-    "title": "Relational databases II: transactions and concurrency",
-    "outcome": "You predict the result of concurrent transactions, and you find race conditions in application code.",
+    "title": "API protocols and push delivery",
+    "outcome": "You review gRPC, GraphQL, webhook, and long-lived connection designs for delivery, security, and scale defects.",
     "prerequisites": [
+      "M06",
       "M07"
     ],
     "lessons": [
       {
         "id": "08.1",
-        "title": "ACID in practice",
-        "objective": "Identify which ACID property each failure scenario violates."
+        "title": "gRPC and Protocol Buffers on the server",
+        "objective": "Select REST or gRPC for an API, and find a field-number reuse or a gRPC service that an L4 balancer cannot spread."
       },
       {
         "id": "08.2",
-        "title": "Isolation levels and anomalies",
-        "objective": "Predict what transaction B reads at READ COMMITTED, REPEATABLE READ, and SERIALIZABLE."
+        "title": "GraphQL on the server: resolver batching and query cost",
+        "objective": "Find a missing resolver batch and a missing query-cost limit in a GraphQL server."
       },
       {
         "id": "08.3",
-        "title": "MVCC: row versions, snapshots, and bloat",
-        "objective": "Predict table bloat and vacuum delay from a long-running transaction."
+        "title": "Webhooks: delivery, retries, and signing",
+        "objective": "Find the delivery, signing, and retry defects in a webhook sender design."
       },
       {
         "id": "08.4",
-        "title": "Locks, lock waits, and deadlocks",
-        "objective": "Find the lock-order defect that causes a deadlock between two transactions."
+        "title": "Outbound calls to user-supplied URLs: SSRF",
+        "objective": "Find a callback fetcher that can reach the metadata service or internal addresses, and select an allow-list, an egress proxy, and IMDSv2."
       },
       {
         "id": "08.5",
-        "title": "Lost updates and write skew in application code",
-        "objective": "Find a check-then-act race in agent code. Select a fix: row lock, version column, or constraint."
-      },
-      {
-        "id": "08.6",
-        "title": "Transaction scope",
-        "objective": "Find a network call inside a transaction. State its effect on locks and connections."
+        "title": "Long-lived connections: SSE and WebSocket on the server",
+        "objective": "Find the fan-out and reconnect-storm defects in a WebSocket design, and estimate connections per node."
       }
     ]
   },
   {
     "id": "M09",
     "level": 2,
-    "title": "Non-relational stores",
-    "outcome": "You select a data store from access patterns, and you find key-design defects.",
+    "title": "Relational databases II: transactions, durability, and concurrency",
+    "outcome": "You predict the result of concurrent transactions and crashes, and you find race conditions and durability risks in code and config.",
     "prerequisites": [
+      "M06",
       "M07"
     ],
     "lessons": [
       {
         "id": "09.1",
-        "title": "Key-value stores",
-        "objective": "Select a key design that prevents hot keys for an access pattern."
+        "title": "ACID in practice",
+        "objective": "Identify which ACID property each failure scenario violates."
       },
       {
         "id": "09.2",
-        "title": "Document stores",
-        "objective": "Model a document for an access pattern. Identify unbounded document growth."
+        "title": "Write-ahead log, fsync, and crash recovery",
+        "objective": "Predict which committed writes survive a crash for three durability settings, and find the agent setting that can lose acknowledged writes."
       },
       {
         "id": "09.3",
-        "title": "Wide-column stores and partition keys",
-        "objective": "Design partition and sort keys for three access patterns. Find a hot-partition defect."
+        "title": "Isolation levels and anomalies",
+        "objective": "Predict what transaction B reads at READ COMMITTED, REPEATABLE READ, and SERIALIZABLE."
       },
       {
         "id": "09.4",
-        "title": "Search engines and inverted indexes",
-        "objective": "Identify when search needs a separate engine. State the index lag that follows."
+        "title": "MVCC: row versions, snapshots, and bloat",
+        "objective": "Predict table bloat and vacuum delay from a long-running transaction."
       },
       {
         "id": "09.5",
-        "title": "Time-series stores and cardinality",
-        "objective": "Predict the cost effect of a high-cardinality label."
+        "title": "Locks, lock waits, and deadlocks",
+        "objective": "Find the lock-order defect that causes a deadlock, and select lock_timeout and statement_timeout values that stop a lock pile-up."
       },
       {
         "id": "09.6",
-        "title": "OLTP, OLAP, and analytics stores",
-        "objective": "Find an analytics query that runs on the primary database. Select a better store."
+        "title": "Lost updates and write skew in application code",
+        "objective": "Find a check-then-act race, such as an idempotency check that reads then inserts, and fix it with a row lock, version column, or constraint."
       },
       {
         "id": "09.7",
-        "title": "Store selection",
-        "objective": "Compare five stores by access pattern, consistency, scale, and cost. Write the decision."
+        "title": "Transaction scope",
+        "objective": "Find a network call inside a transaction. State its effect on locks and connections."
       }
     ]
   },
   {
     "id": "M10",
     "level": 2,
-    "title": "Caching",
-    "outcome": "You select a cache strategy, and you predict stale data and overload failures.",
+    "title": "Non-relational stores",
+    "outcome": "You select a data store from access patterns, and you find key-design, concurrency, and capacity defects.",
     "prerequisites": [
-      "M05",
-      "M07"
+      "M09"
     ],
     "lessons": [
       {
         "id": "10.1",
-        "title": "Cache layers",
-        "objective": "Label the cache layers on a request path. Identify what each layer can keep."
+        "title": "Key-value stores",
+        "objective": "Select a key design that prevents hot keys for an access pattern."
       },
       {
         "id": "10.2",
-        "title": "Strategies: cache-aside, read-through, write-through, write-behind",
-        "objective": "Select a strategy for three workloads. State the staleness or data-loss risk."
+        "title": "Document stores",
+        "objective": "Model a document for an access pattern. Identify unbounded document growth."
       },
       {
         "id": "10.3",
-        "title": "Invalidation and TTLs",
-        "objective": "Find the race in an invalidation sequence that keeps stale data."
+        "title": "Wide-column stores: partition keys and sort keys",
+        "objective": "Design partition and sort keys for three access patterns. Find a hot-partition defect."
       },
       {
         "id": "10.4",
-        "title": "Stampedes and hot keys",
-        "objective": "Predict database load after a hot key expires. Select a protection."
+        "title": "Secondary indexes, conditional writes, and throttling",
+        "objective": "Find a read-modify-write with no condition expression, and predict a stale read from a secondary index and a throttle from capacity limits."
       },
       {
         "id": "10.5",
-        "title": "Eviction and memory sizing",
-        "objective": "Calculate cache memory for a working set. Select an eviction policy."
+        "title": "Search engines and inverted indexes",
+        "objective": "Identify when search needs a separate engine. State the index lag that follows."
       },
       {
         "id": "10.6",
-        "title": "Cache failure modes",
-        "objective": "Predict system behavior when the cache fails. Find a missing fallback limit."
+        "title": "Time-series stores: retention and downsampling",
+        "objective": "Select retention and downsampling rules for a metric set, and predict the relative storage size they give."
+      },
+      {
+        "id": "10.7",
+        "title": "OLTP, OLAP, and analytics stores",
+        "objective": "Find an analytics query that runs on the primary database. Select a better store."
+      },
+      {
+        "id": "10.8",
+        "title": "Store selection",
+        "objective": "Compare five stores by access pattern, consistency, scale, and relative cost, and write the decision."
       }
     ]
   },
   {
     "id": "M11",
     "level": 2,
-    "title": "Asynchronous messaging",
-    "outcome": "You predict duplicates, loss, and reordering in a message flow, and you find consumer defects.",
+    "title": "Caching",
+    "outcome": "You select a cache strategy, predict stale data and overload failures, and find cache keys that leak data.",
     "prerequisites": [
-      "M06",
-      "M08"
+      "M05",
+      "M07"
     ],
     "lessons": [
       {
         "id": "11.1",
-        "title": "Queues, streams, and pub/sub",
-        "objective": "Select a queue, a stream, or a topic for four use cases."
+        "title": "Cache layers and cache keys",
+        "objective": "Label the cache layers on a request path, and find a cache key that serves one user's data to another user."
       },
       {
         "id": "11.2",
-        "title": "Delivery semantics",
-        "objective": "Predict duplicate and lost messages when a consumer acknowledges before or after work."
+        "title": "Strategies: cache-aside, read-through, write-through, write-behind",
+        "objective": "Select a strategy for three workloads. State the staleness or data-loss risk."
       },
       {
         "id": "11.3",
-        "title": "Idempotent consumers",
-        "objective": "Find the defect in a consumer that is not idempotent. Write a fix."
+        "title": "Invalidation and TTLs",
+        "objective": "Find the race in an invalidation sequence that keeps stale data."
       },
       {
         "id": "11.4",
-        "title": "Ordering, partitions, and consumer groups",
-        "objective": "Predict message order across partitions. Find a partition-key defect."
+        "title": "Stampedes and hot keys",
+        "objective": "Predict database load after a hot key expires. Select a protection."
       },
       {
         "id": "11.5",
-        "title": "Visibility timeouts, retries, and dead-letter queues",
-        "objective": "Find a visibility-timeout defect. Design a dead-letter policy with alerts."
+        "title": "Eviction and memory sizing",
+        "objective": "Calculate cache memory for a working set. Select an eviction policy."
       },
       {
         "id": "11.6",
-        "title": "The dual-write problem and the outbox pattern",
-        "objective": "Find the dual-write defect in an agent design. Replace it with an outbox."
-      },
-      {
-        "id": "11.7",
-        "title": "Sagas and compensation",
-        "objective": "Order the steps and compensations of a saga for a multi-service order flow."
-      },
-      {
-        "id": "11.8",
-        "title": "Backlog, lag, and consumer scaling",
-        "objective": "Calculate the time to drain a backlog from arrival rate and consumer throughput."
+        "title": "Cache failure modes",
+        "objective": "Predict system behavior when the cache fails. Find a missing fallback limit."
       }
     ]
   },
   {
     "id": "M12",
     "level": 2,
-    "title": "Background jobs and scheduling",
-    "outcome": "You find duplicate-run, retry, and resume defects in job systems.",
+    "title": "Asynchronous messaging",
+    "outcome": "You predict duplicates, loss, and reordering in a message flow, and you find producer, consumer, and event-contract defects.",
     "prerequisites": [
-      "M11"
+      "M06",
+      "M09"
     ],
     "lessons": [
       {
         "id": "12.1",
-        "title": "Job queues and workers",
-        "objective": "Identify which work must move to a background job, and why."
+        "title": "Queues, streams, and pub/sub",
+        "objective": "Select a queue, a stream, or a topic for four use cases."
       },
       {
         "id": "12.2",
-        "title": "Retries, timeouts, and poison jobs",
-        "objective": "Find a retry policy that repeats a non-idempotent side effect."
+        "title": "Delivery semantics",
+        "objective": "Predict duplicate and lost messages when a consumer acknowledges before or after work."
       },
       {
         "id": "12.3",
-        "title": "Scheduled jobs in distributed systems",
-        "objective": "Find the defect when a cron job runs on every instance."
+        "title": "Producer and broker durability",
+        "objective": "Find producer and topic settings, such as acks and in-sync replicas, that lose acknowledged messages, and state what an exactly-once claim covers end to end."
       },
       {
         "id": "12.4",
-        "title": "Run a job once: locks and leader election",
-        "objective": "Select a mechanism that prevents two workers from running the same job."
+        "title": "Idempotent consumers",
+        "objective": "Find the defect in a consumer that is not idempotent, and state the fix: a dedupe record, a unique constraint, or a conditional write."
       },
       {
         "id": "12.5",
-        "title": "Long-running jobs: checkpoints and resume",
-        "objective": "Design checkpoints for a backfill job so it resumes after a crash."
+        "title": "Ordering, partitions, and consumer groups",
+        "objective": "Predict message order across partitions. Find a partition-key defect."
+      },
+      {
+        "id": "12.6",
+        "title": "Visibility timeouts, retries, and dead-letter queues",
+        "objective": "Find a visibility-timeout defect. Design a dead-letter policy with alerts."
+      },
+      {
+        "id": "12.7",
+        "title": "The dual-write problem and the outbox pattern",
+        "objective": "Find the dual-write defect in an agent design. Replace it with an outbox."
+      },
+      {
+        "id": "12.8",
+        "title": "Backlog, lag, and consumer scaling",
+        "objective": "Calculate the time to drain a backlog from arrival rate and consumer throughput."
+      },
+      {
+        "id": "12.9",
+        "title": "Event contracts and schema evolution",
+        "objective": "Classify eight event schema changes as safe or breaking for old consumers, new consumers, and replay, and select a compatibility mode."
       }
     ]
   },
   {
     "id": "M13",
     "level": 2,
-    "title": "Authentication and authorization",
-    "outcome": "You find identity, token, and access-control defects in agent-written services.",
+    "title": "Background jobs, scheduling, and workflows",
+    "outcome": "You find duplicate-run, retry, and resume defects in job systems, and you select an orchestration model for multi-step flows.",
     "prerequisites": [
-      "M06"
+      "M12"
     ],
     "lessons": [
       {
         "id": "13.1",
-        "title": "Authentication and authorization; sessions and tokens",
-        "objective": "Compare server sessions and bearer tokens for revocation, scale, and risk."
+        "title": "Job queues and workers",
+        "objective": "Identify which work must move to a background job, and why."
       },
       {
         "id": "13.2",
-        "title": "OAuth 2.0 flows and OIDC",
-        "objective": "Select the correct OAuth flow for four client types. Find a flow misuse."
+        "title": "Retries, attempt limits, and poison jobs",
+        "objective": "Find a job retry policy with no attempt limit, or one that repeats a non-idempotent side effect."
       },
       {
         "id": "13.3",
-        "title": "JWT pitfalls",
-        "objective": "Find five JWT validation defects in agent code."
+        "title": "Scheduled jobs in distributed systems",
+        "objective": "Find the defect when a cron job runs on every instance."
       },
       {
         "id": "13.4",
-        "title": "Authorization models: RBAC, ABAC, ReBAC",
-        "objective": "Find an object-level authorization defect (BOLA) in an agent-written handler."
+        "title": "Run a job once with the database",
+        "objective": "Select a unique run record, a SKIP LOCKED row lock, or an advisory lock so that one job runs once per period."
       },
       {
         "id": "13.5",
-        "title": "Service-to-service authentication",
-        "objective": "Select a workload identity method. Find a shared static credential."
+        "title": "Long-running jobs: checkpoints and resume",
+        "objective": "Find the defect that runs a resumed export job twice or skips work after a crash."
       },
       {
         "id": "13.6",
-        "title": "Secrets management",
-        "objective": "Find secret-handling defects in config, logs, and CI files. Select a secret store with rotation."
-      },
-      {
-        "id": "13.7",
-        "title": "Password storage and account protection",
-        "objective": "Find password-storage defects. Select the hash algorithm and its parameters."
+        "title": "Sagas: orchestration and choreography",
+        "objective": "Select a workflow engine or choreography for a multi-step flow, and order its steps and compensations."
       }
     ]
   },
   {
     "id": "M14",
     "level": 2,
-    "title": "Containers",
-    "outcome": "You review container images and runtime limits for security, size, and stability.",
+    "title": "Authentication and authorization",
+    "outcome": "You find identity, token, access-control, and secret defects in agent-written services.",
     "prerequisites": [
-      "M02"
+      "M06",
+      "M07"
     ],
     "lessons": [
       {
         "id": "14.1",
-        "title": "Images, layers, and build cache",
-        "objective": "Find layer-order defects that slow builds or leak secrets into a layer."
+        "title": "Authentication and authorization; sessions and tokens",
+        "objective": "Compare server sessions and bearer tokens for revocation and risk, and find a CORS or cookie-attribute defect in a server config."
       },
       {
         "id": "14.2",
-        "title": "Registries, tags, and digests",
-        "objective": "Identify why a mutable tag causes non-reproducible deploys. Select digest pinning."
+        "title": "OAuth 2.0 and OIDC: the server view",
+        "objective": "Select authorization code with PKCE or client credentials for four clients, and find a flow misuse."
       },
       {
         "id": "14.3",
-        "title": "Runtime isolation: namespaces and cgroups",
-        "objective": "Identify what a container isolates and what it shares with the host."
+        "title": "JWT pitfalls",
+        "objective": "Find five JWT validation defects in agent code, including an ID token used as an API access token."
       },
       {
         "id": "14.4",
-        "title": "CPU and memory limits",
-        "objective": "Predict CPU throttling and OOM kills from limits and usage graphs."
+        "title": "Authorization models: RBAC, ABAC, ReBAC",
+        "objective": "Select an authorization model for three product requirements, and give the trade-off."
       },
       {
         "id": "14.5",
-        "title": "Image security and minimal images",
-        "objective": "Find five defects in an agent-written Dockerfile."
+        "title": "Enforce authorization in the service",
+        "objective": "Find a missing object, function, or tenant check in an agent-written handler and its query."
+      },
+      {
+        "id": "14.6",
+        "title": "Service-to-service authentication",
+        "objective": "Select mTLS or short-lived signed tokens for service calls, and find a shared static credential."
+      },
+      {
+        "id": "14.7",
+        "title": "Secrets management and rotation",
+        "objective": "Find secret-handling defects in config, logs, and CI files, and order a dual-credential rotation with no downtime."
+      },
+      {
+        "id": "14.8",
+        "title": "Password storage and account protection",
+        "objective": "Find password-storage defects. Select the hash algorithm and its parameters."
       }
     ]
   },
   {
     "id": "M15",
     "level": 2,
-    "title": "Cloud foundations",
-    "outcome": "You review cloud network and identity config for exposure and blast radius.",
+    "title": "Containers",
+    "outcome": "You review container images, runtime limits, and new dependencies for security, size, and stability.",
     "prerequisites": [
-      "M03",
-      "M13"
+      "M02"
     ],
     "lessons": [
       {
         "id": "15.1",
-        "title": "Regions, zones, and failure domains",
-        "objective": "Find a single-zone dependency in an architecture diagram."
+        "title": "Images, layers, and build cache",
+        "objective": "Find layer-order defects that slow builds or leak secrets into a layer."
       },
       {
         "id": "15.2",
-        "title": "Shared responsibility",
-        "objective": "Classify ten security tasks as provider or customer tasks for three service types."
+        "title": "Registries, tags, and digests",
+        "objective": "Identify why a mutable tag causes non-reproducible deploys. Select digest pinning."
       },
       {
         "id": "15.3",
-        "title": "IAM: principals, policies, roles",
-        "objective": "Find over-broad permissions in an agent-written IAM policy."
+        "title": "Runtime isolation: namespaces and cgroups",
+        "objective": "Identify what a container isolates and what it shares with the host."
       },
       {
         "id": "15.4",
-        "title": "VPC, subnets, and route tables",
-        "objective": "Identify public and private subnets from route tables. Find a database in a public subnet."
+        "title": "CPU and memory limits",
+        "objective": "Predict CPU throttling from the CFS quota, and find a runtime heap size larger than the container memory limit."
       },
       {
         "id": "15.5",
-        "title": "Security groups and network ACLs",
-        "objective": "Find an over-open ingress rule. Write the minimum rule set for a three-tier service."
+        "title": "Image security and minimal images",
+        "objective": "Find five defects, including a root user, in an agent-written Dockerfile."
       },
       {
         "id": "15.6",
-        "title": "NAT, egress, and private connectivity",
-        "objective": "Select private endpoints to remove NAT traffic. Estimate the cost change."
-      },
-      {
-        "id": "15.7",
-        "title": "Accounts and environments",
-        "objective": "Identify the blast-radius risk when one account holds all environments."
+        "title": "Dependencies that agents add",
+        "objective": "Evaluate five new dependencies in an agent pull request, and reject those with name, maintenance, install-script, or registry risk."
       }
     ]
   },
   {
     "id": "M16",
-    "level": 3,
-    "title": "Distributed systems I: failure, time, and retries",
-    "outcome": "You predict system behavior under partial failure, and you find timeout and retry defects.",
-    "prerequisites": [],
+    "level": 2,
+    "title": "Cloud foundations I: regions, identity, accounts, and pricing",
+    "outcome": "You predict IAM decisions, find trust and escalation defects, design an account structure, and calculate service cost from pricing units.",
+    "prerequisites": [
+      "M03",
+      "M14"
+    ],
     "lessons": [
       {
         "id": "16.1",
-        "title": "Failure models",
-        "objective": "Classify the failures in five incident descriptions."
+        "title": "Regions, zones, and failure domains",
+        "objective": "Find a single-zone dependency in an architecture diagram."
       },
       {
         "id": "16.2",
-        "title": "Partial failure and the meaning of a timeout",
-        "objective": "Predict the possible server states after a client timeout."
+        "title": "Shared responsibility",
+        "objective": "Classify ten security tasks as provider or customer tasks for three service types."
       },
       {
         "id": "16.3",
-        "title": "Timeouts and deadlines across hops",
-        "objective": "Set timeout budgets for a three-hop call chain with deadline propagation."
+        "title": "IAM policy evaluation",
+        "objective": "Predict allow or deny for five requests from identity, resource, permission-boundary, and organization guardrail policies, including explicit deny."
       },
       {
         "id": "16.4",
-        "title": "Retries, exponential backoff, and jitter",
-        "objective": "Calculate retry amplification in a three-layer call chain. Find a retry-storm defect."
+        "title": "Roles, trust, and privilege escalation",
+        "objective": "Find a wide trust policy, a missing external ID, and a PassRole escalation path in an agent-written IAM config."
       },
       {
         "id": "16.5",
-        "title": "Retry budgets and retryable errors",
-        "objective": "Classify errors as retryable or not. Find a retry of a non-idempotent call."
+        "title": "Accounts, organizations, and guardrails",
+        "objective": "Design an account structure with separate production, logging, and security accounts, and find a guardrail that blocks a needed action."
       },
       {
         "id": "16.6",
-        "title": "Clocks: wall, monotonic, skew, logical",
-        "objective": "Find a defect that uses wall-clock time to order events or measure durations."
-      },
-      {
-        "id": "16.7",
-        "title": "Distributed locks, leases, and fencing tokens",
-        "objective": "Find the defect in a lock without a fencing token after a process pause."
+        "title": "How cloud services charge",
+        "objective": "Calculate a service's monthly cost from its pricing units, and predict which bill line grows fastest when traffic doubles."
       }
     ]
   },
   {
     "id": "M17",
-    "level": 3,
-    "title": "Distributed systems II: replication, consistency, consensus",
-    "outcome": "You select replication and consistency models, and you predict the anomalies each one permits.",
+    "level": 2,
+    "title": "Cloud foundations II: networks and private connectivity",
+    "outcome": "You review cloud network config for exposure, address planning, egress cost, and private connectivity.",
     "prerequisites": [
+      "M11",
+      "M12",
       "M16"
     ],
     "lessons": [
       {
         "id": "17.1",
-        "title": "Replication: single-leader, multi-leader, leaderless",
-        "objective": "Compare replication models for write availability and conflict risk."
+        "title": "VPC, subnets, route tables, and IP planning",
+        "objective": "Identify public and private subnets from route tables, and plan non-overlapping CIDR blocks with room for container IP growth."
       },
       {
         "id": "17.2",
-        "title": "Synchronous and asynchronous replication; lag",
-        "objective": "Predict a read-your-writes failure from replica lag."
+        "title": "Security groups and network ACLs",
+        "objective": "Find an over-open ingress rule. Write the minimum rule set for a three-tier service."
       },
       {
         "id": "17.3",
-        "title": "Consistency models",
-        "objective": "Classify the consistency that a history of reads and writes shows."
+        "title": "NAT and egress control",
+        "objective": "Find unrestricted egress in a network design, and estimate the NAT data cost for a monthly volume."
       },
       {
         "id": "17.4",
-        "title": "CAP and PACELC",
-        "objective": "Classify five systems by PACELC behavior. Select a model for a requirement."
+        "title": "Private endpoints, private DNS, and network links",
+        "objective": "Find a DNS setting that sends endpoint traffic to the public path, and select peering or a transit hub for five networks."
       },
       {
         "id": "17.5",
-        "title": "Quorums",
-        "objective": "Calculate if R + W > N gives read-write overlap for given settings."
+        "title": "Terraform: read a plan",
+        "objective": "Read a plan output. Find an unintended destroy."
       },
       {
         "id": "17.6",
-        "title": "Consensus and Raft (concept level)",
-        "objective": "Order the steps of a Raft leader election. Identify why clusters use odd node counts."
-      },
-      {
-        "id": "17.7",
-        "title": "Partitioning: range, hash, consistent hashing",
-        "objective": "Predict data movement when a node is added, for hash and consistent hashing."
-      },
-      {
-        "id": "17.8",
-        "title": "Conflict resolution",
-        "objective": "Find data loss from last-write-wins with clock skew."
+        "title": "Review: a small service end to end",
+        "objective": "Review an agent design for a small service (API, database, cache, queue, network config) with no location hint, and report each defect with severity."
       }
     ]
   },
   {
     "id": "M18",
     "level": 3,
-    "title": "Data at scale",
-    "outcome": "You plan scale-out and schema changes with no downtime and no data loss.",
-    "prerequisites": [
-      "M08",
-      "M17"
-    ],
+    "title": "Distributed systems I: failure, time, and retries",
+    "outcome": "You predict system behavior under partial failure, and you find deadline, retry-amplification, clock, and lock defects.",
+    "prerequisites": [],
     "lessons": [
       {
         "id": "18.1",
-        "title": "Read replicas and read routing",
-        "objective": "Find a read-after-write defect from reads sent to replicas."
+        "title": "Failure models and partial failure",
+        "objective": "Classify the failures in five incident descriptions."
       },
       {
         "id": "18.2",
-        "title": "Sharding strategies and shard keys",
-        "objective": "Select a shard key for a multi-tenant workload. Find a cross-shard query problem."
+        "title": "Timeouts and deadlines across hops",
+        "objective": "Set timeout budgets for a three-hop call chain with deadline propagation."
       },
       {
         "id": "18.3",
-        "title": "Resharding and hot shards",
-        "objective": "Order the steps of a shard split with no downtime."
+        "title": "Retry amplification across layers",
+        "objective": "Calculate retry amplification in a three-layer call chain, and find a retry-storm defect."
       },
       {
         "id": "18.4",
-        "title": "Zero-downtime schema migrations: expand and contract",
-        "objective": "Order a column rename as expand, migrate, and contract steps. Find a migration that locks a table."
+        "title": "Retry budgets and retryable errors",
+        "objective": "Classify errors as retryable or not, and set a retry budget for a client."
       },
       {
         "id": "18.5",
-        "title": "Backfills at scale",
-        "objective": "Design a backfill with batches, throttling, and checkpoints."
+        "title": "Clocks: wall, monotonic, skew, logical",
+        "objective": "Find a defect that uses wall-clock time to order events or measure durations."
       },
       {
         "id": "18.6",
-        "title": "Change data capture",
-        "objective": "Select CDC or dual writes. Identify CDC failure modes."
-      },
-      {
-        "id": "18.7",
-        "title": "Multi-tenant data isolation",
-        "objective": "Compare silo, bridge, and pool models for isolation, cost, and noisy-neighbor risk."
+        "title": "Distributed locks, leases, and fencing tokens",
+        "objective": "Find the defect in a TTL lock without a fencing token after a process pause, and add the fencing check."
       }
     ]
   },
   {
     "id": "M19",
     "level": 3,
-    "title": "Compute models",
-    "outcome": "You select a compute model for a workload, with its scale, latency, and cost trade-offs.",
+    "title": "Distributed systems II: replication, consistency, consensus",
+    "outcome": "You select replication and consistency models, and you predict the anomalies and failover data loss each one permits.",
     "prerequisites": [
-      "M14",
-      "M15"
+      "M18"
     ],
     "lessons": [
       {
         "id": "19.1",
-        "title": "Virtual machines and autoscaling groups",
-        "objective": "Identify the scale-out delay of VM autoscaling and its effect on a traffic spike."
+        "title": "Replication: single-leader, multi-leader, leaderless",
+        "objective": "Compare replication models for write availability and conflict risk."
       },
       {
         "id": "19.2",
-        "title": "Containers on managed orchestration",
-        "objective": "Compare VM and container deploys for density, start time, and operations load."
+        "title": "Synchronous and asynchronous replication; lag",
+        "objective": "Predict a read-your-writes failure from replica lag, and state the lag as WAL that the replica has not applied."
       },
       {
         "id": "19.3",
-        "title": "Serverless functions: execution and concurrency",
-        "objective": "Predict throttling from concurrency limits and request duration."
+        "title": "Consistency models and session guarantees",
+        "objective": "Identify the guarantee each of four user flows needs, and find the flow where the store setting gives less."
       },
       {
         "id": "19.4",
-        "title": "Cold starts",
-        "objective": "Identify cold-start causes. Select mitigations and state their cost."
+        "title": "CAP and PACELC",
+        "objective": "Select latency or consistency for a requirement in normal operation and in a partition, and state the user-visible effect."
       },
       {
         "id": "19.5",
-        "title": "Serverless and relational databases",
-        "objective": "Find the connection-exhaustion defect when functions connect directly to a database."
+        "title": "Quorums",
+        "objective": "Calculate if R + W > N gives read-write overlap for given settings."
       },
       {
         "id": "19.6",
-        "title": "Selecting a compute model",
-        "objective": "Select a compute model for four workloads. Write the trade-off."
+        "title": "Consensus and Raft (concept level)",
+        "objective": "Order the steps of a Raft leader election. Identify why clusters use odd node counts."
+      },
+      {
+        "id": "19.7",
+        "title": "Conflict resolution",
+        "objective": "Find data loss from last-write-wins with clock skew."
+      },
+      {
+        "id": "19.8",
+        "title": "Leader failover: lost writes and split brain",
+        "objective": "Predict which acknowledged writes an asynchronous failover loses, and find a failover design that has no fencing."
       }
     ]
   },
   {
     "id": "M20",
     "level": 3,
-    "title": "Kubernetes operations",
-    "outcome": "You review Kubernetes manifests, and you diagnose common workload failures.",
+    "title": "Compute models",
+    "outcome": "You select a compute model for a workload, with its scale, latency, and cost trade-offs.",
     "prerequisites": [
-      "M19"
+      "M15",
+      "M16",
+      "M17"
     ],
     "lessons": [
       {
         "id": "20.1",
-        "title": "Pod, Deployment, Service, Ingress",
-        "objective": "Label the objects on a diagram. Trace a request to a Pod."
+        "title": "Virtual machines and autoscaling groups",
+        "objective": "Select a scaling policy and a warm pool for a spike profile, and state the scale-out delay of VM autoscaling."
       },
       {
         "id": "20.2",
-        "title": "Requests, limits, and scheduling",
-        "objective": "Find a Pod spec with missing requests or bad limits. Predict the scheduling and eviction effect."
+        "title": "Serverless functions: execution and concurrency",
+        "objective": "Predict throttling from concurrency limits and duration, and find a queue-triggered function where one bad message retries the full batch."
       },
       {
         "id": "20.3",
-        "title": "Probes: liveness, readiness, startup",
-        "objective": "Find a probe defect that causes a restart loop or traffic to an unready Pod."
+        "title": "Cold starts",
+        "objective": "Identify cold-start causes. Select mitigations and state their cost."
       },
       {
         "id": "20.4",
-        "title": "Rolling updates, disruption budgets, termination",
-        "objective": "Order the Pod termination sequence. Find a defect that drops requests."
+        "title": "Serverless and relational databases",
+        "objective": "Find the connection-exhaustion defect when functions connect directly to a database."
       },
       {
         "id": "20.5",
-        "title": "Autoscaling: HPA and cluster autoscaler",
-        "objective": "Predict scale-out time. Find an HPA defect."
+        "title": "Instance types, burstable credits, and spot interruptions",
+        "objective": "Predict latency when CPU credits run out under steady load, and find a spot workload that loses work on interruption."
       },
       {
         "id": "20.6",
-        "title": "Config, secrets, and RBAC in the cluster",
-        "objective": "Find over-broad RBAC and plain-text secret defects in manifests."
-      },
-      {
-        "id": "20.7",
-        "title": "Workload failure drill",
-        "objective": "Diagnose CrashLoopBackOff, Pending, and OOMKilled states from events and logs."
+        "title": "Selecting a compute model",
+        "objective": "Compare VMs, containers, and serverless for density, start time, operations load, and cost, and select one for four workloads."
       }
     ]
   },
@@ -914,9 +954,11 @@ export const CATALOG: CatalogModule[] = [
     "id": "M21",
     "level": 3,
     "title": "Storage and managed services",
-    "outcome": "You select storage and managed services, and you verify their recovery, encryption, and limits.",
+    "outcome": "You select storage and managed services, and you verify their recovery, encryption, performance limits, and quotas.",
     "prerequisites": [
-      "M15"
+      "M16",
+      "M17",
+      "M19"
     ],
     "lessons": [
       {
@@ -927,7 +969,7 @@ export const CATALOG: CatalogModule[] = [
       {
         "id": "21.2",
         "title": "Object storage: lifecycle, access, presigned URLs",
-        "objective": "Find a public bucket or a long-lived presigned URL defect."
+        "objective": "Find a public bucket, a bucket policy with principal '*' and a weak condition, or a long-lived presigned URL."
       },
       {
         "id": "21.3",
@@ -937,7 +979,7 @@ export const CATALOG: CatalogModule[] = [
       {
         "id": "21.4",
         "title": "Backups, snapshots, and point-in-time recovery",
-        "objective": "Calculate data loss for a backup schedule. Identify an untested restore."
+        "objective": "Calculate data loss for a backup schedule with WAL archiving, and identify an untested restore."
       },
       {
         "id": "21.5",
@@ -946,507 +988,789 @@ export const CATALOG: CatalogModule[] = [
       },
       {
         "id": "21.6",
-        "title": "Managed-service quotas and limits",
-        "objective": "Find a design that exceeds a managed-service quota."
+        "title": "Managed-service quotas and the managed-or-self-managed decision",
+        "objective": "Compare managed and self-managed options by operations load, limits, cost, and exit cost, and find a quota that a design exceeds."
+      },
+      {
+        "id": "21.7",
+        "title": "Storage performance limits: IOPS, burst, and throttling",
+        "objective": "Predict database latency from IOPS limits and burst-balance graphs, and select on-demand or provisioned capacity for two traffic shapes."
       }
     ]
   },
   {
     "id": "M22",
     "level": 3,
-    "title": "Performance and capacity",
-    "outcome": "You estimate load and capacity, and you find the bottleneck from metrics.",
+    "title": "Kubernetes operations",
+    "outcome": "You review Kubernetes manifests for scheduling, placement, and workload security, and you diagnose common workload failures.",
     "prerequisites": [
-      "M16"
+      "M20",
+      "M21"
     ],
     "lessons": [
       {
         "id": "22.1",
-        "title": "Latency percentiles",
-        "objective": "Calculate p50, p95, and p99 from a sample. Identify why the average hides tail latency."
+        "title": "Pod, Deployment, Service, Ingress",
+        "objective": "Label the objects on a diagram. Trace a request to a Pod."
       },
       {
         "id": "22.2",
-        "title": "Tail latency in fan-out",
-        "objective": "Calculate the probability that a fan-out request hits a slow backend."
+        "title": "Requests, limits, QoS, and scheduling",
+        "objective": "Find a Pod spec with missing requests or bad limits, and predict its QoS class and eviction order."
       },
       {
         "id": "22.3",
-        "title": "Little's Law and utilization",
-        "objective": "Calculate concurrency from throughput and latency. Predict latency as utilization approaches 100%."
+        "title": "Probes: liveness, readiness, startup",
+        "objective": "Find a probe defect that causes a restart loop or traffic to an unready Pod."
       },
       {
         "id": "22.4",
-        "title": "Back-of-envelope estimation",
-        "objective": "Estimate peak QPS, yearly storage, and bandwidth for a product."
+        "title": "Rolling updates, disruption budgets, termination",
+        "objective": "Order the Pod termination sequence, and predict the reconnect load when a rolling deploy closes long-lived connections."
       },
       {
         "id": "22.5",
-        "title": "Load testing",
-        "objective": "Find defects in a load-test plan (coordinated omission, warm caches, unrealistic data)."
+        "title": "Autoscaling: HPA and cluster autoscaler",
+        "objective": "Predict scale-out time. Find an HPA defect."
       },
       {
         "id": "22.6",
-        "title": "Capacity planning and headroom",
-        "objective": "Calculate the instance count for a target load with N+1 and headroom."
+        "title": "Config, secrets, and pod identity",
+        "objective": "Find a plain-text secret and a workload that uses the node role, and select an external secret sync and a per-workload identity."
       },
       {
         "id": "22.7",
-        "title": "Bottleneck analysis with USE and RED",
-        "objective": "Apply the USE method to identify the saturated resource from metrics."
+        "title": "Placement and zone failure",
+        "objective": "Find a manifest whose replicas can all land in one zone, and predict Pod scheduling after a zone loss with zonal volumes."
+      },
+      {
+        "id": "22.8",
+        "title": "RBAC, pod security, and network policy",
+        "objective": "Find three workload-security defects in agent-written manifests, and state the lateral-movement path that each one opens."
+      },
+      {
+        "id": "22.9",
+        "title": "Workload failure drill",
+        "objective": "Diagnose CrashLoopBackOff, Pending, and OOMKilled states from events and logs."
       }
     ]
   },
   {
     "id": "M23",
     "level": 3,
-    "title": "Observability",
-    "outcome": "You specify the telemetry a service must emit, and you find gaps that block diagnosis.",
+    "title": "Data at scale",
+    "outcome": "You plan scale-out and schema changes with no downtime and no data loss, and you enforce tenant isolation in each layer.",
     "prerequisites": [
-      "M22"
+      "M09",
+      "M14",
+      "M19",
+      "M21"
     ],
     "lessons": [
       {
         "id": "23.1",
-        "title": "Structured logs",
-        "objective": "Find logging defects: no correlation ID, personal data in logs, unstructured text, volume cost."
+        "title": "Read replicas and read routing",
+        "objective": "Find a read-after-write defect from reads sent to replicas."
       },
       {
         "id": "23.2",
-        "title": "Metrics: counters, gauges, histograms",
-        "objective": "Select the metric type for five signals. Find a cardinality defect."
+        "title": "Sharding, shard keys, and secondary indexes",
+        "objective": "Select a shard key and a local or global secondary index for three queries, and predict the stale read a global index causes."
       },
       {
         "id": "23.3",
-        "title": "Distributed tracing and context propagation",
-        "objective": "Find a broken trace caused by missing context propagation across a queue."
+        "title": "Partitioning schemes, resharding, and hot shards",
+        "objective": "Predict data movement for hash and consistent hashing when a node joins, and order the steps of a shard split."
       },
       {
         "id": "23.4",
-        "title": "OpenTelemetry: SDK, collector, exporters",
-        "objective": "Label the components on a pipeline diagram. Select a sampling strategy."
+        "title": "Zero-downtime schema migrations: expand and contract",
+        "objective": "Order a column rename as expand, migrate, and contract steps. Find a migration that locks a table."
       },
       {
         "id": "23.5",
-        "title": "Service dashboards",
-        "objective": "Design a service dashboard with RED metrics and dependency panels."
+        "title": "Backfills at scale",
+        "objective": "Write a backfill spec with batch size, a replica-lag throttle, checkpoints, and acceptance checks, so the job resumes after a crash."
       },
       {
         "id": "23.6",
-        "title": "Alert design",
-        "objective": "Find alert defects. Rewrite cause-based alerts as symptom-based alerts."
+        "title": "Change data capture",
+        "objective": "Find the step in a CDC design that loses or duplicates rows at snapshot handoff, connector restart, or schema change."
+      },
+      {
+        "id": "23.7",
+        "title": "Multi-tenant data isolation",
+        "objective": "Compare silo, bridge, and pool models for isolation, cost, and noisy-neighbor risk."
+      },
+      {
+        "id": "23.8",
+        "title": "Enforce tenant isolation in each layer",
+        "objective": "Find four cross-tenant leak paths in an agent-written pool-model service: query, cache key, background job, and object path."
       }
     ]
   },
   {
     "id": "M24",
     "level": 3,
-    "title": "Reliability engineering",
-    "outcome": "You set reliability targets, and you select the patterns that keep a system inside them.",
+    "title": "Performance and capacity",
+    "outcome": "You estimate load and capacity, and you find the bottleneck from metrics.",
     "prerequisites": [
-      "M16",
-      "M23"
+      "M18",
+      "M19"
     ],
     "lessons": [
       {
         "id": "24.1",
-        "title": "SLIs, SLOs, and error budgets",
-        "objective": "Write an SLI and an SLO for an API. Calculate the monthly error budget."
+        "title": "Latency percentiles",
+        "objective": "Find where an agent averages percentiles across hosts, and state the error."
       },
       {
         "id": "24.2",
-        "title": "Burn-rate alerts",
-        "objective": "Calculate a burn rate. Select multi-window alert thresholds."
+        "title": "Tail latency in fan-out",
+        "objective": "Calculate the probability that a fan-out request hits a slow backend."
       },
       {
         "id": "24.3",
-        "title": "Circuit breakers and bulkheads",
-        "objective": "Predict system behavior with and without a circuit breaker when a dependency slows down."
+        "title": "Utilization and queueing",
+        "objective": "Predict queue growth and latency when utilization goes from 70% to 95%."
       },
       {
         "id": "24.4",
-        "title": "Rate limiting and load shedding",
-        "objective": "Select a rate-limit algorithm and a shedding priority."
+        "title": "Storage, bandwidth, and fan-out estimates",
+        "objective": "Estimate three-year storage with replication and index overhead, and the bandwidth of a request with fan-out."
       },
       {
         "id": "24.5",
-        "title": "Backpressure and bounded queues",
-        "objective": "Find an unbounded queue. Predict its failure under overload."
+        "title": "Load testing",
+        "objective": "Find defects in a load-test plan (coordinated omission, warm caches, unrealistic data)."
       },
       {
         "id": "24.6",
-        "title": "Graceful degradation and fallbacks",
-        "objective": "Design fallbacks for three dependencies. Find a fallback that adds load."
+        "title": "Capacity planning and headroom",
+        "objective": "Calculate the instance count with N+1 and headroom, and reject a capacity claim above realistic component throughput."
       },
       {
         "id": "24.7",
-        "title": "Disaster recovery: RPO, RTO, strategies",
-        "objective": "Select a DR strategy for an RPO, RTO, and cost target."
-      },
-      {
-        "id": "24.8",
-        "title": "Metastable failures and retry storms",
-        "objective": "Identify a metastable failure from metrics. Select the recovery actions."
+        "title": "Bottleneck analysis with USE and RED",
+        "objective": "Apply the USE method to identify the saturated resource from metrics."
       }
     ]
   },
   {
     "id": "M25",
     "level": 3,
-    "title": "Infrastructure as code and CI/CD",
-    "outcome": "You review infrastructure changes and release plans for safe apply, safe deploy, and safe rollback.",
+    "title": "Observability",
+    "outcome": "You specify the telemetry, dashboards, alerts, and runbooks a service needs, and you find gaps that block diagnosis.",
     "prerequisites": [
-      "M15",
-      "M20"
+      "M24"
     ],
     "lessons": [
       {
         "id": "25.1",
-        "title": "Terraform: state, plan, apply, modules",
-        "objective": "Read a plan output. Find an unintended destroy."
+        "title": "Structured logs",
+        "objective": "Find logging defects: no correlation ID, personal data in logs, unstructured text, volume cost."
       },
       {
         "id": "25.2",
-        "title": "State management and drift",
-        "objective": "Find state defects: local state, no lock, secrets in state. Select a remote backend with locking."
+        "title": "Metrics: counters, gauges, histograms",
+        "objective": "Select the metric type for five signals. Find a cardinality defect."
       },
       {
         "id": "25.3",
-        "title": "CI/CD pipelines and artifact promotion",
-        "objective": "Find pipeline defects: rebuild per environment, no test gate, long-lived credentials."
+        "title": "Distributed tracing and context propagation",
+        "objective": "Find a broken trace caused by missing context propagation across a queue."
       },
       {
         "id": "25.4",
-        "title": "Deploy strategies: rolling, blue/green, canary",
-        "objective": "Select a deploy strategy for a risk profile. Define canary abort criteria."
+        "title": "OpenTelemetry: SDK, collector, exporters",
+        "objective": "Label the components on a pipeline diagram. Select a sampling strategy."
       },
       {
         "id": "25.5",
-        "title": "Feature flags",
-        "objective": "Find flag defects: no safe default, stale flags, remote lookup in the hot path."
+        "title": "Service dashboards",
+        "objective": "Find the missing panels and misleading aggregations, such as an average that hides p99, in an agent-written dashboard."
       },
       {
         "id": "25.6",
-        "title": "Rollback and roll-forward",
-        "objective": "Identify when rollback is not safe. Order a safe recovery."
+        "title": "Alert design",
+        "objective": "Find defects in agent alert rules (no duration, no absent-data alert, wrong aggregation, no runbook link), and rewrite one cause-based alert as a symptom-based alert."
+      },
+      {
+        "id": "25.7",
+        "title": "Runbooks for alerts",
+        "objective": "Write a runbook for one alert with checks, mitigations, and escalation, and find three gaps in an agent-written runbook."
+      },
+      {
+        "id": "25.8",
+        "title": "From alert to incident: declare, mitigate, record",
+        "objective": "Set a severity from impact data, select the first mitigation, and write a timeline and a five-line postmortem for a drill incident."
       }
     ]
   },
   {
     "id": "M26",
     "level": 3,
-    "title": "Testing backend systems",
-    "outcome": "You judge whether a test suite verifies the real risks of a service.",
+    "title": "Reliability engineering",
+    "outcome": "You set reliability targets, and you select the patterns that keep a system inside them, including zone failure and DR.",
     "prerequisites": [
-      "M16"
+      "M18",
+      "M25"
     ],
     "lessons": [
       {
         "id": "26.1",
-        "title": "Test strategy for services",
-        "objective": "Map test types to the risks of a service. Find the gaps."
+        "title": "SLIs, SLOs, and error budgets",
+        "objective": "Write an SLI and SLO for an API and a freshness SLI for a queue pipeline, and calculate the error budget."
       },
       {
         "id": "26.2",
-        "title": "Integration tests with real dependencies",
-        "objective": "Find tests that mock the database and so miss a constraint or transaction defect."
+        "title": "Burn-rate alerts and error-budget policy",
+        "objective": "Calculate a burn rate, select multi-window thresholds, and state the release action when the error budget is spent."
       },
       {
         "id": "26.3",
-        "title": "Contract tests between services",
-        "objective": "Select contract tests for a service pair. Find a breaking change they catch."
+        "title": "Circuit breakers and bulkheads",
+        "objective": "Predict system behavior with and without a circuit breaker when a dependency slows down."
       },
       {
         "id": "26.4",
-        "title": "Testing migrations and data changes",
-        "objective": "Design a test for a schema migration with production-like data volume."
+        "title": "Rate limiting, abuse limits, and load shedding",
+        "objective": "Select a rate-limit algorithm, a limit key, and a shedding priority, and find an OTP flow that limits only by IP."
       },
       {
         "id": "26.5",
-        "title": "Fault injection and chaos experiments",
-        "objective": "Write a chaos experiment with a hypothesis, a blast radius, and an abort condition."
+        "title": "Backpressure and bounded queues",
+        "objective": "Find an unbounded queue. Predict its failure under overload."
       },
       {
         "id": "26.6",
-        "title": "Reviewing agent-written tests",
-        "objective": "Find tests that pass but verify nothing."
+        "title": "Graceful degradation and fallbacks",
+        "objective": "Design fallbacks for three dependencies. Find a fallback that adds load."
+      },
+      {
+        "id": "26.7",
+        "title": "Metastable failures and retry storms",
+        "objective": "Identify a metastable failure from metrics. Select the recovery actions."
+      },
+      {
+        "id": "26.8",
+        "title": "Zone failure: static stability and health checks",
+        "objective": "Find recovery steps that call a control plane during a zone outage, and select a shallow or deep health check."
+      },
+      {
+        "id": "26.9",
+        "title": "Disaster recovery: RPO, RTO, strategies",
+        "objective": "Select a DR strategy for an RPO, RTO, and budget, and reject an RPO-zero claim that uses asynchronous replication."
       }
     ]
   },
   {
     "id": "M27",
-    "level": 4,
-    "title": "Architecture styles and decisions",
-    "outcome": "You select an architecture style for a team and a product, and you record the decision.",
-    "prerequisites": [],
+    "level": 3,
+    "title": "Infrastructure as code and CI/CD",
+    "outcome": "You review infrastructure plans and release plans for safe apply, safe deploy, and safe rollback.",
+    "prerequisites": [
+      "M16",
+      "M17",
+      "M22",
+      "M23",
+      "M26"
+    ],
     "lessons": [
       {
         "id": "27.1",
-        "title": "Monolith and modular monolith",
-        "objective": "Identify module-boundary violations in a modular monolith."
+        "title": "Replacement and identity in Terraform",
+        "objective": "Find three plan changes that replace a stateful resource, and select a lifecycle rule, a moved block, or an import."
       },
       {
         "id": "27.2",
-        "title": "Microservices: costs and preconditions",
-        "objective": "List the operational costs of microservices. Decide if a team meets the preconditions."
+        "title": "State management, drift, and pinning",
+        "objective": "Find state defects and unpinned providers or modules, and split one state file by environment and blast radius."
       },
       {
         "id": "27.3",
-        "title": "Service boundaries and data ownership",
-        "objective": "Find a shared-database defect between services."
+        "title": "CI/CD pipelines and artifact promotion",
+        "objective": "Find pipeline defects, including an OIDC trust condition that lets any repository assume the deploy role."
       },
       {
         "id": "27.4",
-        "title": "Event-driven architecture, event sourcing, CQRS",
-        "objective": "Select when event sourcing fits. Identify its costs."
+        "title": "Deploy strategies: rolling, blue/green, canary",
+        "objective": "Select rolling, blue/green, or canary for two risk profiles, and set canary abort criteria and a rollback trigger."
       },
       {
         "id": "27.5",
-        "title": "Synchronous coupling and availability",
-        "objective": "Calculate the availability of a chain of synchronous dependencies."
+        "title": "Progressive rollout across zones and regions",
+        "objective": "Write a rollout spec across zones and regions with bake times and abort checks, and find a plan that deploys to all zones at once."
       },
       {
         "id": "27.6",
-        "title": "Architecture Decision Records",
-        "objective": "Write an ADR with context, options, decision, and consequences."
+        "title": "Feature flags and config changes",
+        "objective": "Find flag defects and a configuration change that skips the staged rollout."
+      },
+      {
+        "id": "27.7",
+        "title": "Rollback and roll-forward",
+        "objective": "Identify when rollback is not safe. Order a safe recovery."
       }
     ]
   },
   {
     "id": "M28",
-    "level": 4,
-    "title": "Security engineering",
-    "outcome": "You model threats for a system, and you find security defects in agent output.",
-    "prerequisites": [],
+    "level": 3,
+    "title": "Testing backend systems",
+    "outcome": "You judge whether a test suite verifies the real risks of a service.",
+    "prerequisites": [
+      "M18",
+      "M23",
+      "M27"
+    ],
     "lessons": [
       {
         "id": "28.1",
-        "title": "Threat modeling with STRIDE",
-        "objective": "Apply STRIDE to a data-flow diagram. List threats and mitigations."
+        "title": "Test strategy for services",
+        "objective": "Map test types to the risks of a service. Find the gaps."
       },
       {
         "id": "28.2",
-        "title": "OWASP API Security Top 10",
-        "objective": "Find five OWASP API defects in an agent-written API."
+        "title": "Integration tests with real dependencies",
+        "objective": "Find tests that mock the database and so miss a constraint or transaction defect."
       },
       {
         "id": "28.3",
-        "title": "Injection and SSRF",
-        "objective": "Find an SSRF defect and an injection defect in server code."
+        "title": "Contract tests between services",
+        "objective": "Select contract tests for a service pair. Find a breaking change they catch."
       },
       {
         "id": "28.4",
-        "title": "Software supply chain",
-        "objective": "Find supply-chain risks in a repository and its CI. Select controls."
+        "title": "Testing migrations and data changes",
+        "objective": "Design a migration test that measures lock time on a production-volume copy, and set a pass limit."
       },
       {
         "id": "28.5",
-        "title": "Data protection",
-        "objective": "Classify data fields. Select a protection for each class."
+        "title": "Fault injection and chaos experiments",
+        "objective": "Write a chaos experiment with a hypothesis, a blast radius, and an abort condition."
       },
       {
         "id": "28.6",
-        "title": "Compliance basics: GDPR, SOC 2, PCI DSS",
-        "objective": "Identify which design choices put a system in PCI scope, and how to decrease the scope."
+        "title": "Reviewing agent-written tests",
+        "objective": "Find tests that pass but verify nothing."
       },
       {
         "id": "28.7",
-        "title": "Audit logging",
-        "objective": "Specify which events go to an audit log. Find a tamper risk."
+        "title": "Review: a replicated service and its deploy plan",
+        "objective": "Find two or three interacting defects in a replicated service and its deploy plan, ignore the distractors, and give a decision with evidence."
       }
     ]
   },
   {
     "id": "M29",
     "level": 4,
-    "title": "Cost engineering",
-    "outcome": "You estimate the cost of a design, and you find the designs that cause runaway cost.",
+    "title": "Architecture styles and decisions",
+    "outcome": "You select an architecture style, a region topology, and a blast-radius boundary for a team and a product, and you record the decision.",
     "prerequisites": [],
     "lessons": [
       {
         "id": "29.1",
-        "title": "Cost drivers",
-        "objective": "Identify the top cost driver in a monthly bill breakdown."
+        "title": "Monolith and modular monolith",
+        "objective": "Identify module-boundary violations in a modular monolith."
       },
       {
         "id": "29.2",
-        "title": "Data transfer and egress",
-        "objective": "Calculate the cross-zone and egress cost of an architecture. Find the expensive path."
+        "title": "Microservices: costs and preconditions",
+        "objective": "Decide if a team of six meets the preconditions for microservices, and name the missing preconditions from its context."
       },
       {
         "id": "29.3",
-        "title": "Pricing models: on-demand, reserved, savings plans, spot",
-        "objective": "Select a pricing model per workload. Calculate the savings."
+        "title": "Service boundaries and data ownership",
+        "objective": "Find a shared-database defect between services."
       },
       {
         "id": "29.4",
-        "title": "Cost estimation for a design",
-        "objective": "Estimate the monthly cost of a proposed system from usage assumptions."
+        "title": "Event-driven integration between services",
+        "objective": "Select notification events or state-carrying events for three integrations, and state the coupling cost of each."
       },
       {
         "id": "29.5",
-        "title": "FinOps practices: tags, budgets, unit cost",
-        "objective": "Define a unit-cost metric. Find missing cost-allocation tags in IaC."
+        "title": "Event sourcing and CQRS",
+        "objective": "Decide if event sourcing fits a domain, and estimate the projection rebuild time and the read-model lag that users see."
       },
       {
         "id": "29.6",
-        "title": "Runaway cost",
-        "objective": "Find designs that cause runaway cost."
+        "title": "Synchronous coupling and availability",
+        "objective": "Calculate the availability of a chain of synchronous dependencies."
+      },
+      {
+        "id": "29.7",
+        "title": "Multi-region topologies and failover",
+        "objective": "Select active-passive or active-active for a stated RPO, RTO, and write pattern, and calculate failover time from DNS TTL."
+      },
+      {
+        "id": "29.8",
+        "title": "Blast radius: cells and shuffle sharding",
+        "objective": "Calculate the share of customers that one bad cell affects, with and without shuffle sharding, and select a cell boundary."
+      },
+      {
+        "id": "29.9",
+        "title": "Architecture Decision Records",
+        "objective": "Write an ADR with options and consequences, and classify the decision as reversible or irreversible with the evidence it needs."
       }
     ]
   },
   {
     "id": "M30",
     "level": 4,
-    "title": "Incident management and postmortems",
-    "outcome": "You run an incident from alert to resolution, and you write a postmortem that prevents recurrence.",
-    "prerequisites": [
-      "M24"
-    ],
+    "title": "Security engineering",
+    "outcome": "You model threats for a system, find security defects in agent output, and design data deletion and edge protection.",
+    "prerequisites": [],
     "lessons": [
       {
         "id": "30.1",
-        "title": "Incident roles and severity",
-        "objective": "Assign incident roles. Set severity from impact data."
+        "title": "Threat modeling with STRIDE",
+        "objective": "Apply STRIDE to a data-flow diagram. List threats and mitigations."
       },
       {
         "id": "30.2",
-        "title": "Triage: mitigate first",
-        "objective": "Select mitigation actions before root-cause actions in an incident simulation."
+        "title": "OWASP API Security Top 10",
+        "objective": "Apply the OWASP API Top 10 as a checklist to a full API, and rank the defects by risk."
       },
       {
         "id": "30.3",
-        "title": "Communication during incidents",
-        "objective": "Write a status update with impact, actions, and next update time."
+        "title": "Injection beyond SQL: command, template, and deserialization",
+        "objective": "Find a command-injection or unsafe-deserialization defect in server code, and select the fix."
       },
       {
         "id": "30.4",
-        "title": "Full incident drill",
-        "objective": "Run a step-through incident with logs, metrics, and traces."
+        "title": "Build pipeline integrity",
+        "objective": "Find four CI defects: tag-pinned actions, wide token permissions, fork code that runs with secrets, and unsigned artifacts."
       },
       {
         "id": "30.5",
-        "title": "Blameless postmortems",
-        "objective": "Write a postmortem with timeline, contributing factors, and action items."
+        "title": "Data protection",
+        "objective": "Classify data fields. Select a protection for each class."
       },
       {
         "id": "30.6",
-        "title": "Effective action items",
-        "objective": "Classify action items by effect. Find weak action items."
+        "title": "Data retention and deletion across copies",
+        "objective": "List every copy of a record, including an event store, and design a deletion path that reaches each copy within the retention target."
+      },
+      {
+        "id": "30.7",
+        "title": "Compliance basics: GDPR, SOC 2, PCI DSS",
+        "objective": "Identify the design choices that put a system in GDPR, SOC 2, or PCI DSS scope, and select a change that decreases each scope."
+      },
+      {
+        "id": "30.8",
+        "title": "Audit logging and the cloud audit trail",
+        "objective": "Specify which events go to an audit log. Find a tamper risk."
+      },
+      {
+        "id": "30.9",
+        "title": "Edge protection: WAF, DDoS, and origin lock-down",
+        "objective": "Find an origin that clients can reach without the edge, and select the edge controls for a public API with their cost."
       }
     ]
   },
   {
     "id": "M31",
     "level": 4,
-    "title": "Migration strategy",
-    "outcome": "You plan a system migration with measured risk and a tested rollback path.",
-    "prerequisites": [
-      "M18"
-    ],
+    "title": "Cost engineering",
+    "outcome": "You estimate the cost of a design, find the designs that cause runaway cost, and calculate break-even points.",
+    "prerequisites": [],
     "lessons": [
       {
         "id": "31.1",
-        "title": "Strangler fig",
-        "objective": "Order the steps of a strangler-fig migration for one endpoint group."
+        "title": "Data transfer and egress",
+        "objective": "Calculate the cross-zone and egress cost of an architecture. Find the expensive path."
       },
       {
         "id": "31.2",
-        "title": "Dual writes and their risks",
-        "objective": "Find inconsistency windows in a dual-write migration plan."
+        "title": "Pricing models: on-demand, reserved, savings plans, spot",
+        "objective": "Select a pricing model per workload. Calculate the savings."
       },
       {
         "id": "31.3",
-        "title": "Shadow traffic and comparison",
-        "objective": "Design a shadow read that compares the old and new systems."
+        "title": "Cost estimation for a design",
+        "objective": "Estimate the monthly cost of a proposed system from usage assumptions."
       },
       {
         "id": "31.4",
-        "title": "Data migration and reconciliation",
-        "objective": "Design reconciliation checks for a data migration."
+        "title": "FinOps practices: tags, budgets, unit cost, rightsizing",
+        "objective": "Define a unit-cost metric, find missing cost tags in IaC, and find over-provisioned resources from utilization data."
       },
       {
         "id": "31.5",
-        "title": "Cutover and rollback plans",
-        "objective": "Write a cutover plan with go/no-go criteria and a rollback path."
+        "title": "Runaway cost and denial of wallet",
+        "objective": "Find three runaway-cost defects in an agent design, such as a recursive trigger or unthrottled SMS, and estimate each monthly cost."
+      },
+      {
+        "id": "31.6",
+        "title": "Break-even analysis",
+        "objective": "Calculate the traffic level where two compute options cost the same, and select one for a growth forecast."
       }
     ]
   },
   {
     "id": "M32",
     "level": 4,
-    "title": "Leading AI agents on backend work",
-    "outcome": "You specify, decompose, constrain, and verify backend work that agents do.",
+    "title": "Incident management I: response and drills",
+    "outcome": "You run an incident from alert to resolution for four incident types, including a security incident.",
     "prerequisites": [
-      "M26"
+      "M26",
+      "M30"
     ],
     "lessons": [
       {
         "id": "32.1",
-        "title": "Writing specs for agents",
-        "objective": "Write a spec with scope, constraints, non-functional requirements, and acceptance tests."
+        "title": "Incident roles, severity, and on-call",
+        "objective": "Assign incident roles, set severity from impact data, and specify on-call rotation and escalation rules for a team."
       },
       {
         "id": "32.2",
-        "title": "Review checklists by artifact type",
-        "objective": "Apply checklists to a design doc, SQL, IaC, and service code."
+        "title": "Triage: mitigate first, find the change",
+        "objective": "Find the change that caused an incident from deploy events and audit logs, and select mitigation before root-cause actions."
       },
       {
         "id": "32.3",
-        "title": "Agent red flags",
-        "objective": "Identify frequent agent defects in a set of outputs."
+        "title": "Communication during incidents",
+        "objective": "Write a status update with impact, actions, and next update time."
       },
       {
         "id": "32.4",
-        "title": "Verification strategy by risk",
-        "objective": "Select verification methods by risk level."
+        "title": "Drill: bad deploy or infrastructure change",
+        "objective": "Decide rollback or roll-forward from canary metrics and audit logs, and restore the SLO within the drill time limit."
       },
       {
         "id": "32.5",
-        "title": "Guardrails",
-        "objective": "Design guardrails: least-privilege credentials, policy as code, protected branches."
+        "title": "Drill: zone or provider outage",
+        "objective": "Decide to evacuate a zone or wait, from flow logs and load balancer logs, and verify recovery against the SLO."
       },
       {
         "id": "32.6",
-        "title": "Decomposing work for agents",
-        "objective": "Split a feature into agent tasks with clear interfaces and order."
+        "title": "Drill: data corruption and restore",
+        "objective": "Order the actions that stop bad writes and find affected rows, and select a restore point with its data loss against the RPO."
+      },
+      {
+        "id": "32.7",
+        "title": "Security incident drill: leaked cloud credential",
+        "objective": "Order the response to a leaked cloud key: revoke, keep evidence, scope its use from the audit trail, rotate, and decide notification."
       }
     ]
   },
   {
     "id": "M33",
     "level": 4,
-    "title": "Capstone: full system reviews",
-    "outcome": "You review a full agent-produced proposal and give a decision with evidence.",
+    "title": "Incident management II: postmortems and readiness",
+    "outcome": "You write and review postmortems that prevent recurrence, and you decide if a service is ready for production.",
     "prerequisites": [
-      "M27",
+      "M31",
       "M32"
     ],
     "lessons": [
       {
         "id": "33.1",
-        "title": "Review: notification service",
-        "objective": "Find all planted defects in delivery, retries, and rate limits."
+        "title": "Blameless postmortems",
+        "objective": "Write a postmortem with timeline, contributing factors, and action items."
       },
       {
         "id": "33.2",
-        "title": "Review: payments ledger",
-        "objective": "Find all planted defects in consistency, idempotency, and audit."
+        "title": "Review an agent-drafted postmortem",
+        "objective": "Find the blame language and the missing contributing factor in an agent-drafted postmortem, and rewrite the contributing factors."
       },
       {
         "id": "33.3",
-        "title": "Review: telemetry ingestion pipeline",
-        "objective": "Find all planted defects in throughput, backpressure, and cost."
+        "title": "Effective action items",
+        "objective": "Classify action items by effect. Find weak action items."
       },
       {
         "id": "33.4",
-        "title": "Review: multi-tenant SaaS on Kubernetes",
-        "objective": "Find all planted defects in isolation, security, and scaling."
+        "title": "Production readiness review",
+        "objective": "Apply a readiness checklist to an agent-built service, find the gaps that block launch, and decide go or no-go."
+      }
+    ]
+  },
+  {
+    "id": "M34",
+    "level": 4,
+    "title": "Migration strategy",
+    "outcome": "You plan a system migration with measured risk and a tested rollback path.",
+    "prerequisites": [
+      "M23"
+    ],
+    "lessons": [
+      {
+        "id": "34.1",
+        "title": "Strangler fig",
+        "objective": "Order the steps of a strangler-fig migration for one endpoint group."
       },
       {
-        "id": "33.5",
+        "id": "34.2",
+        "title": "Source of truth during a data migration",
+        "objective": "Order the backfill, dual write or CDC, and verification steps so no write is lost, and name the source of truth per phase."
+      },
+      {
+        "id": "34.3",
+        "title": "Shadow traffic and comparison",
+        "objective": "Design a shadow read that compares the old and new systems."
+      },
+      {
+        "id": "34.4",
+        "title": "Data migration and reconciliation",
+        "objective": "Design reconciliation checks for a data migration."
+      },
+      {
+        "id": "34.5",
+        "title": "Cutover and rollback plans",
+        "objective": "Write a cutover plan with go/no-go criteria, a rollback path, and the top three risks with their owners."
+      }
+    ]
+  },
+  {
+    "id": "M35",
+    "level": 4,
+    "title": "Leading AI agents on backend work",
+    "outcome": "You specify, decompose, constrain, and verify backend work that several agents do, and you defend the workflow against untrusted input.",
+    "prerequisites": [
+      "M28",
+      "M30"
+    ],
+    "lessons": [
+      {
+        "id": "35.1",
+        "title": "Specs for system-level work",
+        "objective": "Write a multi-service spec with numeric non-functional limits, failure behavior, rollout, and failure-path acceptance tests that passes a 10-point rubric."
+      },
+      {
+        "id": "35.2",
+        "title": "Decomposing work for agents: contracts first",
+        "objective": "Split a feature into agent tasks with contracts written first, and find the defect when two agents change one contract."
+      },
+      {
+        "id": "35.3",
+        "title": "Checklist: code and data changes",
+        "objective": "Apply the code-and-data checklist to one bundled agent change, and find all planted defects in 12 minutes."
+      },
+      {
+        "id": "35.4",
+        "title": "Checklist: infrastructure and operations changes",
+        "objective": "Apply the infrastructure checklist to a bundled agent change, and add two checks that the general list misses for a new artifact type."
+      },
+      {
+        "id": "35.5",
+        "title": "Agent red flags",
+        "objective": "Find at least 8 of 10 planted red flags in ten agent snippets of 15 lines or fewer, with at most one false flag."
+      },
+      {
+        "id": "35.6",
+        "title": "Verify agent claims with evidence",
+        "objective": "Find three unsupported claims in an agent completion report, and name the evidence that proves or disproves each one."
+      },
+      {
+        "id": "35.7",
+        "title": "Verification strategy by risk",
+        "objective": "Assign full review, sampled review, tests, canary, or shadow traffic to ten agent changes by risk, and justify each cost."
+      },
+      {
+        "id": "35.8",
+        "title": "Agent credentials, blast radius, and guardrails",
+        "objective": "Design the credential set and approval gates for an agent task, and write one policy rule that blocks a weakened security control."
+      },
+      {
+        "id": "35.9",
+        "title": "Untrusted input in agent workflows",
+        "objective": "Find three prompt-injection paths in an agent workflow diagram, and select a control for each path."
+      }
+    ]
+  },
+  {
+    "id": "M36",
+    "level": 4,
+    "title": "Capstone I: full system reviews",
+    "outcome": "You review a full agent-produced proposal, estimate its capacity and cost, and give a decision with evidence.",
+    "prerequisites": [
+      "M29",
+      "M30",
+      "M31",
+      "M32",
+      "M33",
+      "M34",
+      "M35"
+    ],
+    "lessons": [
+      {
+        "id": "36.1",
+        "title": "The architecture review checklist: find what a design doc does not say",
+        "objective": "Apply the architecture checklist to an agent design doc, and find the missing alternatives, failure modes, rollout, operations, and cost parts."
+      },
+      {
+        "id": "36.2",
+        "title": "Review: notification service",
+        "objective": "Find at least 80% of the planted defects, including SSRF through a callback URL, with no more than one false blocker."
+      },
+      {
+        "id": "36.3",
+        "title": "Decide: notification service",
+        "objective": "Estimate peak QPS and monthly cost within 2x of the model answer, and write an approve, reject, or change decision."
+      },
+      {
+        "id": "36.4",
+        "title": "Review: payments ledger",
+        "objective": "Find at least 80% of planted defects, including an async-commit setting and a multi-region failover defect, with no more than one false blocker."
+      },
+      {
+        "id": "36.5",
+        "title": "Decide: payments ledger",
+        "objective": "Estimate write QPS, three-year storage, and monthly cost, find the assumption that breaks, and write the decision as an ADR."
+      },
+      {
+        "id": "36.6",
+        "title": "Review: telemetry ingestion pipeline",
+        "objective": "Find at least 80% of the planted defects, including an acks=1 producer, an event-schema break, and tenant spoofing, with at most one false blocker."
+      },
+      {
+        "id": "36.7",
+        "title": "Decide: telemetry ingestion pipeline",
+        "objective": "Estimate ingest bandwidth, storage, and monthly cost within 2x, and write the decision with a freshness SLO."
+      }
+    ]
+  },
+  {
+    "id": "M37",
+    "level": 4,
+    "title": "Capstone II: full system reviews and incident",
+    "outcome": "You review two more full proposals, then lead an unguided incident and write its postmortem.",
+    "prerequisites": [
+      "M36"
+    ],
+    "lessons": [
+      {
+        "id": "37.1",
+        "title": "Review: multi-tenant SaaS on Kubernetes",
+        "objective": "Find at least 80% of planted defects in Terraform and manifests, including IAM trust, network exposure, origin bypass, and a deletion gap."
+      },
+      {
+        "id": "37.2",
+        "title": "Decide: multi-tenant SaaS on Kubernetes",
+        "objective": "Estimate cluster size and cost per tenant within 2x, and write the decision on the tenant isolation model."
+      },
+      {
+        "id": "37.3",
         "title": "Review: monolith migration plan",
-        "objective": "Find all planted defects in cutover, data migration, and rollback."
+        "objective": "Find at least 80% of the planted defects in cutover, data migration, and rollback, including a permission gap, with at most one false blocker."
+      },
+      {
+        "id": "37.4",
+        "title": "Decide: monolith migration plan",
+        "objective": "Estimate the backfill duration and the dual-run cost, and write a go, no-go, or change decision with evidence."
+      },
+      {
+        "id": "37.5",
+        "title": "Incident capstone: lead the incident",
+        "objective": "Lead an unguided multi-stage incident with noise and false leads until the SLO recovers, and state the evidence for each action."
+      },
+      {
+        "id": "37.6",
+        "title": "Incident capstone: write the postmortem",
+        "objective": "Write the postmortem for the capstone incident with at least three action items rated by effect, and score it with the rubric."
       }
     ]
   }

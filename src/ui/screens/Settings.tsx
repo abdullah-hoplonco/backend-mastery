@@ -4,6 +4,7 @@ import { SCHEMA_VERSION } from '../../content/schema';
 import { db } from '../../storage/db';
 import { BackupError, exportData, importData, parseBackup, resetAll, type Backup } from '../../storage/backup';
 import { useSetting } from '../hooks';
+import { startTour } from '../components/Tour';
 
 export type Theme = 'system' | 'light' | 'dark';
 
@@ -86,7 +87,7 @@ export function Settings() {
         <p className="muted">The scheduler (FSRS) targets 90% recall. A lower limit keeps sessions short. Questions that do not fit stay due.</p>
       </section>
 
-      <section className="panel" aria-labelledby="data-h">
+      <section className="panel" aria-labelledby="data-h" data-tour="data">
         <h2 id="data-h">Your data</h2>
         <p>All your progress stays on this device, in the app storage. No server receives it.</p>
         {persisted === false && (
@@ -169,6 +170,14 @@ export function Settings() {
             </div>
           </div>
         )}
+      </section>
+
+      <section className="panel" aria-labelledby="help-h">
+        <h2 id="help-h">Help</h2>
+        <p>The app tour shows the main parts of the app and how the review works.</p>
+        <button type="button" className="btn-secondary" onClick={startTour}>
+          Show the app tour
+        </button>
       </section>
 
       <section className="panel" aria-labelledby="about-h">

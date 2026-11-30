@@ -223,10 +223,18 @@ export type ExerciseType =
   | 'spec'
   | 'review';
 
+/**
+ * Lead-level proofs (docs/CURRICULUM.md section 4).
+ *   a predict, b review, c decide and specify, d estimate, e operate.
+ */
+export type Proof = 'a' | 'b' | 'c' | 'd' | 'e';
+
 interface QuestionBase {
   /** Globally unique. Convention: "<lessonId>.<slot>", e.g. "03.2.r1". */
   id: Id;
   exercise: ExerciseType;
+  /** The proofs this question gives evidence for. Level exams use it for proof weights. */
+  proofs?: Proof[];
   prompt: RichText;
   artifact?: Artifact;
   diagramId?: Id;
@@ -270,7 +278,10 @@ export interface NumericQuestion extends QuestionBase {
 export interface DefectQuestion extends QuestionBase {
   type: 'defect';
   artifact: Artifact;
-  /** Each defect is one or more line numbers (1-based). The learner finds a defect by marking any of its lines. */
+  /**
+   * Each defect is one or more line numbers (1-based). The learner finds a defect by marking any of its lines.
+   * An EMPTY list makes a clean artifact: the correct answer is "Approve". Any marked line is a false blocker.
+   */
   defects: { lines: number[]; title: RichText; why: RichText; fix: RichText }[];
   /** Lines that look suspicious but are correct. Marking one counts as a false positive. */
   decoys?: { lines: number[]; why: RichText }[];
@@ -349,6 +360,12 @@ export interface Lesson {
   /** "NN.k", e.g. "03.2". Matches docs/CURRICULUM.md. */
   id: Id;
   title: string;
+  /**
+   * standard (default): the 10-part template.
+   * capstone: brief (scenario + 1-3 segments), review (drill), debrief (worked = model answer),
+   * then recall and checklist. Pretest and failure modes are optional (0 allowed).
+   */
+  format?: 'standard' | 'capstone';
   minutes: number;
   /** 1-3 measurable outcomes. */
   objectives: RichText[];
@@ -381,7 +398,7 @@ export interface GlossaryTerm {
 
 export interface Module {
   schemaVersion: typeof SCHEMA_VERSION;
-  /** "M00" .. "M33". Matches docs/CURRICULUM.md. */
+  /** "M00" .. "M37". Matches docs/CURRICULUM.md. */
   id: Id;
   level: Level;
   title: string;

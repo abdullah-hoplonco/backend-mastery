@@ -44,7 +44,7 @@ function LevelSection({ level, progress, now }: { level: Level; progress: Progre
   const passed = isLevelExamPassed(level, progress);
   const lessonCount = mods.reduce((n, m) => n + m.lessons.length, 0);
   return (
-    <section className="level" aria-labelledby={`lv-${level}`}>
+    <section className="level" aria-labelledby={`lv-${level}`} data-tour={level === 1 ? 'levels' : undefined}>
       <header className="level__head">
         <h2 id={`lv-${level}`}>
           Level {level} · {LEVEL_NAMES[level]}

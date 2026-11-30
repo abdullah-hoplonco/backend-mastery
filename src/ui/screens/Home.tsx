@@ -47,7 +47,7 @@ export function Home() {
         </section>
       )}
 
-      <section className="panel" aria-labelledby="rev-h">
+      <section className="panel" aria-labelledby="rev-h" data-tour="review">
         <h2 id="rev-h">Review</h2>
         <dl className="stats">
           <div>
@@ -77,7 +77,7 @@ export function Home() {
         )}
       </section>
 
-      <section className="panel" aria-labelledby="next-h">
+      <section className="panel" aria-labelledby="next-h" data-tour="next">
         <h2 id="next-h">Next lesson</h2>
         {next && nextL && nextM ? (
           <>

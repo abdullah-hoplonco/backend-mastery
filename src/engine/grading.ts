@@ -59,6 +59,11 @@ export function grade(q: Question, r: Response): Grade {
     case 'defect': {
       const rr = r as Extract<Response, { type: 'defect' }>;
       const marked = new Set(rr.lines);
+      // Clean artifact: the only correct answer is "approve" (no line marked). Any mark is a false blocker.
+      if (q.defects.length === 0) {
+        const ok = marked.size === 0;
+        return { correct: ok, score: ok ? 1 : 0 };
+      }
       const found = q.defects.filter((d) => d.lines.some((l) => marked.has(l))).length;
       const decoyHits = (q.decoys ?? []).filter((d) => d.lines.some((l) => marked.has(l))).length;
       const defectLines = new Set(q.defects.flatMap((d) => d.lines));
@@ -67,7 +72,10 @@ export function grade(q: Question, r: Response): Grade {
       const noise = [...marked].filter((l) => !defectLines.has(l) && !decoyLines.has(l)).length;
       const falsePositives = decoyHits + Math.max(0, noise - 1);
       const ok = found === q.defects.length && falsePositives === 0;
-      const score = Math.max(0, (found - falsePositives * 0.5) / q.defects.length);
+      // Score = the lower of recall and precision (docs/CURRICULUM.md section 2).
+      const recall = found / q.defects.length;
+      const precision = found + falsePositives === 0 ? 0 : found / (found + falsePositives);
+      const score = Math.min(recall, precision);
       return { correct: ok, score: ok ? 1 : Math.min(score, 0.99) };
     }
     case 'match': {

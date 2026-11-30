@@ -1428,3 +1428,95 @@ fieldset:disabled .option {
   background: var(--surface);
   border-top: 1px solid var(--rule-strong);
 }
+.approve {
+  margin-top: var(--s3);
+}
+
+/* ---------------- App tour ---------------- */
+[data-tour] {
+  scroll-margin-top: 80px;
+}
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+}
+.tour__dim {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.55);
+}
+.tour__spot {
+  position: fixed;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.55);
+  pointer-events: none;
+  transition: top 160ms ease-out, left 160ms ease-out, width 160ms ease-out, height 160ms ease-out;
+}
+.tour__card {
+  position: fixed;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: var(--gutter);
+  max-width: 520px;
+  max-height: calc(100dvh - 2 * var(--gutter));
+  overflow-y: auto;
+  margin: 0 auto;
+  padding: var(--s4) var(--s4) var(--s3);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--rule-strong);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius);
+}
+.tour__card--center {
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+}
+.tour__card h2 {
+  margin: var(--s1) 0 var(--s2);
+  font-size: var(--fs-h3);
+  line-height: var(--lh-h3);
+}
+.tour__card h2:focus {
+  outline: none;
+}
+.tour__card p {
+  margin: 0 0 var(--s2);
+}
+.tour__list {
+  margin: 0 0 var(--s2);
+  padding-left: var(--s4);
+}
+.tour__list li {
+  margin-bottom: var(--s1);
+}
+.tour__progress {
+  display: flex;
+  gap: var(--s1);
+  margin: var(--s3) 0;
+}
+.tour__progress span {
+  flex: 1;
+  height: 3px;
+  background: var(--rule);
+}
+.tour__progress span.is-on {
+  background: var(--accent);
+}
+.tour__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+}
+.tour__spacer {
+  flex: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour__spot {
+    transition: none;
+  }
+}
