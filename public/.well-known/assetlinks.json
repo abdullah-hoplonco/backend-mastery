@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.backendmastery.twa",
+        "sha256_cert_fingerprints": ["B1:D2:92:67:67:6B:39:EC:E0:CD:53:D5:5D:AA:67:3C:AE:1B:5F:E5:73:64:8C:91:B4:37:64:06:3E:8C:9B:73"]
+      }
+    }]
