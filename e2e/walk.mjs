@@ -73,7 +73,8 @@ async function answerQuestion() {
   return false;
 }
 
-for (let step = 0; step < 60; step++) {
+let stalls = 0;
+for (let step = 0; step < 120; step++) {
   const title = await p.locator('.part__title').textContent().catch(() => null);
   if (title === 'Result and checklist') break;
   // Expand diagrams' step-through and ask blocks.
@@ -88,7 +89,9 @@ for (let step = 0; step < 60; step++) {
   if ((await cont.count()) && (await cont.isEnabled())) {
     await cont.click();
     await p.waitForTimeout(100);
-  } else break;
+    stalls = 0;
+  } else if (++stalls > 10) break;
+  else await p.waitForTimeout(300);
 }
 const final = await p.locator('.part__title').textContent().catch(() => '?');
 await p.screenshot({ path: `/tmp/claude-1000/shots/walk-${lessonId}.png`, fullPage: true });

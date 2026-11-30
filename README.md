@@ -2,6 +2,7 @@
 
 An offline-first learning app for backend and cloud engineering, from foundations to lead level. It is for a team lead who directs AI coding agents. The learner must review agent output, find defects, decide trade-offs, estimate capacity and cost, and run incidents.
 
+- Live: https://backend-mastery-alpha.vercel.app
 - PWA: installable, works offline, no backend. All learner data stays on the device (IndexedDB).
 - Android: Trusted Web Activity package made with PWABuilder (see `docs/ANDROID.md`).
 - Language: ASD-STE100 (Simplified Technical English) for all content and UI text.

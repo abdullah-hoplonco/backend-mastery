@@ -4,6 +4,12 @@ All notable changes. Dates are ISO 8601.
 
 ## [0.1.0] — 2026-11-30
 
+### Released
+- Production: https://backend-mastery-alpha.vercel.app (Vercel, auto-deploy from `main`).
+- Android: `app.backendmastery.twa` 1.0.0 (version code 1), APK and AAB built with PWABuilder (minSdk 24). Digital Asset Links verified with the Google Digital Asset Links API.
+- Content: Level 1 (M00–M05), 33 lessons, written and independently reviewed. 30 of 33 pass the automated browser walk; 3 render but the walk script stalls on them.
+- Curriculum v0.2 proposal: 38 modules, 266 lessons (`docs/CURRICULUM-v0.2.md`), with lesson-level detail for Levels 2–4 (`docs/curriculum/M06.md`–`M37.md`). Not yet active in the app.
+
 ### Added
 - Curriculum map v0.1 (`docs/CURRICULUM.md`): 4 levels, 34 modules, 215 lessons.
 - Curriculum depth audit: 6 expert reviews, adversarial verification, synthesis and critic. Result: proposal v0.2 (`docs/CURRICULUM-v0.2.md`) and lesson-level detail for Levels 2–4 (`docs/curriculum/`).
