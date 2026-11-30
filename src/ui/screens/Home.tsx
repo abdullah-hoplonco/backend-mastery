@@ -35,7 +35,7 @@ export function Home() {
       {fresh && !placementSeen && (
         <section className="panel" aria-labelledby="start-h">
           <h2 id="start-h">Select where to start</h2>
-          <p>The placement test finds the modules that you already know. You can skip those modules. The test takes 10 to 30 minutes.</p>
+          <p>The placement test finds the modules that you already know. You can skip those modules. The test takes 20 to 90 minutes. You can stop at any time and keep the result.</p>
           <div className="actions">
             <Link className="btn-primary" to="/placement">
               Take the placement test

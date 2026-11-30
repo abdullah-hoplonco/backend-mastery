@@ -93,11 +93,42 @@ export function scoreExam(scored: ScoredItem[]): { score: number; perModule: Rec
 /* Placement test                                                      */
 /* ------------------------------------------------------------------ */
 
+/** 1 probe + up to 3 follow-up items per module (docs/CURRICULUM.md section 2). */
 export const PLACEMENT_ITEMS_PER_MODULE = 4;
 export const PLACEMENT_TEST_OUT = 0.85;
 export const PLACEMENT_MIN_CONFIDENCE = 3;
-/** The test stops a level after this many failed modules. */
-export const PLACEMENT_FAILS_TO_STOP = 2;
+/** The test stops after this time. Untested modules open in the normal order. */
+export const PLACEMENT_TIME_CAP_MS = 90 * 60_000;
+
+/**
+ * Decision after the probe item of a module.
+ *   out:    correct and sure (confidence >= 3)          -> the module tests out
+ *   fail:   wrong and not sure (confidence <= 2)        -> the learner knows the gap; no more items
+ *   follow: correct but unsure, or wrong but sure       -> ask the follow-up items
+ */
+export function probeDecision(probe: ScoredItem): 'out' | 'fail' | 'follow' {
+  const sure = probe.confidence >= PLACEMENT_MIN_CONFIDENCE;
+  if (probe.correct && sure) return 'out';
+  if (!probe.correct && !sure) return 'fail';
+  return 'follow';
+}
+
+/**
+ * Modules that cannot test out because a module they depend on (directly or
+ * indirectly) failed. Only these are skipped; the rest of the level continues.
+ */
+export function blockedByFailure(moduleId: string, failed: readonly string[], prerequisites: ReadonlyMap<string, readonly string[]>): boolean {
+  const seen = new Set<string>();
+  const stack = [...(prerequisites.get(moduleId) ?? [])];
+  while (stack.length) {
+    const id = stack.pop()!;
+    if (failed.includes(id)) return true;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    stack.push(...(prerequisites.get(id) ?? []));
+  }
+  return false;
+}
 
 const placementFriendly = (q: Question) => q.type === 'choice' || q.type === 'numeric' || q.type === 'order' || q.type === 'match' || q.type === 'defect';
 
@@ -121,6 +152,9 @@ export function placementItems(m: ModuleLessons, seed = 7): ExamItem[] {
       if (it && out.length < PLACEMENT_ITEMS_PER_MODULE) out.push(it);
     }
   }
+  // The probe (first item) is a performance item when one exists: a defect review or an estimate.
+  const perf = out.findIndex((i) => i.question.type === 'defect' || i.question.type === 'numeric');
+  if (perf > 0) out.unshift(out.splice(perf, 1)[0]!);
   return out;
 }
 

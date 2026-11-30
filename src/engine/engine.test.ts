@@ -15,7 +15,7 @@ import {
   type PlanLike,
   type ProgressState,
 } from './gating';
-import { buildLevelExam, placementItems, scoreExam, shuffle, testsOut } from './assessment';
+import { blockedByFailure, buildLevelExam, placementItems, probeDecision, scoreExam, shuffle, testsOut } from './assessment';
 import type { LessonProgress } from './progress';
 
 const NOW = new Date('2026-06-01T09:00:00Z').getTime();
@@ -331,6 +331,30 @@ describe('assessment', () => {
     const items = placementItems(mods[1]!);
     expect(items).toHaveLength(4);
     expect(new Set(items.map((i) => i.lessonId)).size).toBe(3);
+  });
+
+  it('placement probe: sure and correct tests out; unsure and wrong fails; otherwise follow up', () => {
+    const p = (correct: boolean, confidence: number) => ({ moduleId: 'M', score: correct ? 1 : 0, correct, confidence });
+    expect(probeDecision(p(true, 3))).toBe('out');
+    expect(probeDecision(p(true, 4))).toBe('out');
+    expect(probeDecision(p(false, 1))).toBe('fail');
+    expect(probeDecision(p(false, 2))).toBe('fail');
+    expect(probeDecision(p(true, 2))).toBe('follow');
+    expect(probeDecision(p(false, 4))).toBe('follow');
+  });
+
+  it('placement skips only the modules that depend on a failed module', () => {
+    const pre = new Map([
+      ['M06', ['M05']],
+      ['M07', ['M06']],
+      ['M08', ['M06']],
+      ['M09', ['M07']],
+      ['M10', ['M05']],
+    ]);
+    expect(blockedByFailure('M09', ['M06'], pre)).toBe(true);
+    expect(blockedByFailure('M08', ['M06'], pre)).toBe(true);
+    expect(blockedByFailure('M10', ['M06'], pre)).toBe(false);
+    expect(blockedByFailure('M06', ['M06'], pre)).toBe(false);
   });
 
   it('test-out needs 85% and confidence on correct answers', () => {

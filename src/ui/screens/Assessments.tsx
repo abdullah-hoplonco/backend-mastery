@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
-import { getModule, planByLevel } from '../../content/registry';
+import { getModule, planByLevel, planModule } from '../../content/registry';
 import { LEVEL_NAMES, type Level } from '../../content/schema';
 import {
+  blockedByFailure,
   buildLevelExam,
-  PLACEMENT_FAILS_TO_STOP,
+  PLACEMENT_TIME_CAP_MS,
   placementItems,
+  probeDecision,
   scoreExam,
   testsOut,
   type ExamItem,
@@ -152,17 +154,24 @@ function ExamRunner({ level, attempt }: { level: Level; attempt: number }) {
 interface PlacementState {
   level: Level;
   moduleIndex: number;
+  /** Index into the module's items. 0 = the probe; 1.. = follow-up items. */
   item: number;
-  failsInLevel: number;
   current: ScoredItem[];
   testedOut: string[];
-  log: { moduleId: string; score: number; out: boolean }[];
+  failed: string[];
+  log: { moduleId: string; score: number; result: 'out' | 'study' | 'skipped' }[];
+  startedAt: number;
   done: boolean;
+  /** Why the test stopped early, if it did. */
+  stopped?: 'time' | 'learner';
 }
+
+const RESULT_TEXT = { out: 'Tested out', study: 'Study this module', skipped: 'Not tested: it depends on a module to study' } as const;
 
 export function Placement() {
   const [st, setSt] = useState<PlacementState | null>(null);
   const [saved, setSaved] = useState(false);
+  const prereqs = useMemo(() => new Map(plans.map((p) => [p.id, p.prerequisites])), []);
 
   const levelMods = (lv: Level) => authoredModules(lv);
   const itemsFor = (m: ModuleLessons): ExamItem[] => placementItems(m);
@@ -175,15 +184,18 @@ export function Placement() {
           <h1>Find what you already know</h1>
         </header>
         <ul>
-          <li>The test asks up to 4 questions per module, level by level.</li>
-          <li>You test out of a module with 85% correct, when you were sure (Fairly sure or Certain) of each correct answer. A lucky guess does not count.</li>
-          <li>The test stops a level after {PLACEMENT_FAILS_TO_STOP} modules that you do not test out of.</li>
+          <li>The test starts with one question per module, level by level.</li>
+          <li>A correct answer that you are sure of (Fairly sure or Certain) tests you out of the module.</li>
+          <li>A wrong answer that you were not sure of ends the module. There is no penalty.</li>
+          <li>In the other cases, the test asks up to 3 more questions. You test out when you answer them all correctly and with confidence.</li>
+          <li>When you must study a module, the test skips the modules that depend on it. The other modules of the level continue.</li>
+          <li>The next level starts only when you test out of every module of the level. The test stops after {Math.round(PLACEMENT_TIME_CAP_MS / 60_000)} minutes.</li>
           <li>Questions from tested-out modules still go into your review, at long intervals.</li>
         </ul>
         <button
           type="button"
           className="btn-primary"
-          onClick={() => setSt({ level: 1, moduleIndex: 0, item: 0, failsInLevel: 0, current: [], testedOut: [], log: [], done: levelMods(1).length === 0 })}
+          onClick={() => setSt({ level: 1, moduleIndex: 0, item: 0, current: [], testedOut: [], failed: [], log: [], startedAt: Date.now(), done: levelMods(1).length === 0 })}
         >
           Start the placement test
         </button>
@@ -196,12 +208,13 @@ export function Placement() {
     setSaved(true);
     const lessons = final.testedOut.flatMap((mid) => (getModule(mid)?.lessons ?? []).map((l) => ({ lessonId: l.id, moduleId: mid })));
     await markTestedOut(db, lessons);
+    const tested = final.log.filter((l) => l.result !== 'skipped');
     await saveExam(db, {
       kind: 'placement',
       level: final.level,
       at: Date.now(),
-      score: final.log.length ? final.log.reduce((a, b) => a + b.score, 0) / final.log.length : 0,
-      perModule: Object.fromEntries(final.log.map((l) => [l.moduleId, l.score])),
+      score: tested.length ? tested.reduce((a, b) => a + b.score, 0) / tested.length : 0,
+      perModule: Object.fromEntries(tested.map((l) => [l.moduleId, l.score])),
       passed: final.testedOut.length > 0,
       testedOut: final.testedOut,
     });
@@ -216,29 +229,35 @@ export function Placement() {
           <p className="label">Placement test</p>
           <h1>Result</h1>
         </header>
+        {st.stopped === 'time' && <p className="notice notice--caution">The test reached the time limit. The modules that it did not test open in the normal order.</p>}
         {st.log.length === 0 ? (
           <p>No module content is available for the test yet.</p>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Module</th>
-                <th scope="col">Score</th>
-                <th scope="col">Result</th>
-              </tr>
-            </thead>
-            <tbody>
-              {st.log.map((l) => (
-                <tr key={l.moduleId}>
-                  <th scope="row" className="mono">
-                    {l.moduleId}
-                  </th>
-                  <td>{Math.round(l.score * 100)}%</td>
-                  <td>{l.out ? '✓ Tested out' : 'Study this module'}</td>
+          <>
+            <p>
+              You tested out of {st.testedOut.length} of {st.log.length} modules.
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Module</th>
+                  <th scope="col">Score</th>
+                  <th scope="col">Result</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {st.log.map((l) => (
+                  <tr key={l.moduleId}>
+                    <th scope="row" className="mono">
+                      {l.moduleId}
+                    </th>
+                    <td>{l.result === 'skipped' ? '—' : `${Math.round(l.score * 100)}%`}</td>
+                    <td>{RESULT_TEXT[l.result]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
         )}
         <Link className="btn-primary" to="/course">
           Open the course map
@@ -252,51 +271,66 @@ export function Placement() {
   const items = itemsFor(mod);
   const item = items[st.item];
 
-  const advance = (s: PlacementState): PlacementState => {
-    // Module finished?
-    if (s.item < items.length) return s;
-    const out = testsOut(s.current);
+  /** Close the current module with a result and move to the next module, level, or the end. */
+  const closeModule = (s: PlacementState, result: 'out' | 'study' | 'skipped'): PlacementState => {
     const score = s.current.length ? s.current.reduce((a, b) => a + b.score, 0) / s.current.length : 0;
-    const log = [...s.log, { moduleId: mod.moduleId, score, out }];
-    const testedOut = out ? [...s.testedOut, mod.moduleId] : s.testedOut;
-    const fails = s.failsInLevel + (out ? 0 : 1);
-    const base = { ...s, log, testedOut, current: [] as ScoredItem[], item: 0 };
-    if (fails >= PLACEMENT_FAILS_TO_STOP) return { ...base, failsInLevel: fails, done: true };
-    if (s.moduleIndex + 1 < mods.length) return { ...base, moduleIndex: s.moduleIndex + 1, failsInLevel: fails };
+    const log = [...s.log, { moduleId: mod.moduleId, score, result }];
+    const testedOut = result === 'out' ? [...s.testedOut, mod.moduleId] : s.testedOut;
+    const failed = result === 'out' ? s.failed : [...s.failed, mod.moduleId];
+    let next: PlacementState = { ...s, log, testedOut, failed, current: [], item: 0 };
+    if (Date.now() - s.startedAt > PLACEMENT_TIME_CAP_MS) return { ...next, done: true, stopped: 'time' };
+    // Next module in this level. Skip the modules that depend on a failed module.
+    let k = s.moduleIndex + 1;
+    while (k < mods.length && blockedByFailure(mods[k]!.moduleId, failed, prereqs)) {
+      next = { ...next, log: [...next.log, { moduleId: mods[k]!.moduleId, score: 0, result: 'skipped' }], failed: [...next.failed, mods[k]!.moduleId] };
+      k++;
+    }
+    if (k < mods.length) return { ...next, moduleIndex: k };
     // Level finished. Continue only if every module of the level was tested out.
     const levelOut = mods.every((m) => testedOut.includes(m.moduleId));
     const nextLevel = (s.level + 1) as Level;
-    if (!levelOut || s.level === 4 || levelMods(nextLevel).length === 0) return { ...base, failsInLevel: fails, done: true };
-    return { ...base, level: nextLevel, moduleIndex: 0, failsInLevel: 0 };
+    if (!levelOut || s.level === 4 || levelMods(nextLevel).length === 0) return { ...next, done: true };
+    return { ...next, level: nextLevel, moduleIndex: 0 };
   };
 
   if (!item) {
-    // A module without placement items: skip it.
-    const s2 = advance({ ...st, item: items.length });
-    if (s2 !== st) setTimeout(() => setSt(s2), 0);
+    // A module without placement items: it cannot test out.
+    setTimeout(() => setSt(closeModule(st, 'study')), 0);
     return <p className="muted">Loading.</p>;
   }
 
   const onDone = async (r: AnswerResult) => {
     await recordAnswer(db, { questionId: item.question.id, lessonId: item.lessonId, moduleId: item.moduleId, context: 'placement', correct: r.correct, score: r.score, confidence: r.confidence, ms: r.ms });
-    const s = { ...st, item: st.item + 1, current: [...st.current, { moduleId: mod.moduleId, score: r.score, correct: r.correct, confidence: r.confidence }] };
-    setSt(advance(s));
+    const scored = { moduleId: mod.moduleId, score: r.score, correct: r.correct, confidence: r.confidence };
+    const s = { ...st, current: [...st.current, scored] };
+    if (st.item === 0) {
+      const d = probeDecision(scored);
+      if (d === 'out') return setSt(closeModule(s, 'out'));
+      if (d === 'fail' || items.length < 2) return setSt(closeModule(s, 'study'));
+      return setSt({ ...s, item: 1 });
+    }
+    if (st.item + 1 < items.length) return setSt({ ...s, item: st.item + 1 });
+    // Follow-up items finished: all of them must pass the test-out rule.
+    return setSt(closeModule(s, testsOut(s.current.slice(1)) ? 'out' : 'study'));
   };
+
+  const followUp = st.item > 0;
+  const testedCount = st.log.filter((l) => l.result !== 'skipped').length;
 
   return (
     <div className="screen">
       <header className="screen__head screen__head--row">
         <p className="label">
-          Placement · Level {st.level} · {mod.moduleId}
+          Placement · Level {st.level} · {mod.moduleId} {planModule(mod.moduleId)?.title ?? ''}
         </p>
         <p className="meta">
-          Question {st.item + 1} of {items.length}
+          {followUp ? `Follow-up question ${st.item} of ${items.length - 1}` : 'First question'} · {testedCount} modules done
         </p>
       </header>
       <TermScope key={item.question.id}>
         <QuestionView question={item.question} onDone={onDone} continueLabel="Next" />
       </TermScope>
-      <button type="button" className="btn-secondary" onClick={() => setSt({ ...st, done: true })}>
+      <button type="button" className="btn-secondary" onClick={() => setSt({ ...st, done: true, stopped: 'learner' })}>
         Stop the test here
       </button>
     </div>
