@@ -78,9 +78,9 @@ for (let step = 0; step < 120; step++) {
   const title = await p.locator('.part__title').textContent().catch(() => null);
   if (title === 'Result and checklist') break;
   // Expand diagrams' step-through and ask blocks.
-  for (const s of await p.getByRole('button', { name: 'Start' }).all()) await s.click().catch(() => {});
-  for (const s of await p.getByRole('button', { name: 'Show the answer' }).all()) await s.click().catch(() => {});
-  for (const s of await p.getByRole('button', { name: 'Show the step' }).all()) await s.click().catch(() => {});
+  for (const s of await p.getByRole('button', { name: 'Start', exact: true }).all()) await s.click().catch(() => {});
+  for (const s of await p.getByRole('button', { name: 'Show the answer', exact: true }).all()) await s.click().catch(() => {});
+  for (const s of await p.getByRole('button', { name: 'Show the step', exact: true }).all()) await s.click().catch(() => {});
   if (await p.locator('section.question').count()) {
     await answerQuestion();
     continue;

@@ -7,7 +7,7 @@ All notable changes. Dates are ISO 8601.
 ### Released
 - Production: https://backend-mastery-alpha.vercel.app (Vercel, auto-deploy from `main`).
 - Android: `app.backendmastery.twa` 1.0.0 (version code 1), APK and AAB built with PWABuilder (minSdk 24). Digital Asset Links verified with the Google Digital Asset Links API.
-- Content: Level 1 (M00–M05), 33 lessons, written and independently reviewed. 30 of 33 pass the automated browser walk; 3 render but the walk script stalls on them.
+- Content: Level 1 (M00–M05), 33 lessons, written and independently reviewed. All 33 pass the automated browser walk (e2e/walk.mjs). 14 of 14 Playwright smoke tests pass.
 - Curriculum v0.2 proposal: 38 modules, 266 lessons (`docs/CURRICULUM-v0.2.md`), with lesson-level detail for Levels 2–4 (`docs/curriculum/M06.md`–`M37.md`). Not yet active in the app.
 
 ### Added
