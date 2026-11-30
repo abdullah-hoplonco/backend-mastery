@@ -23,7 +23,7 @@ If the Digital Asset Links check fails, Android still opens the app, but it show
 3. Options:
    - Package ID: `app.backendmastery.twa` (it cannot change after the first store upload).
    - App name: `Backend Mastery`. Launcher name: `Backend`.
-   - Version: `1.0.0`, version code: `1`. Increase the version code for each store upload.
+   - Version: `1.0.0`, version code: `1` (first build). `1.1.0`, version code `2` (2026-11-30, same key, signing mode "mine"). Increase the version code for each store upload.
    - Display mode: `standalone`. Fallback: `Custom Tabs`. Notifications: off.
    - Signing key: **New** for the first build. Keep the generated key for all later builds.
 4. Download the ZIP. It contains:

@@ -2,7 +2,13 @@
 
 All notable changes. Dates are ISO 8601.
 
-## [0.2.0] — Unreleased
+## [0.2.0] — 2026-11-30
+
+### Released
+- Production: https://backend-mastery-alpha.vercel.app serves all 38 modules (266 lessons).
+- Source code: public repository https://github.com/abdullah-hoplonco/backend-mastery.
+- Android: `app.backendmastery.twa` 1.1.0 (version code 2), signed with the same key as 1.0.0, so it installs as an update.
+- Checks: typecheck, 49/49 Vitest, 18/18 Playwright, browser walk 266/266 lessons.
 
 ### Added
 - Full course content: 4 levels, 38 modules, 266 lessons (curriculum v0.2). Each module was written by one agent and fixed by an independent reviewer (answer keys, technical facts, drills, coverage, ASD-STE100). A final pass checked all modules together.
