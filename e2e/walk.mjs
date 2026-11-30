@@ -13,10 +13,17 @@ p.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}
 
 // Unlock: mark all earlier lessons as mastered through IndexedDB is complex; instead open lessons in order from a fresh profile by seeding progress.
 await p.goto(base + '/');
+// Wait until the app has created its database. Opening it first would create an empty database.
+await p.getByRole('heading', { level: 1, name: 'Today' }).waitFor();
 await p.evaluate(async (target) => {
-  const req = indexedDB.open('backend-mastery');
-  await new Promise((res) => (req.onsuccess = res));
-  const db = req.result;
+  let db;
+  for (let i = 0; i < 50; i++) {
+    const req = indexedDB.open('backend-mastery');
+    db = await new Promise((res) => (req.onsuccess = () => res(req.result)));
+    if (db.objectStoreNames.contains('lessons')) break;
+    db.close();
+    await new Promise((r) => setTimeout(r, 100));
+  }
   const ids = [];
   for (let m = 0; m <= 5; m++) for (let k = 1; k <= 9; k++) ids.push(`0${m}.${k}`);
   const tx = db.transaction('lessons', 'readwrite');
