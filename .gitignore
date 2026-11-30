@@ -9,3 +9,8 @@ test-results
 *.jks
 android/signing*
 .env*
+
+# Impeccable working files
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/build/
