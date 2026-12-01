@@ -1,0 +1,1336 @@
+/* Skin: transit (Transit).
+   A subway look: white ground, a black station-sign band at the top of each screen, Archivo type,
+   round station bullets, one color per level line (L1 blue, L2 green, L3 orange, L4 purple),
+   green "go" pill buttons, a subway course map with exam interchanges, and station-dot progress tracks.
+   The title block stays off. Phones get the shared bottom tab bar.
+   Contract: docs/THEMES.md. Token blocks match two targets:
+   - the page root when this skin is active,
+   - a .skin-sample element with data-skin="transit" (the theme cards in Settings).
+   Structure rules are scoped by :root[data-skin='transit'] (not by a bare [data-skin]),
+   so that they do not change the other theme cards.
+   This file loads before base.css and components.css, so every structure rule must win by specificity. */
+
+:root[data-skin='transit'],
+.skin-sample[data-skin='transit'] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f4f4f4;
+  --rule: #e2e2e2;
+  --rule-strong: #8a8a8a;
+  --text: #1a1a1a;
+  --text-2: #4f4f4f;
+  --text-3: #5c5c5c;
+  --accent: #0039a6;
+  --accent-ink: #ffffff;
+  --accent-weak: #e5ecf8;
+  --error: #c8102e;
+  --error-weak: #fdecee;
+  --warning: #a84a14; /* 4.84:1 on --accent-weak (a picked line in the agent review) */
+  --warning-weak: #fff1e6;
+  --success: #007a33;
+  --success-weak: #eaf6ee;
+
+  --action: #00843d;
+  --action-ink: #ffffff;
+  --mark: #c8102e;
+  --mark-weak: #fdecee;
+
+  --band-bg: #111111;
+  --band-ink: #ffffff;
+  --band-ink-2: #bdbdbd;
+  --band-pattern: none;
+  /* Skin-local band tokens: rules inside the sign, unfilled track, a red that reads on black,
+     and the hairline under the sign (0 in light mode). */
+  --band-rule: #333333;
+  --band-dim: #555555;
+  --band-mark: #ff6b5e;
+  --band-line: 0px;
+
+  /* Line colors: the subway colors for rails, bullets and stops. */
+  --l1: #0039a6;
+  --l2: #00933c;
+  --l3: #ff6319;
+  --l4: #b933ad;
+  /* Skin-local: the ink on a filled level bullet. */
+  --l1-on: #ffffff;
+  --l2-on: #ffffff;
+  --l3-on: #111111;
+  --l4-on: #ffffff;
+
+  --font-body: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-display: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-label: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --label-case: uppercase;
+  --label-tracking: 0.08em;
+
+  --radius: 12px;
+  --radius-btn: 999px;
+  --radius-card: 12px;
+  --shadow-card: none;
+  --numeral-size: 1.75rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-skin='transit']:not([data-theme='light']),
+  :root:not([data-theme='light']) .skin-sample[data-skin='transit'] {
+    color-scheme: dark;
+    --bg: #0e0f11;
+    --surface: #17181b;
+    --surface-2: #202227;
+    --rule: #2c2e33;
+    --rule-strong: #74777f;
+    --text: #f2f2f2;
+    --text-2: #c4c6cb;
+    --text-3: #a3a6ad;
+    --accent: #7aa2ff;
+    --accent-ink: #0e0f11;
+    --accent-weak: #18233d;
+    --error: #ff6b5e;
+    --error-weak: #3a1614;
+    --warning: #ffb057;
+    --warning-weak: #33230f;
+    --success: #4fd17f;
+    --success-weak: #10291a;
+
+    --action: #2fbf63;
+    --action-ink: #0e0f11;
+    --mark: #ff6b5e;
+    --mark-weak: #3a1614;
+
+    --band-bg: #000000;
+    --band-ink: #ffffff;
+    --band-ink-2: #bdbdbd;
+    --band-rule: #2c2e33;
+    --band-dim: #4a4c52;
+    --band-mark: #ff6b5e;
+    --band-line: 1px;
+
+    --l1: #5b8cff;
+    --l2: #2fbf63;
+    --l3: #ff7a3d;
+    --l4: #e070dc;
+    --l1-on: #0e0f11;
+    --l2-on: #0e0f11;
+    --l3-on: #0e0f11;
+    --l4-on: #0e0f11;
+  }
+}
+
+:root[data-skin='transit'][data-theme='dark'],
+:root[data-theme='dark'] .skin-sample[data-skin='transit'] {
+  color-scheme: dark;
+  --bg: #0e0f11;
+  --surface: #17181b;
+  --surface-2: #202227;
+  --rule: #2c2e33;
+  --rule-strong: #74777f;
+  --text: #f2f2f2;
+  --text-2: #c4c6cb;
+  --text-3: #a3a6ad;
+  --accent: #7aa2ff;
+  --accent-ink: #0e0f11;
+  --accent-weak: #18233d;
+  --error: #ff6b5e;
+  --error-weak: #3a1614;
+  --warning: #ffb057;
+  --warning-weak: #33230f;
+  --success: #4fd17f;
+  --success-weak: #10291a;
+
+  --action: #2fbf63;
+  --action-ink: #0e0f11;
+  --mark: #ff6b5e;
+  --mark-weak: #3a1614;
+
+  --band-bg: #000000;
+  --band-ink: #ffffff;
+  --band-ink-2: #bdbdbd;
+  --band-rule: #2c2e33;
+  --band-dim: #4a4c52;
+  --band-mark: #ff6b5e;
+  --band-line: 1px;
+
+  --l1: #5b8cff;
+  --l2: #2fbf63;
+  --l3: #ff7a3d;
+  --l4: #e070dc;
+  --l1-on: #0e0f11;
+  --l2-on: #0e0f11;
+  --l3-on: #0e0f11;
+  --l4-on: #0e0f11;
+}
+
+/* ======================================================================
+   Structure
+   ====================================================================== */
+
+:root[data-skin='transit'] :is(h1, h2, h3, h4) {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+:root[data-skin='transit'] .label {
+  font-weight: 600;
+}
+:root[data-skin='transit'] code {
+  border-radius: 4px;
+}
+
+/* ---------- Shell: the topbar is the top line of the station sign ---------- */
+:root[data-skin='transit'] .topbar {
+  background: var(--band-bg);
+  border-bottom: 0;
+}
+:root[data-skin='transit'] .brand {
+  color: var(--band-ink-2);
+  font-family: var(--font-label);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+}
+:root[data-skin='transit'] .topbar :focus-visible,
+:root[data-skin='transit'] .band + .panel[data-tour='review'] :focus-visible,
+:root[data-skin='transit'] .updatebar :focus-visible {
+  outline-color: var(--band-ink);
+}
+/* Phones: the navigation is the bottom tab bar, which is not black. A white ring would be invisible on it in light mode. */
+@media (max-width: 719px) {
+  :root[data-skin='transit'] .topbar nav :focus-visible {
+    outline-color: var(--text);
+  }
+}
+
+/* Laptop: the navigation sits in the black topbar. */
+@media (min-width: 720px) {
+  :root[data-skin='transit'] .nav a {
+    color: var(--band-ink-2);
+    font-weight: 600;
+    border-bottom: 3px solid transparent;
+  }
+  :root[data-skin='transit'] .nav a:hover {
+    color: var(--band-ink);
+  }
+  :root[data-skin='transit'] .nav a.is-active {
+    color: var(--band-ink);
+    font-weight: 800;
+    border-bottom-color: var(--action);
+  }
+}
+
+/* Phones: the shared bottom tab bar. The active tab gets a filled pill behind its icon.
+   ":root:root" and the extra classes beat the shared rules in components.css. */
+@media (max-width: 719px) {
+  :root:root[data-skin='transit'] .topbar nav[aria-label] {
+    background: var(--surface);
+    border-top: 1px solid var(--rule);
+  }
+  :root:root[data-skin='transit'] .topbar .nav a {
+    gap: 4px;
+    color: var(--text-2);
+    font-weight: 600;
+    border-top-color: transparent;
+  }
+  :root:root[data-skin='transit'] .topbar .nav a.is-active {
+    color: var(--text);
+    font-weight: 800;
+    border-top-color: transparent;
+  }
+  :root:root[data-skin='transit'] .topbar .nav__icon {
+    width: 56px;
+    height: 30px;
+    padding: 3px 16px;
+    border-radius: 999px;
+  }
+  :root:root[data-skin='transit'] .topbar .nav a.is-active .nav__icon {
+    background: var(--text);
+    color: var(--bg);
+  }
+}
+
+/* ---------- The station sign ----------
+   The band (and the black blocks that continue it) run edge to edge.
+   border-image paints the full-bleed fill outside the column without horizontal scroll.
+   In dark mode a hairline (--band-line) closes the last black block. */
+:root[data-skin='transit'] .band,
+:root[data-skin='transit'] .band--row + .track,
+:root[data-skin='transit'] .band + .panel[data-tour='review'] {
+  --sign-line: var(--band-line);
+  background: var(--band-bg);
+  color: var(--band-ink);
+  border-image: linear-gradient(var(--band-bg) calc(100% - var(--sign-line)), var(--band-rule) 0) fill 0 / 0 / 0 100vw;
+}
+:root[data-skin='transit'] .band:has(+ .panel[data-tour='review']),
+:root[data-skin='transit'] .band--row:has(+ .track) {
+  --sign-line: 0px;
+}
+
+:root[data-skin='transit'] .band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'kicker' 'title' 'meta' 'track';
+  align-items: center;
+  column-gap: var(--s4);
+  margin: calc(-1 * var(--s5)) calc(-1 * var(--gutter)) var(--s5);
+  padding: var(--s2) var(--gutter) var(--s5);
+}
+:root[data-skin='transit'] .band:has(> .band__numeral) {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'kicker kicker' 'num title' 'num meta' 'track track';
+}
+:root[data-skin='transit'] .band:has(> .band__numeral):not(:has(> .band__meta)) {
+  grid-template-areas: 'kicker kicker' 'num title' 'track track';
+}
+:root[data-skin='transit'] .band__kicker {
+  grid-area: kicker;
+  margin: 0 0 var(--s3);
+  color: var(--band-ink-2);
+}
+:root[data-skin='transit'] .band .mono {
+  font-family: inherit;
+  font-size: inherit;
+}
+:root[data-skin='transit'] .band__title {
+  grid-area: title;
+  margin: 0;
+  color: var(--band-ink);
+  font-size: var(--fs-display);
+  line-height: 2rem;
+  font-weight: 800;
+  overflow-wrap: break-word;
+}
+:root[data-skin='transit'] .band__meta {
+  grid-area: meta;
+  margin: var(--s1) 0 0;
+  color: var(--band-ink-2);
+}
+:root[data-skin='transit'] .band > .track {
+  grid-area: track;
+}
+
+/* The numeral is a round station bullet. Its color follows the level, or "go" green. */
+:root[data-skin='transit'] .band__numeral {
+  --bullet: var(--action);
+  --bullet-ink: var(--action-ink);
+  grid-area: num;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  min-width: 64px;
+  height: 64px;
+  padding: 0 var(--s3);
+  border-radius: 999px;
+  background: var(--bullet);
+  color: var(--bullet-ink);
+  font-family: var(--font-display);
+  font-size: var(--numeral-size);
+  font-weight: 800;
+  line-height: 1;
+}
+:root[data-skin='transit'] .band[data-level='1'] .band__numeral {
+  --bullet: var(--l1);
+  --bullet-ink: var(--l1-on);
+}
+:root[data-skin='transit'] .band[data-level='2'] .band__numeral {
+  --bullet: var(--l2);
+  --bullet-ink: var(--l2-on);
+}
+:root[data-skin='transit'] .band[data-level='3'] .band__numeral {
+  --bullet: var(--l3);
+  --bullet-ink: var(--l3-on);
+}
+:root[data-skin='transit'] .band[data-level='4'] .band__numeral {
+  --bullet: var(--l4);
+  --bullet-ink: var(--l4-on);
+}
+
+/* Row band (review, exam and placement questions): bullet, kicker, then "N left" at the end. */
+:root[data-skin='transit'] .band--row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  margin-bottom: var(--s5);
+  padding: var(--s2) var(--gutter) var(--s3);
+  border-bottom: 0;
+}
+:root[data-skin='transit'] .band--row:has(+ .track) {
+  margin-bottom: 0;
+  padding-bottom: var(--s2);
+}
+:root[data-skin='transit'] .band--row .band__numeral {
+  order: -1;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 var(--s2);
+  font-size: 1.0625rem;
+}
+:root[data-skin='transit'] .band--row .band__kicker {
+  flex: 1 1 10rem;
+  min-width: 0;
+  margin: 0;
+}
+:root[data-skin='transit'] .band--row .band__meta {
+  margin: 0 0 0 auto;
+  color: var(--band-ink);
+  font-family: var(--font-label);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: 800;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+}
+
+/* ---------- Track: station dots on a rail ---------- */
+:root[data-skin='transit'] .track {
+  --trk-rail: var(--rule);
+  --trk-ring: var(--rule-strong);
+  --trk-fill: var(--bg);
+  --trk-cur: var(--text);
+  display: flex;
+  align-items: center;
+  height: auto;
+  background: none;
+}
+:root[data-skin='transit'] .band .track,
+:root[data-skin='transit'] .band--row + .track {
+  --trk-rail: var(--band-dim);
+  --trk-ring: var(--band-dim);
+  --trk-fill: var(--band-bg);
+  --trk-cur: var(--band-ink);
+}
+:root[data-skin='transit'] .band--row + .track {
+  margin: 0 calc(-1 * var(--gutter)) var(--s5);
+  padding: var(--s1) var(--gutter) var(--s4);
+}
+:root[data-skin='transit'] .band .track--lesson {
+  display: flex;
+  margin: var(--s4) 0 0;
+}
+:root[data-skin='transit'] .track__stop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 24px;
+  background: linear-gradient(var(--trk-rail) 0 0) center / 100% 6px no-repeat;
+}
+:root[data-skin='transit'] .track__stop:first-child {
+  background-size: 50% 6px;
+  background-position: right center;
+}
+:root[data-skin='transit'] .track__stop:last-child {
+  background-size: 50% 6px;
+  background-position: left center;
+}
+:root[data-skin='transit'] .track__stop:only-child {
+  background: none;
+}
+:root[data-skin='transit'] .track__stop::before {
+  content: '';
+  flex: none;
+  width: min(14px, 100%);
+  aspect-ratio: 1;
+  border: 3px solid var(--trk-ring);
+  border-radius: 50%;
+  background: var(--trk-fill);
+}
+:root[data-skin='transit'] .track__stop.is-done {
+  background-image: linear-gradient(var(--stop, var(--accent)) 0 0);
+}
+:root[data-skin='transit'] .track__stop.is-done::before {
+  border-color: var(--stop, var(--accent));
+  background: var(--stop, var(--accent));
+}
+:root[data-skin='transit'] .track__stop.is-current {
+  background-image: linear-gradient(to right, var(--stop, var(--accent)) 50%, var(--trk-rail) 50%);
+}
+:root[data-skin='transit'] .track__stop.is-current:first-child {
+  background-image: linear-gradient(var(--trk-rail) 0 0);
+}
+:root[data-skin='transit'] .track__stop.is-current:last-child {
+  background-image: linear-gradient(var(--stop, var(--accent)) 0 0);
+}
+:root[data-skin='transit'] .track__stop.is-current::before {
+  position: relative;
+  z-index: 1;
+  width: 24px;
+  border: 6px solid var(--trk-cur);
+  background: var(--trk-fill);
+}
+:root[data-skin='transit'] .diagram__steps .track {
+  margin: 0 0 var(--s2);
+}
+
+/* ---------- Buttons: pills. Primary is the green "go" pill. ---------- */
+:root[data-skin='transit'] :is(.btn-primary, .btn-secondary, .btn-danger) {
+  gap: var(--s2);
+  min-height: 52px;
+  padding: 0 var(--s5);
+  border-radius: var(--radius-btn);
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  line-height: 1.25rem;
+  font-weight: 800;
+  text-align: center;
+}
+:root[data-skin='transit'] .btn-primary {
+  border: 0;
+}
+:root[data-skin='transit'] .btn-secondary {
+  border: 2px solid var(--text);
+  background: var(--surface);
+  color: var(--text);
+}
+:root[data-skin='transit'] .btn-secondary:hover:not(:disabled) {
+  border-color: var(--text);
+  background: var(--surface-2);
+}
+:root[data-skin='transit'] .btn-danger {
+  border: 0;
+}
+:root[data-skin='transit'] :is(.panel, .feedback, .part__nav) .btn-primary::after {
+  content: '→' / '';
+}
+:root[data-skin='transit'] .btn-icon {
+  min-width: var(--target);
+  min-height: var(--target);
+  border: 2px solid var(--rule-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  font-weight: 800;
+}
+
+/* ---------- Today: the review block continues the sign ---------- */
+:root[data-skin='transit'] .band + .panel[data-tour='review'] {
+  margin: calc(-1 * var(--s5)) calc(-1 * var(--gutter)) 0;
+  padding: 0 var(--gutter) var(--s5);
+  border-top: 0;
+}
+:root[data-skin='transit'] .band + .panel[data-tour='review'] > h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+:root[data-skin='transit'] .band + .panel[data-tour='review'] .stats {
+  display: block;
+  margin: 0 0 var(--s4);
+  border-top: 1px solid var(--band-rule);
+}
+:root[data-skin='transit'] .band + .panel[data-tour='review'] .stats div {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  min-height: 64px;
+  padding: var(--s3) 0;
+  border-top: 0;
+  border-bottom: 1px solid var(--band-rule);
+}
+:root[data-skin='transit'] .band + .panel[data-tour='review'] .stats dt {
+  color: var(--band-ink);
+  font-size: var(--fs-body);
+  font-weight: 800;
+}
+:root[data-skin='transit'] .band + .panel[data-tour='review'] .stats dd {
+  order: -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+  margin-left: 10px;
+  padding: 0 var(--s2);
+  border: 3px solid var(--band-ink);
+  border-radius: 999px;
+  color: var(--band-ink);
+  font-size: 1.125rem;
+  line-height: 1;
+  font-weight: 800;
+}
+:root[data-skin='transit'] .band + .panel[data-tour='review'] .stats dd.is-error {
+  border-color: var(--band-mark);
+  color: var(--band-mark);
+}
+:root[data-skin='transit'] .band + .panel[data-tour='review'] :is(p, .muted) {
+  color: var(--band-ink-2);
+}
+:root[data-skin='transit'] .band + .panel[data-tour='review'] .btn-primary {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  font-size: 1.1875rem;
+}
+
+/* Next lesson: a strip of the line with the "you are here" station. */
+:root[data-skin='transit'] .panel[data-tour='next'] > h2 {
+  margin-bottom: var(--s3);
+  color: var(--text-2);
+  font-family: var(--font-label);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+}
+:root[data-skin='transit'] .panel[data-tour='next']:has(.lesson-ref) {
+  position: relative;
+  padding-left: 48px;
+}
+:root[data-skin='transit'] .panel[data-tour='next']:has(.lesson-ref)::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: calc(var(--s5) + var(--lh-label) + var(--s3));
+  bottom: var(--s5);
+  width: 8px;
+  border-radius: 4px;
+  background: var(--action);
+}
+:root[data-skin='transit'] .panel[data-tour='next'] > h2 + .meta::before {
+  content: 'You are here' / '';
+  display: block;
+  width: fit-content;
+  margin-bottom: var(--s2);
+  padding: 2px var(--s2);
+  border-radius: 3px;
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--font-label);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: 800;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+}
+:root[data-skin='transit'] .lesson-ref {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.625rem;
+  font-weight: 800;
+}
+:root[data-skin='transit'] .lesson-ref .mono {
+  font-family: inherit;
+  font-size: inherit;
+}
+:root[data-skin='transit'] .panel[data-tour='next'] :is(.btn-primary, .btn-secondary) {
+  margin-bottom: var(--s3);
+}
+:root[data-skin='transit'] .panel[data-tour='next'] .lesson-ref::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: -46px;
+  top: -1px;
+  width: 28px;
+  height: 28px;
+  border: 7px solid var(--text);
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+/* ---------- Panels, stats, notices ---------- */
+:root[data-skin='transit'] .panel h2 {
+  font-size: 1.25rem;
+  line-height: 1.625rem;
+}
+:root[data-skin='transit'] .stats div,
+:root[data-skin='transit'] .kv div {
+  border-top: 3px solid var(--text);
+}
+:root[data-skin='transit'] .stats dd {
+  font-weight: 800;
+}
+:root[data-skin='transit'] .notice {
+  border-left: 4px solid var(--text-3);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--surface-2);
+}
+:root[data-skin='transit'] .notice--warning {
+  border-left-color: var(--warning);
+  background: var(--warning-weak);
+}
+:root[data-skin='transit'] .notice--caution {
+  border-left-color: var(--warning);
+}
+:root[data-skin='transit'] .notice__label {
+  font-weight: 800;
+}
+:root[data-skin='transit'] .ask {
+  border-left: 4px solid var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--surface-2);
+}
+
+/* ---------- Glossary term popover ---------- */
+:root[data-skin='transit'] .term__pop {
+  padding: var(--s3) var(--s4);
+  border: 2px solid var(--text);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+:root[data-skin='transit'] .term__name {
+  font-weight: 800;
+}
+
+/* ---------- Questions ---------- */
+:root[data-skin='transit'] .question__prompt {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.625rem;
+  font-weight: 800;
+}
+:root[data-skin='transit'] .option {
+  align-items: center;
+  min-height: 56px;
+  padding: var(--s3);
+  border: 2px solid var(--rule);
+  background: var(--surface);
+  box-shadow: none;
+  line-height: 1.375rem;
+}
+:root[data-skin='transit'] .option:hover {
+  border-color: var(--text-3);
+}
+:root[data-skin='transit'] .option:has(input:focus-visible) {
+  outline: var(--focus);
+  outline-offset: 2px;
+}
+:root[data-skin='transit'] .option input:focus-visible {
+  outline: 0;
+}
+/* The native control becomes a station bullet. Picked = the "current station" ring. */
+:root[data-skin='transit'] .option input {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  border: 3px solid var(--rule-strong);
+  border-radius: 50%;
+  background: var(--surface);
+}
+:root[data-skin='transit'] .option input[type='checkbox'] {
+  border-radius: 8px;
+}
+:root[data-skin='transit'] .option input:checked {
+  border: 9px solid var(--text);
+}
+:root[data-skin='transit'] .option input[type='checkbox']:checked {
+  border-width: 3px;
+  border-color: var(--text);
+  background: var(--text);
+  box-shadow: inset 0 0 0 4px var(--surface);
+}
+:root[data-skin='transit'] .option.is-on {
+  border-color: var(--text);
+  background: var(--surface-2);
+  box-shadow: none;
+}
+:root[data-skin='transit'] .option.is-on .option__text {
+  font-weight: 600;
+}
+:root[data-skin='transit'] .option.is-answer {
+  border-color: var(--success);
+  background: var(--success-weak);
+}
+:root[data-skin='transit'] .option.is-answer input:checked {
+  border-color: var(--success);
+}
+:root[data-skin='transit'] .option.is-wrong {
+  border-color: var(--mark);
+  background: var(--mark-weak);
+  box-shadow: none;
+}
+:root[data-skin='transit'] .option.is-wrong input {
+  border-color: var(--mark);
+}
+:root[data-skin='transit'] .option__mark {
+  font-weight: 800;
+}
+
+/* Segmented radios (confidence, mode, font): one pill split into stops. */
+:root[data-skin='transit'] .segmented {
+  border: 2px solid var(--text);
+  border-radius: 999px;
+}
+:root[data-skin='transit'] .segmented__item {
+  min-height: 48px;
+  padding: 0 var(--s1);
+  background: var(--surface);
+  font-weight: 600;
+  line-height: 1.125rem;
+}
+:root[data-skin='transit'] .segmented__item:first-child {
+  border-radius: 999px 0 0 999px;
+}
+:root[data-skin='transit'] .segmented__item:last-child {
+  border-radius: 0 999px 999px 0;
+}
+:root[data-skin='transit'] .segmented__item + .segmented__item {
+  border-left: 2px solid var(--text);
+}
+:root[data-skin='transit'] .segmented__item.is-on {
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 800;
+}
+:root[data-skin='transit'] .confidence > .label,
+:root[data-skin='transit'] .segmented-field > .label,
+:root[data-skin='transit'] .theme-picker > .label {
+  margin-bottom: var(--s2);
+  color: var(--text-2);
+}
+
+/* Inputs */
+:root[data-skin='transit'] :is(.field input[type='text'], .field input[type='search'], .field textarea, .field select, .match select) {
+  border: 2px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+:root[data-skin='transit'] .field input[type='search'] {
+  padding-inline: var(--s4);
+  border-radius: 999px;
+}
+
+/* Order */
+:root[data-skin='transit'] .order__item {
+  padding: var(--s2) var(--s2) var(--s2) var(--s3);
+  border: 2px solid var(--rule);
+  background: var(--surface);
+}
+:root[data-skin='transit'] .order__item.is-ok {
+  border-color: var(--success);
+}
+:root[data-skin='transit'] .order__item.is-bad {
+  border-color: var(--mark);
+  background: var(--mark-weak);
+}
+:root[data-skin='transit'] .order__n {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--rule-strong);
+  border-radius: 50%;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--fs-label);
+  font-weight: 800;
+}
+:root[data-skin='transit'] .order__mark {
+  font-weight: 800;
+}
+
+/* Match */
+:root[data-skin='transit'] .match__row.is-ok select {
+  border-color: var(--success);
+}
+:root[data-skin='transit'] .match__row.is-bad select {
+  border-color: var(--mark);
+}
+
+/* ---------- Answer feedback: the verdict is a big station bullet ---------- */
+:root[data-skin='transit'] .feedback {
+  padding: var(--s4);
+  border: 2px solid var(--rule-strong);
+  background: var(--surface);
+}
+:root[data-skin='transit'] .feedback--ok {
+  border-color: var(--success);
+  background: var(--success-weak);
+}
+:root[data-skin='transit'] .feedback--bad {
+  border-color: var(--mark);
+}
+:root[data-skin='transit'] .status {
+  font-weight: 800;
+}
+:root[data-skin='transit'] .feedback .status {
+  display: block;
+  margin: 0 0 var(--s3);
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  line-height: 40px;
+}
+:root[data-skin='transit'] .feedback .status::first-letter {
+  float: left;
+  height: 40px;
+  margin-right: var(--s3);
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--success);
+  color: var(--surface);
+  text-align: center;
+  font-size: 1.25rem;
+  line-height: 40px;
+}
+:root[data-skin='transit'] .feedback .status--bad::first-letter {
+  background: var(--mark);
+}
+:root[data-skin='transit'] .feedback__flag {
+  border-left: 4px solid var(--mark);
+  border-radius: 0 8px 8px 0;
+}
+:root[data-skin='transit'] .feedback .solution {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--surface);
+}
+:root[data-skin='transit'] .solution {
+  border-radius: 8px;
+}
+:root[data-skin='transit'] .optfb__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-size: var(--fs-label);
+  line-height: 1;
+  font-weight: 800;
+}
+:root[data-skin='transit'] .optfb__item {
+  align-items: flex-start;
+}
+
+/* ---------- Diagrams, artifacts, telemetry: rounded cards ---------- */
+:root[data-skin='transit'] :is(.diagram__bar, .artifact__bar, .metric__head) {
+  min-height: 56px;
+}
+:root[data-skin='transit'] :is(.diagram__title, .artifact__title, .metric__title) {
+  font-weight: 800;
+}
+:root[data-skin='transit'] .artifact__bar {
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--surface-2);
+}
+:root[data-skin='transit'] .diagram__figcaption {
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+}
+
+/* The code artifact wraps long lines, so the learner never scrolls sideways to find a defect.
+   Continuation lines get a 2ch hanging indent; the line number stays on the first line. */
+:root[data-skin='transit'] .artifact__lines {
+  min-width: 0;
+}
+:root[data-skin='transit'] :is(.artifact__static, .artifact__pick) {
+  align-items: baseline;
+}
+:root[data-skin='transit'] .artifact__code {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-left: 2ch;
+  text-indent: -2ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+:root[data-skin='transit'] .artifact__lines--pick .artifact__pick {
+  min-height: var(--target);
+  padding-block: 14px;
+  border-left-width: 4px;
+}
+/* Pick mode: each line is a 48 px row. A thin rule shows where one target ends. */
+:root[data-skin='transit'] .artifact__lines--pick li + li {
+  border-top: 1px solid var(--rule);
+}
+:root[data-skin='transit'] .artifact__line.is-selected :is(.artifact__pick, .artifact__static) {
+  border-left: 4px solid var(--accent);
+}
+:root[data-skin='transit'] .artifact__line:is(.is-hit, .is-missed, .is-false) :is(.artifact__pick, .artifact__static) {
+  border-left-width: 4px;
+}
+:root[data-skin='transit'] .artifact__tag {
+  font-weight: 800;
+}
+
+:root[data-skin='transit'] .metric__line--0 {
+  stroke: var(--l1);
+}
+:root[data-skin='transit'] .metric__line--1 {
+  stroke: var(--l3);
+}
+:root[data-skin='transit'] .metric__key::before {
+  border-top: 3px solid var(--l1);
+}
+:root[data-skin='transit'] .metric__key--1::before {
+  border-top: 3px solid var(--l3);
+}
+:root[data-skin='transit'] .metric__key--2::before {
+  border-top: 2px dashed var(--text-2);
+}
+:root[data-skin='transit'] .metric__threshold line {
+  stroke: var(--mark);
+}
+:root[data-skin='transit'] .metric__threshold text {
+  fill: var(--mark);
+}
+:root[data-skin='transit'] .trace__track {
+  border-radius: 999px;
+}
+:root[data-skin='transit'] .trace__bar {
+  border-radius: 999px;
+  background: var(--l1);
+}
+:root[data-skin='transit'] .trace__row--error .trace__bar {
+  background: var(--mark);
+}
+:root[data-skin='transit'] .trace__err {
+  color: var(--mark);
+}
+
+/* ---------- Lesson ---------- */
+:root[data-skin='transit'] .rail {
+  border: 0;
+  scrollbar-width: thin;
+}
+:root[data-skin='transit'] .rail ol {
+  gap: var(--s1);
+  padding: 3px 2px;
+}
+:root[data-skin='transit'] .rail button {
+  gap: 6px;
+  min-height: var(--target);
+  padding: 0 var(--s3);
+  border: 2px solid var(--rule);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+:root[data-skin='transit'] .rail .is-current button {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 800;
+}
+:root[data-skin='transit'] .rail__n {
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+:root[data-skin='transit'] .part__title {
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+}
+:root[data-skin='transit'] .part__nav {
+  border-top: 0;
+}
+:root[data-skin='transit'] .worked__step--faded {
+  border: 2px dashed var(--rule-strong);
+  border-radius: var(--radius);
+}
+:root[data-skin='transit'] .worked__result {
+  border-left: 4px solid var(--text);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--surface-2);
+}
+:root[data-skin='transit'] .failure dt {
+  font-weight: 800;
+}
+:root[data-skin='transit'] .checklist li::before {
+  top: 4px;
+  width: 16px;
+  height: 16px;
+  border: 4px solid var(--action);
+  border-radius: 50%;
+}
+
+/* ---------- Course map: one subway line per level ----------
+   Geometry: the rail is 10 px wide, its center is 20 px from the left of the level.
+   Content starts at 56 px. Stations, lesson stops and the exam interchange sit on the rail. */
+:root[data-skin='transit'] .course-map {
+  counter-reset: transit-level;
+  margin-top: var(--s5);
+}
+:root[data-skin='transit'] .course-map .level {
+  --line-on: var(--l1-on);
+  position: relative;
+  counter-increment: transit-level;
+  margin: 0;
+  padding: 0 0 var(--s6) 56px;
+}
+:root[data-skin='transit'] .course-map .level[data-level='2'] {
+  --line-on: var(--l2-on);
+}
+:root[data-skin='transit'] .course-map .level[data-level='3'] {
+  --line-on: var(--l3-on);
+}
+:root[data-skin='transit'] .course-map .level[data-level='4'] {
+  --line-on: var(--l4-on);
+}
+:root[data-skin='transit'] .course-map .level::before {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 20px;
+  bottom: 0;
+  width: 10px;
+  background: var(--line);
+}
+:root[data-skin='transit'] .course-map .level:last-child {
+  padding-bottom: 0;
+}
+:root[data-skin='transit'] .course-map .level:last-child::before {
+  bottom: 28px;
+}
+/* A locked level is a line under construction: two thin rails. */
+:root[data-skin='transit'] .course-map .level.is-locked::before {
+  border-inline: 3px solid var(--line);
+  background: none;
+}
+:root[data-skin='transit'] .level__head {
+  position: relative;
+  display: block;
+  min-height: 40px;
+  padding: var(--s2) 0 var(--s3);
+  border-bottom: 0;
+}
+:root[data-skin='transit'] .level__head::before {
+  content: counter(transit-level) / '';
+  position: absolute;
+  z-index: 1;
+  left: -56px;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--line);
+  color: var(--line-on);
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+:root[data-skin='transit'] .level.is-locked .level__head::before {
+  border: 4px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+}
+:root[data-skin='transit'] .level__head h2 {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+}
+:root[data-skin='transit'] .level__head .meta {
+  display: block;
+  margin-top: 2px;
+}
+
+:root[data-skin='transit'] .line__stations > .station {
+  position: relative;
+}
+:root[data-skin='transit'] .station::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: -46px;
+  top: 16px;
+  width: 20px;
+  height: 20px;
+  border: 5px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg);
+}
+:root[data-skin='transit'] .station.is-locked::before {
+  left: -44px;
+  top: 18px;
+  width: 16px;
+  height: 16px;
+  border-width: 3px;
+}
+:root[data-skin='transit'] .station.is-current::before {
+  left: -50px;
+  top: 12px;
+  width: 28px;
+  height: 28px;
+  border: 7px solid var(--text);
+}
+:root[data-skin='transit'] .module {
+  border-bottom: 0;
+}
+:root[data-skin='transit'] .module > summary {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'id status' 'title status';
+  gap: 0 var(--s3);
+  min-height: 52px;
+}
+:root[data-skin='transit'] .module__id {
+  grid-area: id;
+  color: var(--text-3);
+  font-family: var(--font-label);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+}
+:root[data-skin='transit'] .module__title {
+  grid-area: title;
+  line-height: 1.25rem;
+}
+:root[data-skin='transit'] .module__status {
+  grid-area: status;
+  font-weight: 600;
+}
+:root[data-skin='transit'] .station.is-current .module__title {
+  font-weight: 800;
+}
+:root[data-skin='transit'] .station.is-done .module__status {
+  color: var(--success);
+}
+:root[data-skin='transit'] .module__outcome {
+  margin-bottom: var(--s2);
+}
+:root[data-skin='transit'] .lesson-row {
+  position: relative;
+}
+:root[data-skin='transit'] .lesson-row::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: -40px;
+  top: 14px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bg);
+}
+:root[data-skin='transit'] .lesson-row__id {
+  font-family: var(--font-label);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+:root[data-skin='transit'] .lesson-row__mark {
+  font-weight: 600;
+}
+
+/* The level exam is the interchange: a white capsule with a heavy ring. */
+:root[data-skin='transit'] .level__exam {
+  position: relative;
+  min-height: 56px;
+  padding: var(--s3) 0;
+}
+:root[data-skin='transit'] .level__exam::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: -48px;
+  top: 50%;
+  width: 24px;
+  height: 36px;
+  margin-top: -18px;
+  border: 4px solid var(--text);
+  border-radius: 12px;
+  background: var(--bg);
+}
+:root[data-skin='transit'] .level__exam.is-open::before {
+  background: var(--action);
+}
+:root[data-skin='transit'] .level__exam.is-locked::before {
+  border-style: dashed;
+  border-color: var(--rule-strong);
+}
+:root[data-skin='transit'] .level__exam strong {
+  font-weight: 800;
+}
+:root[data-skin='transit'] .level__exam.is-passed > span {
+  color: var(--success);
+  font-weight: 600;
+}
+:root[data-skin='transit'] .level__exam.is-passed strong {
+  color: var(--text);
+}
+
+/* ---------- Glossary ---------- */
+:root[data-skin='transit'] .glossary dt {
+  font-weight: 800;
+}
+
+/* ---------- Settings: theme card of this skin (shown in every skin) ---------- */
+.theme-card.skin-sample[data-skin='transit'] {
+  padding-top: calc(var(--s3) + 10px);
+  background: linear-gradient(var(--band-bg) 0 0) top / 100% 10px no-repeat, var(--bg);
+}
+.theme-card.skin-sample[data-skin='transit'] .theme-card__name {
+  font-weight: 800;
+}
+.theme-card.skin-sample[data-skin='transit'] .theme-card__swatches {
+  gap: 3px;
+}
+.theme-card.skin-sample[data-skin='transit'] .theme-card__swatch {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 16px;
+  height: auto;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+}
+.theme-card.skin-sample[data-skin='transit'] :is(.theme-card__swatch--bg, .theme-card__swatch--surface) {
+  border: 1px solid var(--rule-strong);
+}
+:root[data-skin='transit'] .font-sample {
+  border-left-width: 4px;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--surface-2);
+}
+
+/* ---------- Update bar and app tour ---------- */
+:root[data-skin='transit'] .updatebar {
+  background: var(--band-bg);
+  color: var(--band-ink);
+  border-top: 1px solid var(--band-rule);
+}
+:root[data-skin='transit'] .updatebar .btn-secondary {
+  border-color: var(--band-ink);
+  background: transparent;
+  color: var(--band-ink);
+}
+:root[data-skin='transit'] .tour__spot {
+  border: 3px solid var(--action);
+  border-radius: var(--radius);
+}
+:root[data-skin='transit'] .tour__card {
+  border: 2px solid var(--text);
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.25);
+}
+:root[data-skin='transit'] .tour__actions :is(.btn-primary, .btn-secondary) {
+  padding: 0 var(--s4);
+}
+:root[data-skin='transit'] .tour__progress span {
+  height: 8px;
+  border-radius: 999px;
+}
+:root[data-skin='transit'] .tour__progress span.is-on {
+  background: var(--action);
+}
+
+/* ---------- Phones: full-width go buttons, as in the mocks ---------- */
+@media (max-width: 719px) {
+  :root[data-skin='transit'] :is(.checkrow, .feedback) .btn-primary {
+    display: flex;
+    align-self: stretch;
+    width: 100%;
+  }
+  :root[data-skin='transit'] .part__nav > * {
+    flex: 1 1 auto;
+  }
+  :root[data-skin='transit'] .part__nav > .btn-primary {
+    flex-grow: 1.6;
+  }
+  :root[data-skin='transit'] .panel[data-tour='next'] :is(.btn-primary, .btn-secondary) {
+    display: flex;
+    width: 100%;
+  }
+}

@@ -1,0 +1,133 @@
+/* Skin: original. The v0.2 look: reference manual, IBM Plex, blue accent.
+   Contract: docs/THEMES.md. Token blocks match three targets:
+   - the page root when this skin is active,
+   - the page root when no skin is set (only the original skin does this: it is the default),
+   - a .skin-sample element with data-skin="original" (the theme cards in Settings). */
+
+:root:not([data-skin]),
+:root[data-skin='original'],
+.skin-sample[data-skin='original'] {
+  color-scheme: light;
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --surface-2: #eeece7;
+  --rule: #d9d6cf;
+  --rule-strong: #8e8a81;
+  --text: #1a1a18;
+  --text-2: #4a4843;
+  --text-3: #66635c;
+  --accent: #0f5b9c;
+  --accent-ink: #ffffff;
+  --accent-weak: #e2ecf6;
+  --error: #b42318;
+  --error-weak: #fbe9e7;
+  --warning: #8a3b0b;
+  --warning-weak: #fbefe2;
+  --success: #0b6b3a;
+  --success-weak: #e4f2e9;
+
+  --action: #0f5b9c;
+  --action-ink: #ffffff;
+  --mark: #b42318;
+  --mark-weak: #fbe9e7;
+
+  --band-bg: transparent;
+  --band-ink: #1a1a18;
+  --band-ink-2: #66635c;
+  --band-pattern: none;
+
+  --l1: #0f5b9c;
+  --l2: #0b6b3a;
+  --l3: #8a3b0b;
+  --l4: #6b3fa0;
+
+  --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-label: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --label-case: uppercase;
+  --label-tracking: 0.06em;
+
+  --radius: 2px;
+  --radius-btn: 2px;
+  --radius-card: 0px;
+  --shadow-card: none;
+  --numeral-size: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-skin]):not([data-theme='light']),
+  :root[data-skin='original']:not([data-theme='light']),
+  :root:not([data-theme='light']) .skin-sample[data-skin='original'] {
+    color-scheme: dark;
+    --bg: #141414;
+    --surface: #1c1c1b;
+    --surface-2: #252523;
+    --rule: #383734;
+    --rule-strong: #6e6b65;
+    --text: #eceae6;
+    --text-2: #bdbab3;
+    --text-3: #9c998f;
+    --accent: #7cb1e2;
+    --accent-ink: #0c1b2a;
+    --accent-weak: #172a3c;
+    --error: #f58a80;
+    --error-weak: #3a1714;
+    --warning: #f2b35e;
+    --warning-weak: #33240e;
+    --success: #5bcb8f;
+    --success-weak: #0f2a1c;
+
+    --action: #7cb1e2;
+    --action-ink: #0c1b2a;
+    --mark: #f58a80;
+    --mark-weak: #3a1714;
+
+    --band-ink: #eceae6;
+    --band-ink-2: #9c998f;
+
+    --l1: #7cb1e2;
+    --l2: #5bcb8f;
+    --l3: #f2b35e;
+    --l4: #c4a2ef;
+  }
+}
+
+:root:not([data-skin])[data-theme='dark'],
+:root[data-skin='original'][data-theme='dark'],
+:root[data-theme='dark'] .skin-sample[data-skin='original'] {
+  color-scheme: dark;
+  --bg: #141414;
+  --surface: #1c1c1b;
+  --surface-2: #252523;
+  --rule: #383734;
+  --rule-strong: #6e6b65;
+  --text: #eceae6;
+  --text-2: #bdbab3;
+  --text-3: #9c998f;
+  --accent: #7cb1e2;
+  --accent-ink: #0c1b2a;
+  --accent-weak: #172a3c;
+  --error: #f58a80;
+  --error-weak: #3a1714;
+  --warning: #f2b35e;
+  --warning-weak: #33240e;
+  --success: #5bcb8f;
+  --success-weak: #0f2a1c;
+
+  --action: #7cb1e2;
+  --action-ink: #0c1b2a;
+  --mark: #f58a80;
+  --mark-weak: #3a1714;
+
+  --band-ink: #eceae6;
+  --band-ink-2: #9c998f;
+
+  --l1: #7cb1e2;
+  --l2: #5bcb8f;
+  --l3: #f2b35e;
+  --l4: #c4a2ef;
+}
+
+/* Structure: the original skin uses the shared base styles in components.css
+   (header band like the old screen head, thin progress bar, course map as a list, navigation at the top). */

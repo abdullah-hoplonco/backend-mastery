@@ -1,26 +1,8 @@
-/* Design tokens. See docs/DESIGN-SYSTEM.md. */
+/* Shared design tokens: type scale, spacing, targets. See docs/DESIGN-SYSTEM.md and docs/THEMES.md.
+   Color, font-family, radius and shadow tokens live in the skin files (src/styles/skins/<skin>.css). */
 :root {
-  color-scheme: light;
-  --bg: #f6f5f2;
-  --surface: #ffffff;
-  --surface-2: #eeece7;
-  --rule: #d9d6cf;
-  --rule-strong: #8e8a81;
-  --text: #1a1a18;
-  --text-2: #4a4843;
-  --text-3: #66635c;
-  --accent: #0f5b9c;
-  --accent-ink: #ffffff;
-  --accent-weak: #e2ecf6;
-  --error: #b42318;
-  --error-weak: #fbe9e7;
-  --warning: #8a3b0b;
-  --warning-weak: #fbefe2;
-  --success: #0b6b3a;
-  --success-weak: #e4f2e9;
-
-  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  /* Alias for older rules. New rules use --font-body. */
+  --font-sans: var(--font-body);
 
   --fs-display: 1.75rem;
   --lh-display: 2.125rem;
@@ -47,57 +29,27 @@
 
   --gutter: 16px;
   --column: 760px;
-  --radius: 2px;
   --target: 48px;
   --focus: 2px solid var(--accent);
+
+  /* Height of the fixed bottom tab bar. 0 when the main navigation sits at the top. */
+  --tabbar-h: 0px;
+
+  /* Diagram colors. They follow the skin tokens; a skin can set them directly. */
+  --dg-bg: var(--surface);
+  --dg-node: var(--surface);
+  --dg-ink: var(--text);
+  --dg-ink-2: var(--text-2);
+  --dg-ink-3: var(--text-3);
+  --dg-group: var(--rule-strong);
+  --dg-active: var(--accent);
+  --dg-active-weak: var(--accent-weak);
+  --dg-fail: var(--error);
+  --dg-fail-weak: var(--error-weak);
 }
 
 @media (min-width: 720px) {
   :root {
     --gutter: 24px;
   }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --bg: #141414;
-    --surface: #1c1c1b;
-    --surface-2: #252523;
-    --rule: #383734;
-    --rule-strong: #6e6b65;
-    --text: #eceae6;
-    --text-2: #bdbab3;
-    --text-3: #9c998f;
-    --accent: #7cb1e2;
-    --accent-ink: #0c1b2a;
-    --accent-weak: #172a3c;
-    --error: #f58a80;
-    --error-weak: #3a1714;
-    --warning: #f2b35e;
-    --warning-weak: #33240e;
-    --success: #5bcb8f;
-    --success-weak: #0f2a1c;
-  }
-}
-
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --bg: #141414;
-  --surface: #1c1c1b;
-  --surface-2: #252523;
-  --rule: #383734;
-  --rule-strong: #6e6b65;
-  --text: #eceae6;
-  --text-2: #bdbab3;
-  --text-3: #9c998f;
-  --accent: #7cb1e2;
-  --accent-ink: #0c1b2a;
-  --accent-weak: #172a3c;
-  --error: #f58a80;
-  --error-weak: #3a1714;
-  --warning: #f2b35e;
-  --warning-weak: #33240e;
-  --success: #5bcb8f;
-  --success-weak: #0f2a1c;
 }

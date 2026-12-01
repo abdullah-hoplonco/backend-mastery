@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { allTerms } from '../../content/registry';
+import { Band } from '../components/Band';
 import { RichText } from '../components/RichText';
 import { plainText } from '../components/RichText';
 
@@ -11,10 +12,7 @@ export function Glossary() {
   const hasVendors = terms.some((t) => t.aws || t.gcp || t.azure);
   return (
     <div className="screen">
-      <header className="screen__head">
-        <p className="label">Reference</p>
-        <h1>Glossary</h1>
-      </header>
+      <Band kicker="Reference" title="Glossary" numeral={terms.length} />
       <label className="field" data-tour="glossary-search">
         <span className="label">Find a term</span>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="For example: idempotency" />

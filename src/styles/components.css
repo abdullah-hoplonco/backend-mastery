@@ -65,6 +65,17 @@
   border-bottom-color: var(--accent);
   font-weight: 600;
 }
+/* Icons show only in the bottom tab bar (skins other than original, under 720 px). */
+.nav__icon {
+  display: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 @media (max-width: 719px) {
   /* On phones the header scrolls away, so content keeps the full height. */
   .topbar {
@@ -90,14 +101,84 @@
 .main {
   max-width: calc(var(--column) + 2 * var(--gutter));
   margin: 0 auto;
-  padding: var(--s5) var(--gutter) calc(var(--s7) + env(safe-area-inset-bottom));
+  padding: var(--s5) var(--gutter) calc(var(--s7) + var(--tabbar-h) + env(safe-area-inset-bottom));
 }
 
-.screen__head {
+/* ---------- Bottom tab bar (shared mechanics) ----------
+   Skins other than original put the main navigation in a fixed bar at the bottom on phones.
+   A skin styles the colors; it must keep --tabbar-h equal to the bar height (without the safe area). */
+@media (max-width: 719px) {
+  :root[data-skin]:not([data-skin='original']) {
+    --tabbar-h: 64px;
+  }
+  :root[data-skin]:not([data-skin='original']) .topbar nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 6;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--surface);
+    border-top: 1px solid var(--rule);
+  }
+  :root[data-skin]:not([data-skin='original']) .nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+  }
+  :root[data-skin]:not([data-skin='original']) .nav a {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    min-height: var(--tabbar-h);
+    padding: 0 var(--s1);
+    border-bottom: 0;
+    border-top: 3px solid transparent;
+    font-size: var(--fs-label);
+    line-height: var(--lh-label);
+  }
+  :root[data-skin]:not([data-skin='original']) .nav a.is-active {
+    border-top-color: var(--accent);
+  }
+  :root[data-skin]:not([data-skin='original']) .nav__icon {
+    display: block;
+  }
+  /* Fixed layers sit above the bar. */
+  :root[data-skin]:not([data-skin='original']) .updatebar {
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+    padding-bottom: var(--s2);
+  }
+  :root[data-skin]:not([data-skin='original']) .tour__card:not(.tour__card--center) {
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + var(--s2));
+  }
+}
+
+/* ---------- Header band (shared markup; see docs/THEMES.md) ----------
+   Base look = the original skin: kicker label above a plain h1, no numeral. */
+.band {
   margin-bottom: var(--s5);
 }
-.screen__head--row {
+.band__kicker {
+  display: block;
+  margin-bottom: var(--s1);
+}
+.band__numeral {
+  display: none;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--numeral-size);
+  line-height: 1;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.band__meta {
+  margin: var(--s1) 0 0;
+}
+.band--row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
   gap: var(--s3);
@@ -105,18 +186,74 @@
   padding-bottom: var(--s2);
   border-bottom: 1px solid var(--rule);
 }
-.screen__head--row p {
+.band--row p {
+  margin: 0;
+}
+.band--row .track {
+  flex-basis: 100%;
+}
+
+/* ---------- Track: progress as stops ----------
+   Base look = a thin progress bar. The lesson track is hidden in the base look: the lesson rail shows the parts. */
+.track {
+  display: flex;
+  height: 3px;
+  margin: 0 0 var(--s4);
+  padding: 0;
+  list-style: none;
+  max-width: none;
+  background: var(--rule);
+}
+.band--row + .track {
+  /* The bar takes the place of the row rule. */
+  margin-top: calc(-1 * var(--s3) - 2px);
+  margin-bottom: calc(var(--s3) - 1px);
+}
+.track__stop {
+  flex: 1;
+  min-width: 0;
+}
+.track li + li {
+  margin-top: 0;
+}
+.track__stop.is-done,
+.track__stop.is-current {
+  background: var(--stop, var(--accent));
+}
+.track--lesson {
+  display: none;
+}
+.diagram__steps .track {
+  margin: 0 0 var(--s2);
+}
+
+/* ---------- Title block (drawing sheet data) ----------
+   Hidden in the base look. A skin that wants it sets display (for example grid). */
+.titleblock {
+  display: none;
+  margin: 0 0 var(--s3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+}
+.titleblock dt {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+}
+.titleblock dd {
   margin: 0;
 }
 
 .label {
   display: inline-block;
   margin: 0 var(--s2) 0 0;
+  font-family: var(--font-label);
   font-size: var(--fs-label);
   line-height: var(--lh-label);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-tracking);
+  text-transform: var(--label-case);
   color: var(--text-3);
 }
 p.label {
@@ -142,7 +279,7 @@ p.label {
   font-size: 0.9em;
 }
 .is-error {
-  color: var(--error);
+  color: var(--mark);
 }
 .error-text {
   color: var(--error);
@@ -180,7 +317,7 @@ p.label {
   justify-content: center;
   min-height: var(--target);
   padding: 0 var(--s4);
-  border-radius: var(--radius);
+  border-radius: var(--radius-btn);
   font-size: var(--fs-body);
   font-weight: 600;
   text-decoration: none;
@@ -188,8 +325,8 @@ p.label {
   border: 1px solid transparent;
 }
 .btn-primary {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--action);
+  color: var(--action-ink);
 }
 .btn-primary:hover:not(:disabled) {
   filter: brightness(1.08);
@@ -271,10 +408,11 @@ button:disabled {
   max-width: 68ch;
 }
 .notice__label {
+  font-family: var(--font-label);
   font-size: var(--fs-label);
   line-height: var(--lh-label);
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--label-tracking);
 }
 .notice--warning {
   border-left-color: var(--warning);
@@ -346,7 +484,9 @@ button:disabled {
 .diagram {
   margin: 0 0 var(--s5);
   border: 1px solid var(--rule);
-  background: var(--surface);
+  border-radius: var(--radius-card);
+  background: var(--dg-bg);
+  box-shadow: var(--shadow-card);
 }
 .diagram__bar,
 .artifact__bar,
@@ -412,8 +552,8 @@ button:disabled {
 .dg-shape line,
 .dg-shape path,
 .dg-shape polygon {
-  fill: var(--surface);
-  stroke: var(--text);
+  fill: var(--dg-node);
+  stroke: var(--dg-ink);
   stroke-width: 1.5;
 }
 .dg-shape line {
@@ -421,7 +561,7 @@ button:disabled {
   stroke-width: 1;
 }
 .dg-heavy {
-  stroke: var(--text) !important;
+  stroke: var(--dg-ink) !important;
   stroke-width: 4 !important;
 }
 .dg-thin,
@@ -435,17 +575,17 @@ rect.dg-dashed {
   stroke-dasharray: 6 4;
 }
 .dg-label {
-  font-family: var(--font-sans);
+  font-family: var(--font-body);
   font-weight: 600;
-  fill: var(--text);
+  fill: var(--dg-ink);
 }
 .dg-sub {
   font-family: var(--font-mono);
   font-size: 10.5px;
-  fill: var(--text-2);
+  fill: var(--dg-ink-2);
 }
 .dg-edge line {
-  stroke: var(--text-2);
+  stroke: var(--dg-ink-2);
   stroke-width: 1.5;
   fill: none;
 }
@@ -458,45 +598,46 @@ rect.dg-dashed {
 .dg-edge-label {
   font-family: var(--font-mono);
   font-size: 10.5px;
-  fill: var(--text-2);
+  fill: var(--dg-ink-2);
+  /* Halo: the label stays readable where it crosses a line. */
   paint-order: stroke;
-  stroke: var(--surface);
+  stroke: var(--dg-bg);
   stroke-width: 4px;
   stroke-linejoin: round;
 }
 .dg-marker path {
-  fill: var(--text-2);
+  fill: var(--dg-ink-2);
   stroke: none;
 }
 .dg-marker-open path {
   fill: none;
-  stroke: var(--text-2);
+  stroke: var(--dg-ink-2);
   stroke-width: 1.5;
 }
 .dg-marker-active path {
-  fill: var(--accent);
+  fill: var(--dg-active);
 }
 .dg-marker-open.dg-marker-active path {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--dg-active);
 }
 .dg-marker-failed path {
-  fill: var(--error);
+  fill: var(--dg-fail);
 }
 .dg-marker-open.dg-marker-failed path {
   fill: none;
-  stroke: var(--error);
+  stroke: var(--dg-fail);
 }
 .dg-group rect {
   fill: none;
-  stroke: var(--rule-strong);
+  stroke: var(--dg-group);
   stroke-width: 1;
   stroke-dasharray: 4 3;
 }
 .dg-group text {
   font-size: 10.5px;
   font-family: var(--font-mono);
-  fill: var(--text-3);
+  fill: var(--dg-ink-3);
 }
 .dg-active .dg-shape,
 .dg-active .dg-shape rect,
@@ -504,13 +645,13 @@ rect.dg-dashed {
 .dg-active .dg-shape polygon,
 .dg-active.dg-edge line,
 .dg-active.dg-group rect {
-  stroke: var(--accent);
+  stroke: var(--dg-active);
 }
 .dg-active .dg-shape,
 .dg-active .dg-shape rect,
 .dg-active .dg-shape path,
 .dg-active .dg-shape polygon {
-  fill: var(--accent-weak);
+  fill: var(--dg-active-weak);
   stroke-width: 2;
 }
 .dg-active.dg-edge line {
@@ -521,19 +662,19 @@ rect.dg-dashed {
 .dg-failed .dg-shape path,
 .dg-failed .dg-shape polygon,
 .dg-failed.dg-edge line {
-  stroke: var(--error);
+  stroke: var(--dg-fail);
 }
 .dg-failed .dg-shape,
 .dg-failed .dg-shape rect,
 .dg-failed .dg-shape path,
 .dg-failed .dg-shape polygon {
-  fill: var(--error-weak);
+  fill: var(--dg-fail-weak);
 }
 .dg-failmark circle {
-  fill: var(--error);
+  fill: var(--dg-fail);
 }
 .dg-failmark path {
-  stroke: var(--surface);
+  stroke: var(--dg-node);
   stroke-width: 2;
 }
 .dg-dim {
@@ -541,12 +682,13 @@ rect.dg-dashed {
 }
 .dg-node,
 .dg-edge,
+.dg-edge-text,
 .dg-group {
   transition: opacity 160ms ease-out;
 }
 .dg-packet {
-  fill: var(--accent);
-  stroke: var(--surface);
+  fill: var(--dg-active);
+  stroke: var(--dg-bg);
   stroke-width: 2;
 }
 
@@ -554,7 +696,9 @@ rect.dg-dashed {
 .artifact {
   margin: 0 0 var(--s4);
   border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
   background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 .artifact__lang {
   padding-right: var(--s2);
@@ -610,8 +754,8 @@ rect.dg-dashed {
 }
 .artifact__line.is-missed .artifact__static,
 .artifact__line.is-missed .artifact__pick {
-  background: var(--error-weak);
-  border-left: 3px solid var(--error);
+  background: var(--mark-weak);
+  border-left: 3px solid var(--mark);
 }
 .artifact__line.is-false .artifact__static,
 .artifact__line.is-false .artifact__pick {
@@ -645,7 +789,7 @@ rect.dg-dashed {
   color: var(--success);
 }
 .is-missed .artifact__tag {
-  color: var(--error);
+  color: var(--mark);
 }
 .is-false .artifact__tag {
   color: var(--warning);
@@ -656,7 +800,9 @@ rect.dg-dashed {
 .trace {
   margin: 0 0 var(--s4);
   border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
   background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 .metric__unit {
   padding-right: var(--s2);
@@ -827,7 +973,8 @@ rect.dg-dashed {
 .options,
 .rubric,
 .confidence,
-.segmented-field {
+.segmented-field,
+.theme-picker {
   margin: 0 0 var(--s4);
   padding: 0;
   border: 0;
@@ -852,6 +999,19 @@ rect.dg-dashed {
   border-color: var(--accent);
   background: var(--accent-weak);
   box-shadow: inset 3px 0 0 var(--accent);
+}
+.option.is-wrong {
+  border-color: var(--mark);
+  background: var(--mark-weak);
+  box-shadow: inset 3px 0 0 var(--mark);
+}
+.option__text {
+  flex: 1;
+}
+.option__mark {
+  flex: none;
+  font-weight: 600;
+  color: var(--mark);
 }
 .option input {
   flex: none;
@@ -994,7 +1154,7 @@ fieldset:disabled .option {
   border-color: var(--success);
 }
 .order__item.is-bad {
-  border-color: var(--error);
+  border-color: var(--mark);
 }
 .order__mark {
   padding-right: var(--s2);
@@ -1004,7 +1164,7 @@ fieldset:disabled .option {
   color: var(--success);
 }
 .is-bad .order__mark {
-  color: var(--error);
+  color: var(--mark);
 }
 .match {
   display: flex;
@@ -1028,14 +1188,14 @@ fieldset:disabled .option {
 }
 .match__fix {
   grid-column: 1 / -1;
-  color: var(--error);
+  color: var(--mark);
   font-size: var(--fs-small);
 }
 .match__row.is-ok select {
   border-color: var(--success);
 }
 .match__row.is-bad select {
-  border-color: var(--error);
+  border-color: var(--mark);
 }
 
 /* ---------- Feedback ---------- */
@@ -1043,13 +1203,15 @@ fieldset:disabled .option {
   margin: var(--s4) 0;
   padding: var(--s3) var(--s4) var(--s4);
   border-left: 3px solid var(--text-3);
+  border-radius: var(--radius-card);
   background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 .feedback--ok {
   border-left-color: var(--success);
 }
 .feedback--bad {
-  border-left-color: var(--error);
+  border-left-color: var(--mark);
 }
 .status {
   margin: 0 0 var(--s2);
@@ -1059,16 +1221,16 @@ fieldset:disabled .option {
   color: var(--success);
 }
 .status--bad {
-  color: var(--error);
+  color: var(--mark);
 }
 .feedback__flag {
   padding: var(--s2) var(--s3);
-  background: var(--error-weak);
+  background: var(--mark-weak);
   font-size: var(--fs-small);
   line-height: var(--lh-small);
 }
 .feedback__flag .label {
-  color: var(--error);
+  color: var(--mark);
 }
 .feedback__explain {
   margin-bottom: var(--s3);
@@ -1101,7 +1263,7 @@ fieldset:disabled .option {
   color: var(--success);
 }
 .is-picked:not(.is-correct) .optfb__mark {
-  color: var(--error);
+  color: var(--mark);
 }
 .optfb__text {
   display: block;
@@ -1239,10 +1401,11 @@ fieldset:disabled .option {
   margin: 0;
 }
 .failure dt {
+  font-family: var(--font-label);
   font-size: var(--fs-label);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: var(--label-tracking);
+  text-transform: var(--label-case);
   color: var(--text-3);
   padding-top: 3px;
 }
@@ -1276,7 +1439,18 @@ fieldset:disabled .option {
   border: 1.5px solid var(--text-2);
 }
 
-/* ---------- Course map ---------- */
+/* ---------- Course map ----------
+   Shared markup: .course-map > section.line[data-level] > ol.line__stations > li.station, then .interchange (level exam).
+   Base look = the original list (no rail). */
+.line__stations {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: none;
+}
+.line__stations > li + li {
+  margin-top: 0;
+}
 .level {
   margin-top: var(--s6);
 }
@@ -1337,7 +1511,8 @@ fieldset:disabled .option {
 }
 .lesson-row {
   display: grid;
-  grid-template-columns: 5ch 1fr auto;
+  /* minmax(0, 1fr): a long word in a big font (JetBrains Mono, skins) must wrap, not push the mark off the screen. */
+  grid-template-columns: 5ch minmax(0, 1fr) auto;
   gap: var(--s3);
   padding: var(--s2) 0;
   border-top: 1px solid var(--rule);
@@ -1348,6 +1523,10 @@ fieldset:disabled .option {
 .lesson-row__id {
   color: var(--text-3);
   padding-top: 2px;
+}
+.lesson-row__body {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .lesson-row__body a,
 .lesson-row__body > span:first-child {
@@ -1390,6 +1569,8 @@ fieldset:disabled .option {
 }
 .glossary dt {
   font-weight: 600;
+  /* Long identifiers (SETTINGS_MAX_CONCURRENT_STREAMS) must not widen the page at 360 px. */
+  overflow-wrap: anywhere;
 }
 .glossary dd {
   margin: var(--s1) 0 0;
@@ -1430,6 +1611,109 @@ fieldset:disabled .option {
 }
 .approve {
   margin-top: var(--s3);
+}
+
+/* ---------- Appearance (Settings) ----------
+   Each theme card has data-skin and the class skin-sample, so it gets the tokens of its own skin
+   and shows a true sample of that skin. */
+.theme-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: var(--s2);
+}
+.theme-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  min-height: var(--target);
+  padding: var(--s3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-card);
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--shadow-card);
+  font-family: var(--font-body);
+  cursor: pointer;
+}
+.theme-card input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.theme-card:has(input:focus-visible) {
+  outline: var(--focus);
+  outline-offset: 2px;
+}
+.theme-card.is-on {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.theme-card.is-on::after {
+  content: '✓';
+  position: absolute;
+  top: var(--s2);
+  right: var(--s3);
+  font-weight: 600;
+  color: var(--accent);
+}
+.theme-card__name {
+  padding-right: var(--s5);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+.theme-card__line {
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-2);
+}
+.theme-card__swatches {
+  display: flex;
+  gap: 2px;
+  margin-top: auto;
+  padding-top: var(--s2);
+}
+.theme-card__swatch {
+  flex: 1;
+  height: 14px;
+  border: 1px solid var(--rule);
+}
+.theme-card__swatch--bg {
+  background: var(--bg);
+}
+.theme-card__swatch--surface {
+  background: var(--surface);
+}
+.theme-card__swatch--text {
+  background: var(--text);
+}
+.theme-card__swatch--action {
+  background: var(--action);
+}
+.theme-card__swatch--mark {
+  background: var(--mark);
+}
+.theme-card__swatch--l1 {
+  background: var(--l1);
+}
+.theme-card__swatch--l2 {
+  background: var(--l2);
+}
+.theme-card__swatch--l3 {
+  background: var(--l3);
+}
+.theme-card__swatch--l4 {
+  background: var(--l4);
+}
+.font-sample {
+  margin: var(--s2) 0 0;
+  padding: var(--s2) var(--s3);
+  border-left: 3px solid var(--rule-strong);
+  background: var(--surface);
 }
 
 /* ---------------- App tour ---------------- */

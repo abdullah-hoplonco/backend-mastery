@@ -5,11 +5,15 @@ import { db } from '../../storage/db';
 import { BackupError, exportData, importData, parseBackup, resetAll, type Backup } from '../../storage/backup';
 import { useSetting } from '../hooks';
 import { startTour } from '../components/Tour';
+import { Band } from '../components/Band';
+import { FONTS, SKINS, THEMES, type Font, type Skin, type Theme } from '../appearance';
 
-export type Theme = 'system' | 'light' | 'dark';
+export type { Theme } from '../appearance';
 
 export function Settings() {
+  const [skin, setSkin] = useSetting<Skin>('skin', 'original');
   const [theme, setTheme] = useSetting<Theme>('theme', 'system');
+  const [font, setFont] = useSetting<Font>('font', 'default');
   const [limit, setLimit] = useSetting<number>('dailyLimit', 40);
   const [msg, setMsg] = useState<{ kind: 'ok' | 'bad'; text: string } | null>(null);
   const [pending, setPending] = useState<Backup | null>(null);
@@ -52,23 +56,51 @@ export function Settings() {
 
   return (
     <div className="screen">
-      <header className="screen__head">
-        <p className="label">Settings</p>
-        <h1>Settings and data</h1>
-      </header>
+      <Band kicker="Settings" title="Settings and data" />
 
-      <section className="panel" aria-labelledby="disp-h">
-        <h2 id="disp-h">Display</h2>
-        <fieldset className="segmented-field">
-          <legend className="label">Color mode</legend>
-          <div className="segmented">
-            {(['system', 'light', 'dark'] as Theme[]).map((t) => (
-              <label key={t} className={`segmented__item${theme === t ? ' is-on' : ''}`}>
-                <input type="radio" name="theme" checked={theme === t} onChange={() => setTheme(t)} />
-                <span>{t === 'system' ? 'System' : t === 'light' ? 'Light' : 'Dark'}</span>
+      <section className="panel appearance" aria-labelledby="appearance-h">
+        <h2 id="appearance-h">Appearance</h2>
+        <fieldset className="theme-picker">
+          <legend className="label">Theme</legend>
+          <div className="theme-cards">
+            {SKINS.map((k) => (
+              <label key={k.id} className={`theme-card skin-sample${skin === k.id ? ' is-on' : ''}`} data-skin={k.id}>
+                <input type="radio" name="skin" value={k.id} checked={skin === k.id} onChange={() => setSkin(k.id)} />
+                <span className="theme-card__name">{k.name}</span>
+                <span className="theme-card__line">{k.line}</span>
+                <span className="theme-card__swatches" aria-hidden="true">
+                  {['bg', 'surface', 'text', 'action', 'mark', 'l1', 'l2', 'l3', 'l4'].map((t) => (
+                    <span key={t} className={`theme-card__swatch theme-card__swatch--${t}`} />
+                  ))}
+                </span>
               </label>
             ))}
           </div>
+        </fieldset>
+        <fieldset className="segmented-field">
+          <legend className="label">Mode</legend>
+          <div className="segmented">
+            {THEMES.map((t) => (
+              <label key={t.id} className={`segmented__item${theme === t.id ? ' is-on' : ''}`}>
+                <input type="radio" name="theme" value={t.id} checked={theme === t.id} onChange={() => setTheme(t.id)} />
+                <span>{t.name}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset className="segmented-field">
+          <legend className="label">Font</legend>
+          <div className="segmented">
+            {FONTS.map((f) => (
+              <label key={f.id} className={`segmented__item${font === f.id ? ' is-on' : ''}`}>
+                <input type="radio" name="font" value={f.id} checked={font === f.id} onChange={() => setFont(f.id)} />
+                <span style={{ fontFamily: f.family }}>{f.name}</span>
+              </label>
+            ))}
+          </div>
+          <p className="font-sample">
+            <span className="label">Sample</span> A queue holds each message until a consumer reads it. The p99 latency is 240 ms.
+          </p>
         </fieldset>
       </section>
 

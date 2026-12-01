@@ -8,9 +8,22 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Backend Mastery</title>
+    <script>
+      // Apply the saved skin, mode and font before the first paint. Keep in step with applyAppearance() in src/ui/appearance.ts.
+      try {
+        var a = JSON.parse(localStorage.getItem('bm-appearance') || 'null');
+        var r = document.documentElement;
+        if (a && /^(original|super|transit|blueprint|standard)$/.test(a.skin)) r.setAttribute('data-skin', a.skin);
+        if (a && /^(light|dark)$/.test(a.theme)) {
+          r.setAttribute('data-theme', a.theme);
+          if (/^#[0-9a-fA-F]{3,8}$/.test(a.bg)) document.querySelector('meta[name="theme-color"]').setAttribute('content', a.bg);
+        }
+        if (a && /^(default|hand|mono)$/.test(a.font)) r.setAttribute('data-font', a.font);
+      } catch (e) {}
+    </script>
   </head>
   <body>
-    <div id="root"><p style="font: 16px/1.5 system-ui, sans-serif; padding: 16px; color: #66635c">Loading the course.</p></div>
+    <div id="root"><p style="font: 16px/1.5 system-ui, sans-serif; padding: 16px; color: var(--text-2, #66635c)">Loading the course.</p></div>
     <noscript>Backend Mastery needs JavaScript.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

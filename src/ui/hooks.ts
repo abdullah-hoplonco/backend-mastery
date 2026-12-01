@@ -16,10 +16,24 @@ export function useDueCount(now: number): number | undefined {
   return useLiveQuery(() => db.cards.where('due').belowOrEqual(now).count(), [now]);
 }
 
+/**
+ * A setting from IndexedDB, live. The setter shows the new value at once (optimistic),
+ * so that a controlled input does not jump back while the write and the live query run.
+ */
 export function useSetting<T>(key: string, fallback: T): [T, (v: T) => void] {
   const row = useLiveQuery(() => db.settings.get(key), [key]);
-  const value = row === undefined ? fallback : (row.value as T);
-  return [value, (v: T) => void db.settings.put({ key, value: v })];
+  const [pending, setPending] = useState<{ v: T } | null>(null);
+  useEffect(() => {
+    if (pending && row && Object.is(row.value, pending.v)) setPending(null);
+  }, [row, pending]);
+  const value = pending ? pending.v : row === undefined ? fallback : (row.value as T);
+  return [
+    value,
+    (v: T) => {
+      setPending({ v });
+      void db.settings.put({ key, value: v });
+    },
+  ];
 }
 
 export const plans = PLAN;

@@ -16,6 +16,7 @@ import {
 import { levelExamAvailability } from '../../engine/gating';
 import { db } from '../../storage/db';
 import { markTestedOut, recordAnswer, saveExam, setSetting } from '../../storage/repo';
+import { Band } from '../components/Band';
 import { Link } from '../components/Link';
 import { QuestionView, type AnswerResult } from '../components/QuestionView';
 import { TermScope } from '../components/RichText';
@@ -65,12 +66,16 @@ function ExamRunner({ level, attempt }: { level: Level; attempt: number }) {
   if (!started) {
     return (
       <div className="screen">
-        <header className="screen__head">
-          <p className="label">Level exam</p>
-          <h1>
-            Level {level} · {LEVEL_NAMES[level]}
-          </h1>
-        </header>
+        <Band
+          kicker="Level exam"
+          title={
+            <>
+              Level {level} · {LEVEL_NAMES[level]}
+            </>
+          }
+          numeral={level}
+          level={level}
+        />
         <ul>
           <li>The exam has {items.length} questions from all modules of the level, in mixed order.</li>
           <li>It includes agent-review drills and failure drills.</li>
@@ -92,10 +97,7 @@ function ExamRunner({ level, attempt }: { level: Level; attempt: number }) {
   if (result) {
     return (
       <div className="screen">
-        <header className="screen__head">
-          <p className="label">Level {level} exam</p>
-          <h1>{result.passed ? 'Passed' : 'Not passed'}</h1>
-        </header>
+        <Band kicker={`Level ${level} exam`} title={result.passed ? 'Passed' : 'Not passed'} numeral={`${Math.round(result.score * 100)}%`} level={level} />
         <p className={`status ${result.passed ? 'status--ok' : 'status--bad'}`}>
           {result.passed ? '✓' : '✗'} Total score {Math.round(result.score * 100)}%
         </p>
@@ -163,14 +165,7 @@ function ExamRunner({ level, attempt }: { level: Level; attempt: number }) {
 
   return (
     <div className="screen">
-      <header className="screen__head screen__head--row">
-        <p className="label">
-          Level {level} exam · {item.moduleId}
-        </p>
-        <p className="meta">
-          {scored.length + 1} of {items.length}
-        </p>
-      </header>
+      <Band row kicker={`Level ${level} exam · ${item.moduleId}`} numeral={scored.length + 1} meta={`${scored.length + 1} of ${items.length}`} level={level} />
       <TermScope key={item.question.id}>
         <QuestionView question={item.question} onDone={onDone} continueLabel={scored.length + 1 < items.length ? 'Next question' : 'See the result'} />
       </TermScope>
@@ -210,10 +205,7 @@ export function Placement() {
   if (!st) {
     return (
       <div className="screen">
-        <header className="screen__head">
-          <p className="label">Placement test</p>
-          <h1>Find what you already know</h1>
-        </header>
+        <Band kicker="Placement test" title="Find what you already know" />
         <ul>
           <li>The test starts with one question per module, level by level.</li>
           <li>A correct answer that you are sure of (Fairly sure or Certain) tests you out of the module.</li>
@@ -256,10 +248,7 @@ export function Placement() {
     if (!saved) void finish(st);
     return (
       <div className="screen">
-        <header className="screen__head">
-          <p className="label">Placement test</p>
-          <h1>Result</h1>
-        </header>
+        <Band kicker="Placement test" title="Result" numeral={st.testedOut.length} />
         {st.stopped === 'time' && <p className="notice notice--caution">The test reached the time limit. The modules that it did not test open in the normal order.</p>}
         {st.log.length === 0 ? (
           <p>No module content is available for the test yet.</p>
@@ -350,14 +339,13 @@ export function Placement() {
 
   return (
     <div className="screen">
-      <header className="screen__head screen__head--row">
-        <p className="label">
-          Placement · Level {st.level} · {mod.moduleId} {planModule(mod.moduleId)?.title ?? ''}
-        </p>
-        <p className="meta">
-          {followUp ? `Follow-up question ${st.item} of ${items.length - 1}` : 'First question'} · {testedCount} modules done
-        </p>
-      </header>
+      <Band
+        row
+        kicker={`Placement · Level ${st.level} · ${mod.moduleId} ${planModule(mod.moduleId)?.title ?? ''}`}
+        numeral={testedCount + 1}
+        meta={`${followUp ? `Follow-up question ${st.item} of ${items.length - 1}` : 'First question'} · ${testedCount} modules done`}
+        level={st.level}
+      />
       <TermScope key={item.question.id}>
         <QuestionView question={item.question} onDone={onDone} continueLabel="Next" />
       </TermScope>

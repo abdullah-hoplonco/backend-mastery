@@ -87,3 +87,65 @@ test('app tour: Esc closes it', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
 });
+
+test('settings: theme, mode and font change the html attributes and persist after reload', async ({ page }) => {
+  // Record the attributes at the moment the app first renders, to prove that there is no flash of the default theme.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __firstRender?: Record<string, string | null>; __bodyStart?: Record<string, string | null> };
+    // The attributes when the parser reaches <body>: the inline script in index.html sets them before any paint.
+    new MutationObserver((_, obs) => {
+      if (document.body) {
+        const h = document.documentElement;
+        w.__bodyStart = { skin: h.getAttribute('data-skin'), theme: h.getAttribute('data-theme'), font: h.getAttribute('data-font') };
+        obs.disconnect();
+      }
+    }).observe(document, { childList: true, subtree: true });
+    new MutationObserver((_, obs) => {
+      if (document.querySelector('#main h1')) {
+        const h = document.documentElement;
+        w.__firstRender = { skin: h.getAttribute('data-skin'), theme: h.getAttribute('data-theme'), font: h.getAttribute('data-font') };
+        obs.disconnect();
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto('/settings');
+  const html = page.locator('html');
+  await expect(page.getByRole('heading', { level: 2, name: 'Appearance' })).toBeVisible();
+  await expect(html).toHaveAttribute('data-skin', 'original');
+  await expect(html).toHaveAttribute('data-font', 'default');
+
+  await page.getByRole('radio', { name: /^Transit/ }).check();
+  await page.getByRole('radio', { name: 'Dark', exact: true }).check();
+  await page.getByRole('radio', { name: 'JetBrains Mono', exact: true }).check();
+  await expect(html).toHaveAttribute('data-skin', 'transit');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(html).toHaveAttribute('data-font', 'mono');
+
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings and data' })).toBeVisible();
+  await expect(html).toHaveAttribute('data-skin', 'transit');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await expect(html).toHaveAttribute('data-font', 'mono');
+  await expect(page.getByRole('radio', { name: /^Transit/ })).toBeChecked();
+  expect(await page.evaluate(() => (window as unknown as { __firstRender?: unknown }).__firstRender)).toEqual({ skin: 'transit', theme: 'dark', font: 'mono' });
+  expect(await page.evaluate(() => (window as unknown as { __bodyStart?: unknown }).__bodyStart)).toEqual({ skin: 'transit', theme: 'dark', font: 'mono' });
+  const bg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', bg);
+
+  // With a bottom tab bar (phones), the bar must not cover the end of the page.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const covered = await page.evaluate(() => {
+    const nav = document.querySelector('.topbar nav');
+    const last = document.querySelector('#main .screen')?.lastElementChild;
+    if (!nav || !last || getComputedStyle(nav).position !== 'fixed') return 0;
+    return last.getBoundingClientRect().bottom - nav.getBoundingClientRect().top;
+  });
+  expect(covered).toBeLessThanOrEqual(0);
+
+  // System mode removes data-theme. The keyboard moves between the theme cards (radio group).
+  await page.getByRole('radio', { name: 'System', exact: true }).check();
+  await expect(html).not.toHaveAttribute('data-theme', /.*/);
+  await page.getByRole('radio', { name: /^Transit/ }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(html).toHaveAttribute('data-skin', 'blueprint');
+});

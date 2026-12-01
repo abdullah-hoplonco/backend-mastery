@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getLesson, getTerm, lessonQuestions, moduleOfLesson, planModule } from '../../content/registry';
-import type { Lesson, Question } from '../../content/schema';
+import type { Lesson, Level, Question } from '../../content/schema';
 import { fadeStage, isLessonDone, isLessonOpen, lessonMastered, nextLesson, MASTERY_THRESHOLD } from '../../engine/gating';
 import { db } from '../../storage/db';
 import { completeLesson, ensureCards, recordAnswer, savePretestScore } from '../../storage/repo';
 import { Blocks } from '../components/Blocks';
+import { Band, TitleBlock, Track } from '../components/Band';
 import { Link } from '../components/Link';
 import { QuestionView, type AnswerResult } from '../components/QuestionView';
 import { RichText, TermScope } from '../components/RichText';
@@ -102,12 +103,12 @@ export function LessonPlayer({ lessonId }: { lessonId: string }) {
   const pretestScore = progress.lessons.get(lessonId)?.pretestScore ?? null;
   return (
     <TermScope key={lessonId}>
-      <Player lesson={lesson} moduleId={moduleId} stage={fadeStage(plan, progress, pretestScore)} />
+      <Player lesson={lesson} moduleId={moduleId} level={plan.level} rev={progress.lessons.get(lessonId)?.attempts ?? 0} stage={fadeStage(plan, progress, pretestScore)} />
     </TermScope>
   );
 }
 
-function Player({ lesson, moduleId, stage }: { lesson: Lesson; moduleId: string; stage: 0 | 1 | 2 }) {
+function Player({ lesson, moduleId, level, rev, stage }: { lesson: Lesson; moduleId: string; level: Level; rev: number; stage: 0 | 1 | 2 }) {
   const parts = useMemo(() => partsOf(lesson), [lesson]);
   const [i, setI] = useState(0);
   const [maxSeen, setMaxSeen] = useState(0);
@@ -149,12 +150,18 @@ function Player({ lesson, moduleId, stage }: { lesson: Lesson; moduleId: string;
 
   return (
     <div className="screen lesson">
-      <header className="screen__head">
-        <p className="label">
-          <span className="mono">{lesson.id}</span> · {moduleId} · {lesson.minutes} min
-        </p>
-        <h1>{lesson.title}</h1>
-      </header>
+      <Band
+        kicker={
+          <>
+            <span className="mono">{lesson.id}</span> · {moduleId} · {lesson.minutes} min
+          </>
+        }
+        title={lesson.title}
+        numeral={i + 1}
+        level={level}
+      >
+        <Track className="track--lesson" total={parts.length} current={i} done={(k) => k <= maxSeen && k !== i} levels={parts.map(() => level)} />
+      </Band>
 
       <nav className="rail" aria-label="Lesson parts">
         <ol>
@@ -171,6 +178,7 @@ function Player({ lesson, moduleId, stage }: { lesson: Lesson; moduleId: string;
 
       <section className="part" id="lesson-part" tabIndex={-1} aria-label={partName(lesson, part)}>
         <h2 className="part__title">{partName(lesson, part)}</h2>
+        <TitleBlock sheet={lesson.id} rev={rev} level={level} />
 
         {part.kind === 'objectives' && (
           <>
