@@ -649,23 +649,23 @@
   font-weight: 800;
 }
 :root[data-skin='transit'] .notice {
-  border-left: 4px solid var(--text-3);
-  border-radius: 0 var(--radius) var(--radius) 0;
+  border: 2px solid var(--text-3);
+  border-radius: var(--radius);
   background: var(--surface-2);
 }
 :root[data-skin='transit'] .notice--warning {
-  border-left-color: var(--warning);
+  border-color: var(--warning);
   background: var(--warning-weak);
 }
 :root[data-skin='transit'] .notice--caution {
-  border-left-color: var(--warning);
+  border-color: var(--warning);
 }
 :root[data-skin='transit'] .notice__label {
   font-weight: 800;
 }
 :root[data-skin='transit'] .ask {
-  border-left: 4px solid var(--accent);
-  border-radius: 0 var(--radius) var(--radius) 0;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
   background: var(--surface-2);
 }
 
@@ -876,8 +876,8 @@
   background: var(--mark);
 }
 :root[data-skin='transit'] .feedback__flag {
-  border-left: 4px solid var(--mark);
-  border-radius: 0 8px 8px 0;
+  border: 2px solid var(--mark);
+  border-radius: 8px;
 }
 :root[data-skin='transit'] .feedback .solution {
   border: 1px solid var(--rule);
@@ -1030,8 +1030,8 @@
   border-radius: var(--radius);
 }
 :root[data-skin='transit'] .worked__result {
-  border-left: 4px solid var(--text);
-  border-radius: 0 var(--radius) var(--radius) 0;
+  border: 2px solid var(--text);
+  border-radius: var(--radius);
   background: var(--surface-2);
 }
 :root[data-skin='transit'] .failure dt {
@@ -1280,8 +1280,8 @@
   border: 1px solid var(--rule-strong);
 }
 :root[data-skin='transit'] .font-sample {
-  border-left-width: 4px;
-  border-radius: 0 var(--radius) var(--radius) 0;
+  border: 2px solid var(--rule-strong);
+  border-radius: var(--radius);
   background: var(--surface-2);
 }
 
