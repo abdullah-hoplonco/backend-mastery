@@ -4,6 +4,7 @@
 // Writes <outDir>/<variant>/<name>.png and <outDir>/manifest.json.
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { answer, seed } from './shot-helpers.mjs';
 
 const out = process.argv[2] ?? 'shots';
 const base = process.argv[3] ?? 'http://localhost:4173';
@@ -14,44 +15,6 @@ const VARIANTS = {
 };
 const manifest = [];
 const b = await chromium.launch();
-
-const REVIEW_IDS = ['00.1.r1', '00.1.r2', '00.3.r1', '00.3.r2', '00.3.r3', '01.1.r1', '01.1.r2', '01.1.r3', '01.6.r1', '01.6.r2', '02.1.r1', '02.1.r2', '02.6.r1', '02.6.r2'];
-
-async function seed(p, { masteredUpTo = null, exams = [], cards = false } = {}) {
-  await p.evaluate(
-    async ({ masteredUpTo, exams, cards, reviewIds }) => {
-      let db;
-      for (let i = 0; i < 50; i++) {
-        const req = indexedDB.open('backend-mastery');
-        db = await new Promise((res) => (req.onsuccess = () => res(req.result)));
-        if (db.objectStoreNames.contains('lessons')) break;
-        db.close();
-        await new Promise((r) => setTimeout(r, 100));
-      }
-      const tx = db.transaction(['lessons', 'exams', 'cards', 'settings'], 'readwrite');
-      const now = Date.now();
-      tx.objectStore('settings').put({ key: 'placementSeen', value: true });
-      tx.objectStore('settings').put({ key: 'tourDone', value: true });
-      if (masteredUpTo) {
-        const tm = Number(masteredUpTo.slice(0, 2));
-        outer: for (let m = 0; m <= tm; m++)
-          for (let k = 1; k <= 9; k++) {
-            const id = `${String(m).padStart(2, '0')}.${k}`;
-            if (id === masteredUpTo) break outer;
-            tx.objectStore('lessons').put({ lessonId: id, moduleId: 'M' + id.slice(0, 2), status: 'mastered', lastScore: 0.9, bestScore: 0.9, attempts: 1, pretestScore: 0.5, masteredAt: now, updatedAt: now });
-          }
-      }
-      for (const lv of exams) tx.objectStore('exams').put({ kind: 'level', level: lv, at: now - 1000, score: 0.9, perModule: {}, passed: true });
-      if (cards)
-        reviewIds.forEach((qid, i) => {
-          const lessonId = qid.split('.').slice(0, 2).join('.');
-          tx.objectStore('cards').put({ questionId: qid, lessonId, moduleId: 'M' + lessonId.slice(0, 2), due: now - 3600_000, stability: 2, difficulty: 5, scheduled_days: 1, learning_steps: 0, reps: 2, lapses: i % 4 === 0 ? 1 : 0, state: 2, last_review: now - 86400_000, flagged: i % 5 === 0 ? 1 : 0, flaggedAt: i % 5 === 0 ? now - 86400_000 : null });
-        });
-      await new Promise((res) => (tx.oncomplete = res));
-    },
-    { masteredUpTo, exams, cards, reviewIds: REVIEW_IDS },
-  );
-}
 
 async function page(variant, seedOpts) {
   const ctx = await b.newContext(VARIANTS[variant]);
@@ -77,34 +40,6 @@ async function go(p, path) {
   await p.goto(base + path);
   await p.locator('#main > *').first().waitFor();
   await p.waitForTimeout(250);
-}
-
-async function answer(p) {
-  const q = p.locator('section.question').last();
-  for (let guard = 0; guard < 12; guard++) {
-    if (await q.locator('.option input').count()) {
-      const first = q.locator('.option').first();
-      if (!(await first.locator('input').isDisabled())) await first.click();
-    }
-    if (await q.locator('.numeric input').count()) await q.locator('.numeric input').fill('100');
-    for (const s of await q.locator('.match select').all()) await s.selectOption({ index: 1 });
-    if (await q.locator('.artifact__pick').count()) await q.locator('.artifact__pick').nth(1).click();
-    if (await q.locator('textarea').count()) {
-      const ta = q.locator('textarea').first();
-      if (await ta.isEnabled()) await ta.fill('This is my answer with enough words for the check.');
-    }
-    const conf = q.locator('.segmented__item').nth(2);
-    if ((await conf.count()) && !(await conf.locator('input').isDisabled())) await conf.click();
-    for (const name of ['Compare with the model answer', 'Apply this action', 'Next step', 'Finish the drill', 'Check']) {
-      const btn = q.getByRole('button', { name, exact: true });
-      if ((await btn.count()) && (await btn.isEnabled())) {
-        await btn.click();
-        await p.waitForTimeout(80);
-      }
-    }
-    if (await q.locator('.feedback .btn-primary').count()) return q;
-  }
-  return q;
 }
 
 /** Walk a lesson and shoot the first appearance of each part kind. */

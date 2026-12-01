@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react';
 import type { Diagram as DiagramSpec, DiagramEdge, DiagramNode } from '../../content/schema';
 import { getDiagram } from '../../content/registry';
+import { Track } from './Band';
 import { RichText } from './RichText';
 
 /* Geometry (SVG units). See docs/DESIGN-SYSTEM.md section 7. */
@@ -23,7 +24,7 @@ function clip(from: { x: number; y: number }, to: { x: number; y: number }, marg
   return { x: from.x + dx * t, y: from.y + dy * t };
 }
 
-interface EdgeGeom {
+export interface EdgeGeom {
   edge: DiagramEdge;
   a: { x: number; y: number };
   b: { x: number; y: number };
@@ -31,7 +32,7 @@ interface EdgeGeom {
   normal: { x: number; y: number };
 }
 
-function edgeGeometry(d: DiagramSpec): EdgeGeom[] {
+export function edgeGeometry(d: DiagramSpec): EdgeGeom[] {
   const byId = new Map(d.nodes.map((n) => [n.id, n]));
   const pairCount = new Map<string, number>();
   const pairIndex = new Map<string, number>();
@@ -61,6 +62,91 @@ function edgeGeometry(d: DiagramSpec): EdgeGeom[] {
     const b = clip(g, s, 6);
     return [{ edge: e, a, b, mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, normal: { x: nx * canonical, y: ny * canonical } }];
   });
+}
+
+/* ---------- Edge label placement ----------
+   A label must not cover a node box, and a node must not cover a label (the old defect: "rget ti", "tream").
+   Labels draw after the nodes, with a halo in the diagram background color.
+   Each label takes the first free place from a list of candidates:
+   1. the mid-point of the edge, offset to its preferred side, then to the other side;
+   2. other points along the edge (the longest free part of a long edge);
+   3. larger offsets to each side (for short edges between adjacent nodes: above or below the gap).
+   If no candidate is free, it takes the one with the smallest overlap. */
+
+export const LABEL_CH = 6.4; // Approximate advance of one character of the 10.5 px label font.
+export const LABEL_H = 13;
+
+export interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+export interface LabelPlace {
+  x: number;
+  y: number;
+}
+
+/** How much of a line segment runs through a box (sampled). Labels may cross lines (the halo keeps them readable), but a free place is better. */
+function crossing(box: Box, a: { x: number; y: number }, b: { x: number; y: number }): number {
+  let n = 0;
+  for (let k = 0; k <= 16; k++) {
+    const x = a.x + ((b.x - a.x) * k) / 16;
+    const y = a.y + ((b.y - a.y) * k) / 16;
+    if (x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1) n++;
+  }
+  return n;
+}
+
+const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+
+export function nodeBox(n: DiagramNode, margin: number): Box {
+  const c = center(n);
+  return { x0: c.x - NW / 2 - margin, y0: c.y - NH / 2 - margin, x1: c.x + NW / 2 + margin, y1: c.y + NH / 2 + margin };
+}
+
+/** Place every edge label. Returns a map from edge id to the label center. Exported for tests. */
+export function placeEdgeLabels(d: DiagramSpec, edges: EdgeGeom[]): Map<string, LabelPlace> {
+  const w = PAD * 2 + d.cols * CW;
+  const h = PAD * 2 + d.rows * CH;
+  const nodes = d.nodes.filter((n) => n.kind !== 'note').map((n) => nodeBox(n, 2));
+  const placed: Box[] = [];
+  const out = new Map<string, LabelPlace>();
+  for (const g of edges) {
+    const label = g.edge.label;
+    if (!label) continue;
+    const lw = label.length * LABEL_CH + 4;
+    const side = g.edge.labelSide === 'b' ? -1 : 1;
+    const dx = g.b.x - g.a.x;
+    const dy = g.b.y - g.a.y;
+    // Offset that clears the label box from the line, whatever the edge direction.
+    const clear = (Math.abs(g.normal.x) * lw) / 2 + (Math.abs(g.normal.y) * LABEL_H) / 2 + 3;
+    const cands: { t: number; off: number }[] = [];
+    for (const off of [clear, -clear]) cands.push({ t: 0.5, off: off * side });
+    for (const t of [0.35, 0.65, 0.25, 0.75, 0.15, 0.85]) for (const off of [clear, -clear]) cands.push({ t, off: off * side });
+    for (const extra of [8, 16, 24, 32, 40, 52])
+      for (const t of [0.5, 0.35, 0.65]) for (const off of [clear + extra, -(clear + extra)]) cands.push({ t, off: off * side });
+    let best: { p: LabelPlace; cost: number } | null = null;
+    for (const c of cands) {
+      const x = g.a.x + dx * c.t + g.normal.x * c.off;
+      const y = g.a.y + dy * c.t + g.normal.y * c.off;
+      const box = { x0: x - lw / 2, y0: y - LABEL_H / 2, x1: x + lw / 2, y1: y + LABEL_H / 2 };
+      // Weights: covering a node is the worst, then going outside the drawing, then covering another label, then crossing a line.
+      const outside = box.x0 < 0 || box.y0 < 0 || box.x1 > w || box.y1 > h ? 20 * lw * LABEL_H : 0;
+      let cost = outside;
+      for (const nb of nodes) cost += 100 * overlap(box, nb);
+      for (const pb of placed) cost += 10 * overlap(box, pb);
+      for (const o of edges) if (o !== g) cost += crossing(box, o.a, o.b) * 6;
+      // Prefer the first candidates (near the middle, on the preferred side) when costs are equal.
+      if (!best || cost < best.cost) best = { p: { x, y }, cost };
+      if (cost === 0) break;
+    }
+    if (!best) continue;
+    out.set(g.edge.id, best.p);
+    placed.push({ x0: best.p.x - lw / 2, y0: best.p.y - LABEL_H / 2, x1: best.p.x + lw / 2, y1: best.p.y + LABEL_H / 2 });
+  }
+  return out;
 }
 
 function NodeShape({ n }: { n: DiagramNode }) {
@@ -174,6 +260,7 @@ export function DiagramRender({ d, caption }: { d: DiagramSpec; caption?: string
   const [zoom, setZoom] = useState(1);
   const reduced = usePrefersReducedMotion();
   const edges = useMemo(() => edgeGeometry(d), [d]);
+  const labels = useMemo(() => placeEdgeLabels(d, edges), [d, edges]);
   const w = PAD * 2 + d.cols * CW;
   const h = PAD * 2 + d.rows * CH;
   const steps = d.steps ?? [];
@@ -183,6 +270,7 @@ export function DiagramRender({ d, caption }: { d: DiagramSpec; caption?: string
   const dimming = cur !== null && cur !== undefined && (active.size > 0 || cur.packet !== undefined);
   if (cur?.packet) active.add(cur.packet);
 
+  const edgeState = (eid: string) => (failed.has(eid) ? 'failed' : active.has(eid) ? 'active' : dimming ? 'dim' : 'normal');
   const nodeState = (nid: string) => (failed.has(nid) ? 'failed' : active.has(nid) ? 'active' : dimming ? 'dim' : 'normal');
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -250,17 +338,28 @@ export function DiagramRender({ d, caption }: { d: DiagramSpec; caption?: string
           })}
           {edges.map((g) => {
             const e = g.edge;
-            const st = failed.has(e.id) ? 'failed' : active.has(e.id) ? 'active' : dimming ? 'dim' : 'normal';
+            const st = edgeState(e.id);
             const markerState = st === 'dim' ? 'normal' : st;
             const marker = e.kind === 'link' ? undefined : e.kind === 'async' ? `url(#${uid}-open-${markerState})` : `url(#${uid}-fill-${markerState})`;
-            const side = e.labelSide === 'b' ? -1 : 1;
-            const lx = g.mid.x + g.normal.x * 10 * side;
-            const ly = g.mid.y + g.normal.y * 10 * side;
             return (
               <g key={e.id} className={`dg-edge dg-edge-${e.kind} dg-${st}`}>
                 <line x1={g.a.x} y1={g.a.y} x2={g.b.x} y2={g.b.y} markerEnd={marker} />
-                {e.label && (
-                  <text className="dg-edge-label" x={lx} y={ly + 3.5} textAnchor="middle">
+              </g>
+            );
+          })}
+          {d.nodes.map((n) => (
+            <NodeView key={n.id} n={n} state={nodeState(n.id)} />
+          ))}
+          {/* Edge labels and failure marks after the nodes, so that no node covers them. */}
+          {edges.map((g) => {
+            const e = g.edge;
+            const st = edgeState(e.id);
+            const at = labels.get(e.id);
+            if (!at && st !== 'failed') return null;
+            return (
+              <g key={`l-${e.id}`} className={`dg-edge-text dg-${st}`}>
+                {at && (
+                  <text className="dg-edge-label" x={at.x} y={at.y + 3.5} textAnchor="middle">
                     {e.label}
                   </text>
                 )}
@@ -268,9 +367,6 @@ export function DiagramRender({ d, caption }: { d: DiagramSpec; caption?: string
               </g>
             );
           })}
-          {d.nodes.map((n) => (
-            <NodeView key={n.id} n={n} state={nodeState(n.id)} />
-          ))}
           {packetEdge &&
             (reduced ? (
               <circle className="dg-packet" cx={packetEdge.b.x} cy={packetEdge.b.y} r={5} />
@@ -283,6 +379,7 @@ export function DiagramRender({ d, caption }: { d: DiagramSpec; caption?: string
       </div>
       {steps.length > 0 && (
         <div className="diagram__steps">
+          <Track className="track--diagram" total={steps.length} current={step ?? -1} done={(k) => step !== null && k < step} />
           <div className="diagram__stepbar">
             <button type="button" className="btn-secondary" onClick={() => setStep((s) => (s === null || s === 0 ? null : s - 1))} disabled={step === null}>
               Back

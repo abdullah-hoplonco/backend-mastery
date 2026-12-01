@@ -1,0 +1,1475 @@
+/* Skin: standard ("Industry standard", cute purple).
+   A friendly study app: soft lavender ground, white rounded cards with a gentle shadow, purple pill buttons,
+   pink-violet correction marks, Inter for text and JetBrains Mono for code. Title block off. Bottom tab bar on phones.
+   Reference mocks: .impeccable/mocks/decision/canon.html, canon-review.html, canon-lesson.html (recolored to purple).
+   Contract: docs/THEMES.md. Token blocks match two targets:
+   - the page root when this skin is active,
+   - a .skin-sample element with data-skin="standard" (the theme cards in Settings).
+   Structure rules are at the end of this file, scoped by :root[data-skin='standard'] (not by a bare [data-skin]),
+   so that they do not change the theme cards.
+   Skin-local tokens start with --std-. */
+
+:root[data-skin='standard'],
+.skin-sample[data-skin='standard'] {
+  color-scheme: light;
+  --bg: #f6f2ff;
+  --surface: #ffffff;
+  --surface-2: #f1ebfd;
+  --rule: #e6ddf8;
+  --rule-strong: #8a7da8;
+  --text: #1f1530;
+  --text-2: #4a3f5e;
+  --text-3: #655980;
+  --accent: #6d28d9;
+  --accent-ink: #ffffff;
+  --accent-weak: #efe7fe;
+  --error: #be123c;
+  --error-weak: #ffe4ea;
+  --warning: #9a3412;
+  --warning-weak: #fff1e6;
+  --success: #047857;
+  --success-weak: #e3f6ee;
+
+  --action: #7c3aed;
+  --action-ink: #ffffff;
+  --mark: #a21caf;
+  --mark-weak: #fdecfe;
+
+  --band-bg: transparent;
+  --band-ink: #1f1530;
+  --band-ink-2: #655980;
+  --band-pattern: none;
+
+  --l1: #7c3aed;
+  --l2: #2563eb;
+  --l3: #0f766e;
+  --l4: #b45309;
+
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-label: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --label-case: uppercase;
+  --label-tracking: 0.05em;
+
+  --radius: 14px;
+  --radius-btn: 999px;
+  --radius-card: 20px;
+  --shadow-card: 0 1px 2px rgb(76 29 149 / 0.06), 0 4px 16px rgb(76 29 149 / 0.06);
+  --numeral-size: 0;
+
+  /* Diagram: soft violet ink, white nodes, purple step-through. */
+  --dg-bg: #ffffff;
+  --dg-node: #ffffff;
+  --dg-ink: #3e3258;
+  --dg-ink-2: #655980;
+  --dg-ink-3: #655980;
+  --dg-group: #a89cc6;
+  --dg-active: #7c3aed;
+  --dg-active-weak: #efe7fe;
+  --dg-fail: #be123c;
+  --dg-fail-weak: #ffe4ea;
+
+  /* Skin-local tokens. */
+  --std-pink: #c026d3; /* fills and borders of wrong marks (white text on it: 4.7:1) */
+  --std-track: #ebe3fb; /* empty progress, segmented control track */
+  --std-line: #e3d9f7; /* option and chip borders (the badge and the text identify the control) */
+  --std-card-border: transparent;
+  --std-btn-shadow: 0 2px 8px rgb(124 58 237 / 0.28);
+  --std-pop-shadow: 0 8px 28px rgb(46 16 101 / 0.16), 0 1px 3px rgb(46 16 101 / 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-skin='standard']:not([data-theme='light']),
+  :root:not([data-theme='light']) .skin-sample[data-skin='standard'] {
+    color-scheme: dark;
+    --bg: #1a1426;
+    --surface: #241b33;
+    --surface-2: #2e2441;
+    --rule: #3a2f4f;
+    --rule-strong: #7d6f99;
+    --text: #f1ecfa;
+    --text-2: #cfc6e0;
+    --text-3: #a99dbf;
+    --accent: #c4b5fd;
+    --accent-ink: #1a1033;
+    --accent-weak: #35265a;
+    --error: #fda4af;
+    --error-weak: #3f1a24;
+    --warning: #fdba74;
+    --warning-weak: #3a2614;
+    --success: #6ee7b7;
+    --success-weak: #123328;
+
+    --action: #a78bfa;
+    --action-ink: #1a1033;
+    --mark: #f0abfc;
+    --mark-weak: #3d1f45;
+
+    --band-ink: #f1ecfa;
+    --band-ink-2: #a99dbf;
+
+    --l1: #a78bfa;
+    --l2: #93c5fd;
+    --l3: #5eead4;
+    --l4: #fcd34d;
+
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+
+    --dg-bg: #241b33;
+    --dg-node: #2a2040;
+    --dg-ink: #e4dcf3;
+    --dg-ink-2: #b8acd0;
+    --dg-ink-3: #a99dbf;
+    --dg-group: #6c5f88;
+    --dg-active: #c4b5fd;
+    --dg-active-weak: #3b2a66;
+    --dg-fail: #fda4af;
+    --dg-fail-weak: #3f1a24;
+
+    --std-pink: #e879f9;
+    --std-track: #33284a;
+    --std-line: #3d3254;
+    --std-card-border: #33294a;
+    --std-btn-shadow: none;
+    --std-pop-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+  }
+}
+
+:root[data-skin='standard'][data-theme='dark'],
+:root[data-theme='dark'] .skin-sample[data-skin='standard'] {
+  color-scheme: dark;
+  --bg: #1a1426;
+  --surface: #241b33;
+  --surface-2: #2e2441;
+  --rule: #3a2f4f;
+  --rule-strong: #7d6f99;
+  --text: #f1ecfa;
+  --text-2: #cfc6e0;
+  --text-3: #a99dbf;
+  --accent: #c4b5fd;
+  --accent-ink: #1a1033;
+  --accent-weak: #35265a;
+  --error: #fda4af;
+  --error-weak: #3f1a24;
+  --warning: #fdba74;
+  --warning-weak: #3a2614;
+  --success: #6ee7b7;
+  --success-weak: #123328;
+
+  --action: #a78bfa;
+  --action-ink: #1a1033;
+  --mark: #f0abfc;
+  --mark-weak: #3d1f45;
+
+  --band-ink: #f1ecfa;
+  --band-ink-2: #a99dbf;
+
+  --l1: #a78bfa;
+  --l2: #93c5fd;
+  --l3: #5eead4;
+  --l4: #fcd34d;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+
+  --dg-bg: #241b33;
+  --dg-node: #2a2040;
+  --dg-ink: #e4dcf3;
+  --dg-ink-2: #b8acd0;
+  --dg-ink-3: #a99dbf;
+  --dg-group: #6c5f88;
+  --dg-active: #c4b5fd;
+  --dg-active-weak: #3b2a66;
+  --dg-fail: #fda4af;
+  --dg-fail-weak: #3f1a24;
+
+  --std-pink: #e879f9;
+  --std-track: #33284a;
+  --std-line: #3d3254;
+  --std-card-border: #33294a;
+  --std-btn-shadow: none;
+  --std-pop-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+}
+
+/* ======================================================================
+   Structure. Every rule is scoped by :root[data-skin='standard'].
+   ====================================================================== */
+
+/* ---------- Text ---------- */
+:root[data-skin='standard'] body {
+  font-feature-settings: 'cv11' 1, 'ss01' 0;
+}
+:root[data-skin='standard'] h1 {
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+:root[data-skin='standard'] h2,
+:root[data-skin='standard'] h3 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+:root[data-skin='standard'] a {
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+:root[data-skin='standard'] code {
+  padding: 1px 5px;
+  border-radius: 6px;
+  font-size: 0.85em;
+}
+:root[data-skin='standard'] code,
+:root[data-skin='standard'] kbd,
+:root[data-skin='standard'] pre,
+:root[data-skin='standard'] .mono,
+:root[data-skin='standard'] .diagram__svg text,
+:root[data-skin='standard'][data-font='mono'] body {
+  /* Code must show each character: no ligatures (JetBrains Mono joins => and === by default). */
+  font-variant-ligatures: none;
+}
+
+/* ---------- Top bar and navigation ---------- */
+:root[data-skin='standard'] .topbar {
+  background: var(--bg);
+  border-bottom: 0;
+}
+:root[data-skin='standard'] .brand {
+  gap: var(--s2);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+/* A small rounded mark before the name. Decorative. */
+:root[data-skin='standard'] .brand::before {
+  content: '';
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 8px;
+  background: var(--action);
+  box-shadow: inset -6px -6px 0 -2px var(--std-pink);
+}
+
+/* Laptop: navigation at the top as pills. */
+@media (min-width: 720px) {
+  :root[data-skin='standard'] .topbar {
+    padding-top: var(--s2);
+    padding-bottom: var(--s2);
+  }
+  :root[data-skin='standard'] .nav {
+    gap: var(--s1);
+  }
+  :root[data-skin='standard'] .nav a {
+    padding: 0 var(--s4);
+    border-bottom: 0;
+    border-radius: 999px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+  :root[data-skin='standard'] .nav a:hover {
+    background: var(--surface);
+    color: var(--text);
+  }
+  :root[data-skin='standard'] .nav a.is-active {
+    background: var(--accent-weak);
+    color: var(--accent);
+  }
+}
+
+/* Phone: bottom tab bar. The shared rules in components.css place it; these rules restyle it.
+   The selectors are longer than the shared ones on purpose, so that they win. */
+@media (max-width: 719px) {
+  :root[data-skin='standard'] .topbar nav {
+    background: var(--surface);
+    border-top: 1px solid var(--rule);
+    box-shadow: 0 -2px 16px rgb(76 29 149 / 0.06);
+  }
+  :root[data-skin='standard'] .topbar nav .nav a {
+    gap: 2px;
+    border-top: 0;
+    color: var(--text-3);
+    font-weight: 600;
+  }
+  :root[data-skin='standard'] .topbar nav .nav a.is-active {
+    color: var(--accent);
+  }
+  :root[data-skin='standard'] .topbar nav .nav__icon {
+    width: 56px;
+    height: 30px;
+    padding: 3px 16px;
+    border-radius: 999px;
+  }
+  :root[data-skin='standard'] .topbar nav .nav a.is-active .nav__icon {
+    background: var(--accent-weak);
+    stroke-width: 2;
+  }
+  :root[data-skin='standard'] .main {
+    padding-top: var(--s4);
+  }
+}
+
+/* ---------- Header band ---------- */
+:root[data-skin='standard'] .band {
+  margin-bottom: var(--s5);
+}
+:root[data-skin='standard'] .band__kicker {
+  margin-bottom: var(--s1);
+  color: var(--band-ink-2);
+}
+:root[data-skin='standard'] .band__title {
+  color: var(--band-ink);
+}
+:root[data-skin='standard'] .lesson .band__title {
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+}
+:root[data-skin='standard'] .band__meta {
+  color: var(--band-ink-2);
+}
+
+/* Question row (review, exam, placement): a tag on the left, the count on the right. */
+:root[data-skin='standard'] .band--row {
+  align-items: center;
+  margin-bottom: var(--s3);
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+:root[data-skin='standard'] .band--row .band__kicker {
+  margin: 0;
+  padding: var(--s1) var(--s3);
+  border-radius: 999px;
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+:root[data-skin='standard'] .band--row .band__meta {
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+/* ---------- Track: rounded pills ---------- */
+:root[data-skin='standard'] .track {
+  gap: 4px;
+  height: 8px;
+  margin: 0 0 var(--s5);
+  background: none;
+}
+:root[data-skin='standard'] .band--row + .track {
+  margin-top: 0;
+  margin-bottom: var(--s5);
+}
+:root[data-skin='standard'] .track__stop {
+  border-radius: 999px;
+  background: var(--std-track);
+}
+:root[data-skin='standard'] .track__stop.is-done {
+  background: var(--action);
+}
+:root[data-skin='standard'] .track__stop.is-current {
+  background: color-mix(in srgb, var(--action) 45%, var(--std-track));
+}
+/* The lesson track shows in this skin: the progress through the lesson parts. */
+:root[data-skin='standard'] .track--lesson {
+  display: flex;
+  margin: var(--s4) 0 0;
+}
+:root[data-skin='standard'] .diagram__steps .track {
+  height: 6px;
+  margin: var(--s1) 0 var(--s3);
+}
+
+/* ---------- Panels become cards ---------- */
+:root[data-skin='standard'] .panel {
+  margin: 0 0 var(--s4);
+  padding: var(--s5) 18px;
+  border: 1px solid var(--std-card-border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+:root[data-skin='standard'] .panel h2 {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+}
+:root[data-skin='standard'] .panel > :last-child {
+  margin-bottom: 0;
+}
+:root[data-skin='standard'] .panel .meta:last-child {
+  margin-top: var(--s4);
+}
+
+/* Stats: small lavender tiles. An odd last tile takes the full row. */
+:root[data-skin='standard'] .stats,
+:root[data-skin='standard'] .kv {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+}
+:root[data-skin='standard'] .stats div,
+:root[data-skin='standard'] .kv div {
+  padding: var(--s3) 14px;
+  border-top: 0;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+:root[data-skin='standard'] .stats div:last-child:nth-child(odd),
+:root[data-skin='standard'] .kv div:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+:root[data-skin='standard'] .stats dt {
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  text-transform: var(--label-case);
+}
+:root[data-skin='standard'] .stats dd {
+  margin-top: var(--s1);
+  font-size: 1.5rem;
+  line-height: 1.875rem;
+  font-weight: 700;
+}
+:root[data-skin='standard'] .stats dd.is-error {
+  color: var(--mark);
+}
+@media (min-width: 720px) {
+  :root[data-skin='standard'] .stats {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+  :root[data-skin='standard'] .stats div:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+}
+:root[data-skin='standard'] .lesson-ref {
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+}
+
+/* ---------- Buttons ---------- */
+:root[data-skin='standard'] .btn-primary,
+:root[data-skin='standard'] .btn-secondary,
+:root[data-skin='standard'] .btn-danger {
+  min-height: 50px;
+  padding: 0 var(--s5);
+  text-align: center;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+:root[data-skin='standard'] .btn-primary {
+  box-shadow: var(--std-btn-shadow);
+}
+:root[data-skin='standard'] .btn-primary:hover:not(:disabled) {
+  filter: none;
+  background: color-mix(in srgb, var(--action) 88%, var(--text));
+}
+:root[data-skin='standard'] .btn-secondary {
+  background: var(--surface);
+  border: 1.5px solid var(--std-line);
+  color: var(--text);
+  font-weight: 600;
+}
+:root[data-skin='standard'] .btn-secondary:hover:not(:disabled) {
+  border-color: var(--action);
+  color: var(--accent);
+}
+:root[data-skin='standard'] .btn-danger {
+  background: var(--error);
+  color: var(--surface);
+}
+:root[data-skin='standard'] .btn-primary:disabled {
+  box-shadow: none;
+}
+:root[data-skin='standard'] .btn-icon {
+  min-width: var(--target);
+  min-height: var(--target);
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 600;
+}
+:root[data-skin='standard'] .btn-icon:hover:not(:disabled) {
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-skin='standard'] .btn-primary,
+  :root[data-skin='standard'] .btn-secondary,
+  :root[data-skin='standard'] .btn-icon,
+  :root[data-skin='standard'] .option,
+  :root[data-skin='standard'] .segmented__item {
+    transition:
+      background-color 140ms ease-out,
+      border-color 140ms ease-out,
+      color 140ms ease-out,
+      transform 120ms ease-out;
+  }
+  :root[data-skin='standard'] .btn-primary:active:not(:disabled),
+  :root[data-skin='standard'] .btn-secondary:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+}
+
+/* Phone: main actions take the full width, like the reference. */
+@media (max-width: 719px) {
+  :root[data-skin='standard'] .panel > .btn-primary,
+  :root[data-skin='standard'] .panel > .btn-secondary,
+  :root[data-skin='standard'] .screen > .btn-primary,
+  :root[data-skin='standard'] .checkrow .btn-primary {
+    width: 100%;
+  }
+  :root[data-skin='standard'] .checkrow {
+    align-items: stretch;
+  }
+  :root[data-skin='standard'] .feedback .btn-primary {
+    width: 100%;
+  }
+}
+
+/* Lesson navigation: Back is small, Continue is large. */
+:root[data-skin='standard'] .part__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin-top: var(--s6);
+  padding-top: 0;
+  border-top: 0;
+}
+:root[data-skin='standard'] .part__nav > * {
+  /* Short labels share one row (Back small, Continue large). Long labels take a row each. */
+  flex: 1 1 auto;
+}
+:root[data-skin='standard'] .part__nav > .btn-primary {
+  flex-grow: 1.6;
+}
+
+/* ---------- Labels, meta ---------- */
+:root[data-skin='standard'] .label {
+  font-weight: 600;
+}
+
+/* ---------- Notices ---------- */
+:root[data-skin='standard'] .notice {
+  gap: var(--s1);
+  padding: 14px var(--s4);
+  border-left: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--std-card-border);
+  box-shadow: var(--shadow-card);
+}
+:root[data-skin='standard'] .notice__label {
+  align-self: flex-start;
+  padding: 2px var(--s2);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+:root[data-skin='standard'] .notice--warning,
+:root[data-skin='standard'] .notice--caution {
+  background: var(--warning-weak);
+  box-shadow: none;
+}
+:root[data-skin='standard'] .notice--warning .notice__label,
+:root[data-skin='standard'] .notice--caution .notice__label {
+  background: var(--surface);
+  color: var(--warning);
+}
+:root[data-skin='standard'] .notice--note {
+  background: var(--accent-weak);
+  box-shadow: none;
+}
+:root[data-skin='standard'] .notice--note .notice__label {
+  background: var(--surface);
+  color: var(--accent);
+}
+
+/* ---------- Glossary term popover ---------- */
+:root[data-skin='standard'] .term__btn {
+  text-decoration-color: var(--action);
+  text-decoration-thickness: 2px;
+}
+:root[data-skin='standard'] .term__btn[aria-expanded='true'] {
+  border-radius: 4px;
+  background: var(--accent-weak);
+}
+:root[data-skin='standard'] .term__pop {
+  top: calc(100% + 6px);
+  padding: 14px var(--s4);
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  box-shadow: var(--std-pop-shadow);
+}
+:root[data-skin='standard'] .term__name {
+  color: var(--accent);
+}
+
+/* ---------- Cards: diagram, artifact, metric, trace ---------- */
+:root[data-skin='standard'] .diagram,
+:root[data-skin='standard'] .artifact,
+:root[data-skin='standard'] .metric,
+:root[data-skin='standard'] .trace {
+  overflow: hidden;
+  border: 1px solid var(--std-card-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+:root[data-skin='standard'] .diagram__bar,
+:root[data-skin='standard'] .artifact__bar,
+:root[data-skin='standard'] .metric__head {
+  min-height: 56px;
+  padding: var(--s1) var(--s1) var(--s1) var(--s4);
+  border-bottom: 1px solid var(--rule);
+}
+:root[data-skin='standard'] .diagram__zoom .btn-icon {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+}
+@media (min-width: 400px) {
+  :root[data-skin='standard'] .diagram__zoom .btn-icon {
+    min-width: var(--target);
+    min-height: var(--target);
+  }
+}
+:root[data-skin='standard'] .diagram__steps,
+:root[data-skin='standard'] .diagram__figcaption {
+  padding-left: var(--s4);
+  padding-right: var(--s4);
+  border-top: 1px solid var(--rule);
+}
+:root[data-skin='standard'] .diagram__steps {
+  padding-top: var(--s3);
+  padding-bottom: var(--s3);
+}
+:root[data-skin='standard'] .diagram__stepbar .btn-secondary {
+  min-height: var(--target);
+  padding: 0 var(--s4);
+}
+:root[data-skin='standard'] .diagram__count {
+  font-weight: 600;
+  color: var(--text-2);
+}
+:root[data-skin='standard'] .diagram__caption {
+  text-align: center;
+}
+:root[data-skin='standard'] .diagram__figcaption {
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+/* Diagram drawing: rounded boxes, softer lines. Colors come from the --dg-* tokens. */
+:root[data-skin='standard'] rect.dg-shape {
+  rx: 8px;
+  ry: 8px;
+}
+:root[data-skin='standard'] .dg-group rect {
+  rx: 12px;
+  ry: 12px;
+}
+:root[data-skin='standard'] .dg-label {
+  font-weight: 600;
+}
+:root[data-skin='standard'] .dg-packet {
+  stroke-width: 2.5;
+}
+
+/* ---------- Artifact (code, config, logs): wrapped and numbered ---------- */
+:root[data-skin='standard'] .artifact__title {
+  font-weight: 600;
+}
+:root[data-skin='standard'] .artifact__lang {
+  margin-right: var(--s2);
+  padding: 2px var(--s2);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-weight: 600;
+}
+:root[data-skin='standard'] .artifact__scroll {
+  overflow-x: visible;
+}
+:root[data-skin='standard'] .artifact__lines {
+  min-width: 0;
+  padding: var(--s2) 0;
+}
+:root[data-skin='standard'] .artifact__static,
+:root[data-skin='standard'] .artifact__pick {
+  padding-right: var(--s3);
+}
+:root[data-skin='standard'] .artifact__no {
+  width: 4.5ch;
+  padding-right: var(--s3);
+  color: var(--text-3);
+}
+:root[data-skin='standard'] .artifact__code {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border-radius: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+:root[data-skin='standard'] .artifact__lines--pick .artifact__pick {
+  align-items: flex-start;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  min-height: 44px;
+  border-left: 3px solid transparent;
+}
+:root[data-skin='standard'] .artifact__lines--pick .artifact__pick:hover {
+  background: var(--surface-2);
+}
+:root[data-skin='standard'] .artifact__line.is-selected .artifact__pick,
+:root[data-skin='standard'] .artifact__line.is-selected .artifact__static {
+  background: var(--accent-weak);
+  border-left-color: var(--action);
+}
+:root[data-skin='standard'] .artifact__line.is-selected .artifact__no {
+  color: var(--accent);
+  font-weight: 700;
+}
+:root[data-skin='standard'] .artifact__line.is-missed .artifact__static,
+:root[data-skin='standard'] .artifact__line.is-missed .artifact__pick {
+  border-left-color: var(--std-pink);
+}
+:root[data-skin='standard'] .artifact__tag {
+  align-self: center;
+  padding: 2px var(--s2);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+/* ---------- Telemetry ---------- */
+:root[data-skin='standard'] .metric__unit {
+  flex: none;
+  white-space: nowrap;
+  margin-right: var(--s2);
+  padding: 2px var(--s2);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+:root[data-skin='standard'] .metric__line {
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+:root[data-skin='standard'] .metric__line--0 {
+  stroke: var(--l1);
+}
+:root[data-skin='standard'] .metric__line--1 {
+  stroke: var(--l3);
+}
+:root[data-skin='standard'] .metric__key::before {
+  width: 18px;
+  border-top: 3px solid var(--l1);
+  border-radius: 999px;
+}
+:root[data-skin='standard'] .metric__key--1::before {
+  border-top-color: var(--l3);
+}
+:root[data-skin='standard'] .metric__key--2::before {
+  border-top: 2px dashed var(--text-2);
+}
+:root[data-skin='standard'] .trace__rows {
+  padding: var(--s2) var(--s4);
+}
+:root[data-skin='standard'] .trace__track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+:root[data-skin='standard'] .trace__bar {
+  min-width: 4px;
+  border-radius: 999px;
+  background: var(--action);
+}
+:root[data-skin='standard'] .trace__row--error .trace__bar {
+  background: var(--error);
+}
+
+/* ---------- Tables ---------- */
+:root[data-skin='standard'] .table-scroll {
+  border: 1px solid var(--std-card-border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+:root[data-skin='standard'] .table-scroll table th,
+:root[data-skin='standard'] .table-scroll table td {
+  padding: 10px 14px;
+}
+:root[data-skin='standard'] th {
+  color: var(--text-2);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  letter-spacing: var(--label-tracking);
+  text-transform: var(--label-case);
+}
+:root[data-skin='standard'] th[scope='row'] {
+  font-size: var(--fs-small);
+  letter-spacing: 0;
+  text-transform: none;
+}
+:root[data-skin='standard'] tr:last-child > td,
+:root[data-skin='standard'] tr:last-child > th {
+  border-bottom: 0;
+}
+
+/* ---------- Think first ---------- */
+:root[data-skin='standard'] .ask {
+  padding: 14px var(--s4);
+  border-left: 0;
+  border-radius: 16px;
+  background: var(--accent-weak);
+}
+:root[data-skin='standard'] .ask__q .label {
+  color: var(--accent);
+}
+
+/* ---------- Questions ---------- */
+:root[data-skin='standard'] .question__kind {
+  display: inline-block;
+  margin-bottom: var(--s3);
+  padding: var(--s1) 10px;
+  border-radius: 8px;
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+:root[data-skin='standard'] .question__prompt {
+  margin-bottom: var(--s4);
+  padding: 18px;
+  border: 1px solid var(--std-card-border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  font-size: 1.0625rem;
+  line-height: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  max-width: none;
+}
+:root[data-skin='standard'] .question__prompt > :last-child {
+  margin-bottom: 0;
+}
+:root[data-skin='standard'] .question__prompt :is(.artifact, .diagram, .metric, .trace, .table-scroll) {
+  font-weight: 400;
+  box-shadow: none;
+  border-color: var(--rule);
+}
+
+/* Options: white rounded cards with a round badge. The native input covers the whole card (transparent),
+   so the full card is the target. In a list of answers the badge shows a letter (A, B, C ...). */
+:root[data-skin='standard'] .options {
+  counter-reset: std-option;
+}
+:root[data-skin='standard'] .option {
+  position: relative;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 56px;
+  margin-bottom: var(--s2);
+  padding: 10px 14px 10px 12px;
+  border: 1.5px solid var(--std-line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+:root[data-skin='standard'] .option:hover {
+  border-color: color-mix(in srgb, var(--action) 45%, var(--std-line));
+}
+:root[data-skin='standard'] .option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+:root[data-skin='standard'] fieldset:disabled .option input {
+  cursor: default;
+}
+:root[data-skin='standard'] .option:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+:root[data-skin='standard'] .option::before {
+  content: '';
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+}
+/* Check boxes (rubric, Approve) get a rounded square. */
+:root[data-skin='standard'] .option:has(input[type='checkbox'])::before {
+  border-radius: 8px;
+}
+:root[data-skin='standard'] .options .option::before {
+  counter-increment: std-option;
+  content: counter(std-option, upper-alpha);
+  border-color: transparent;
+  background: var(--surface-2);
+}
+:root[data-skin='standard'] .option.is-on {
+  border-color: var(--action);
+  background: var(--accent-weak);
+  box-shadow: inset 0 0 0 0.5px var(--action);
+}
+:root[data-skin='standard'] .option.is-on::before {
+  border-color: var(--action);
+  background: var(--action);
+  color: var(--action-ink);
+}
+:root[data-skin='standard'] .option:not(.options .option).is-on::before {
+  content: '✓';
+}
+:root[data-skin='standard'] .option.is-answer {
+  border-color: var(--success);
+}
+:root[data-skin='standard'] .option.is-answer::before {
+  border-color: var(--success);
+  background: var(--success);
+  color: var(--surface);
+}
+:root[data-skin='standard'] .option.is-wrong {
+  border-color: var(--std-pink);
+  background: var(--mark-weak);
+  box-shadow: none;
+}
+:root[data-skin='standard'] .option.is-wrong::before {
+  border-color: var(--std-pink);
+  background: var(--std-pink);
+  color: var(--surface);
+}
+:root[data-skin='standard'] .option__mark {
+  font-size: 1rem;
+  color: var(--mark);
+}
+@media (forced-colors: active) {
+  :root[data-skin='standard'] .option.is-on::before {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+:root[data-skin='standard'] .approve {
+  margin-top: var(--s3);
+}
+
+/* Segmented controls (confidence, mode, font): a lavender track with a white selected pill. */
+:root[data-skin='standard'] .segmented {
+  gap: 4px;
+  padding: 4px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--std-track);
+}
+:root[data-skin='standard'] .segmented__item {
+  min-height: var(--target);
+  padding: 0 var(--s1);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  font-weight: 600;
+}
+:root[data-skin='standard'] .segmented__item + .segmented__item {
+  border-left: 0;
+}
+:root[data-skin='standard'] .segmented__item:hover {
+  color: var(--text);
+}
+:root[data-skin='standard'] .segmented__item.is-on {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow:
+    0 0 0 1.5px var(--action),
+    0 1px 3px rgb(46 16 101 / 0.12);
+}
+:root[data-skin='standard'] .confidence > .label,
+:root[data-skin='standard'] .segmented-field > .label,
+:root[data-skin='standard'] .theme-picker > .label {
+  margin: 0 0 var(--s2) var(--s1);
+}
+
+/* Inputs */
+:root[data-skin='standard'] .field input[type='text'],
+:root[data-skin='standard'] .field input[type='search'],
+:root[data-skin='standard'] .field input:not([type]),
+:root[data-skin='standard'] .field input[type='number'],
+:root[data-skin='standard'] .field textarea,
+:root[data-skin='standard'] .field select,
+:root[data-skin='standard'] .match select {
+  min-height: 50px;
+  padding: var(--s2) 14px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 14px;
+  background: var(--surface);
+}
+:root[data-skin='standard'] .field :is(input, textarea, select):focus-visible,
+:root[data-skin='standard'] .match select:focus-visible {
+  border-color: var(--action);
+  outline: 3px solid color-mix(in srgb, var(--action) 30%, transparent);
+  outline-offset: 0;
+}
+
+/* Order and match */
+:root[data-skin='standard'] .order__item {
+  padding: var(--s1) var(--s1) var(--s1) var(--s3);
+  border: 1.5px solid var(--std-line);
+  border-radius: 16px;
+}
+:root[data-skin='standard'] .order__n {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+:root[data-skin='standard'] .order__item.is-ok {
+  border-color: var(--success);
+}
+:root[data-skin='standard'] .order__item.is-bad {
+  border-color: var(--std-pink);
+  background: var(--mark-weak);
+}
+:root[data-skin='standard'] .match__row {
+  padding: var(--s3) 0;
+}
+:root[data-skin='standard'] .match__row.is-bad select {
+  border-color: var(--std-pink);
+}
+
+/* ---------- Feedback ---------- */
+:root[data-skin='standard'] .feedback {
+  margin: var(--s4) 0;
+  padding: 18px;
+  border: 1.5px solid var(--std-card-border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+:root[data-skin='standard'] .feedback--ok {
+  border-color: color-mix(in srgb, var(--success) 35%, transparent);
+}
+:root[data-skin='standard'] .feedback--bad {
+  border-color: color-mix(in srgb, var(--std-pink) 35%, transparent);
+}
+:root[data-skin='standard'] .status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  margin: 0 0 var(--s3);
+  padding: var(--s1) var(--s3);
+  border-radius: 999px;
+  font-weight: 700;
+}
+:root[data-skin='standard'] .status--ok {
+  background: var(--success-weak);
+  color: var(--success);
+}
+:root[data-skin='standard'] .status--bad {
+  background: var(--mark-weak);
+  color: var(--mark);
+}
+:root[data-skin='standard'] .feedback__flag {
+  margin: 0 0 var(--s3);
+  padding: var(--s3) 14px;
+  border-radius: 14px;
+  background: var(--mark-weak);
+}
+:root[data-skin='standard'] .feedback__flag .label {
+  display: block;
+  margin-bottom: 2px;
+}
+:root[data-skin='standard'] .solution {
+  margin: var(--s3) 0;
+  padding: 14px var(--s4);
+  border-radius: 16px;
+  background: var(--surface-2);
+}
+:root[data-skin='standard'] .solution .label {
+  color: var(--text-2);
+}
+:root[data-skin='standard'] .defect + .defect {
+  border-top-color: var(--rule);
+}
+:root[data-skin='standard'] .optfb__item {
+  border-top-color: var(--rule);
+}
+:root[data-skin='standard'] .optfb__mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 0.75rem;
+}
+:root[data-skin='standard'] .is-correct .optfb__mark {
+  background: var(--success-weak);
+}
+:root[data-skin='standard'] .is-picked:not(.is-correct) .optfb__mark {
+  background: var(--mark-weak);
+}
+
+/* ---------- Lesson ---------- */
+/* Part rail: a row of chips that scrolls sideways. */
+:root[data-skin='standard'] .rail {
+  margin: 0 calc(-1 * var(--gutter)) var(--s5);
+  padding: var(--s1) var(--gutter);
+  border: 0;
+  scrollbar-width: none;
+}
+:root[data-skin='standard'] .rail::-webkit-scrollbar {
+  display: none;
+}
+:root[data-skin='standard'] .rail ol {
+  gap: 6px;
+}
+:root[data-skin='standard'] .rail button {
+  min-height: 44px;
+  padding: 0 14px 0 6px;
+  gap: var(--s2);
+  border: 1.5px solid var(--std-line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+:root[data-skin='standard'] .rail__n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-label);
+}
+:root[data-skin='standard'] .rail .is-seen button {
+  color: var(--text);
+}
+:root[data-skin='standard'] .rail .is-seen .rail__n {
+  background: var(--accent-weak);
+  color: var(--accent);
+}
+:root[data-skin='standard'] .rail .is-current button {
+  border-color: var(--action);
+  background: var(--action);
+  color: var(--action-ink);
+}
+:root[data-skin='standard'] .rail .is-current .rail__n {
+  background: var(--surface);
+  color: var(--accent);
+}
+:root[data-skin='standard'] .rail li:not(.is-current):not(.is-seen) button {
+  opacity: 0.6;
+  border-style: dashed;
+}
+:root[data-skin='standard'] .part__title {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+}
+
+:root[data-skin='standard'] .worked {
+  padding-left: var(--s5);
+}
+:root[data-skin='standard'] .worked__step::marker {
+  color: var(--accent);
+  font-weight: 700;
+}
+:root[data-skin='standard'] .worked__step--faded {
+  border: 1.5px dashed var(--rule-strong);
+  border-radius: 14px;
+  background: var(--surface);
+}
+:root[data-skin='standard'] .worked__result {
+  padding: 14px var(--s4);
+  border-left: 0;
+  border-radius: 16px;
+  background: var(--accent-weak);
+}
+:root[data-skin='standard'] .worked__result .label {
+  color: var(--accent);
+}
+
+/* Failure modes: one card each. */
+:root[data-skin='standard'] .failure {
+  margin-bottom: var(--s3);
+  padding: var(--s4) 18px;
+  border: 1px solid var(--std-card-border);
+  border-top: 1px solid var(--std-card-border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+:root[data-skin='standard'] .failure h3 {
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+}
+:root[data-skin='standard'] .failure dt {
+  color: var(--accent);
+}
+
+:root[data-skin='standard'] .checklist li {
+  padding-left: 30px;
+}
+:root[data-skin='standard'] .checklist li::before {
+  top: 3px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--action);
+  border-radius: 6px;
+}
+
+/* ---------- Course map ---------- */
+:root[data-skin='standard'] .level {
+  margin-top: var(--s4);
+  padding: 18px 18px var(--s3);
+  border: 1px solid var(--std-card-border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+:root[data-skin='standard'] .level__head {
+  padding-bottom: var(--s3);
+  border-bottom: 0;
+}
+:root[data-skin='standard'] .level__head h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+}
+/* A dot in the level color. Decorative: the heading names the level. */
+:root[data-skin='standard'] .level__head h2::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--line, var(--action));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--line, var(--action)) 18%, transparent);
+}
+:root[data-skin='standard'] .level.is-locked .level__head h2::before {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--rule-strong);
+}
+:root[data-skin='standard'] .module {
+  border-bottom: 0;
+  border-top: 1px solid var(--rule);
+}
+:root[data-skin='standard'] .module > summary {
+  grid-template-columns: auto 1fr auto;
+  gap: var(--s3);
+  min-height: 56px;
+}
+:root[data-skin='standard'] .module__id {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 28px;
+  padding: 0 var(--s2);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-family: var(--font-body);
+  font-size: var(--fs-label);
+  font-weight: 700;
+}
+:root[data-skin='standard'] .station.is-done .module__id {
+  background: var(--success-weak);
+  color: var(--success);
+}
+:root[data-skin='standard'] .station.is-current .module__id {
+  background: var(--action);
+  color: var(--action-ink);
+}
+:root[data-skin='standard'] .module__title {
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+:root[data-skin='standard'] .module__status {
+  font-size: var(--fs-label);
+  font-weight: 600;
+}
+:root[data-skin='standard'] .station.is-done .module__status {
+  color: var(--success);
+}
+:root[data-skin='standard'] .station.is-current .module__status {
+  color: var(--accent);
+}
+:root[data-skin='standard'] .module__outcome {
+  margin-left: 2px;
+}
+:root[data-skin='standard'] .lessons {
+  margin: 0 0 var(--s3);
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+:root[data-skin='standard'] .lesson-row {
+  grid-template-columns: 4.5ch minmax(0, 1fr) auto;
+  padding: 10px var(--s3);
+  border-top: 1px solid var(--rule);
+}
+:root[data-skin='standard'] .lessons > li:first-child.lesson-row,
+:root[data-skin='standard'] .lessons > .lesson-row:first-child {
+  border-top: 0;
+}
+:root[data-skin='standard'] .lesson-row__id {
+  font-size: var(--fs-small);
+}
+:root[data-skin='standard'] .lesson-row__body a {
+  text-decoration: none;
+}
+:root[data-skin='standard'] .lesson-row__body a:hover {
+  text-decoration: underline;
+}
+:root[data-skin='standard'] .lesson-row__mark {
+  font-size: var(--fs-label);
+  font-weight: 600;
+}
+:root[data-skin='standard'] .level__exam {
+  margin-top: var(--s2);
+  padding: var(--s3) 14px;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+:root[data-skin='standard'] .interchange.is-open {
+  background: var(--accent-weak);
+}
+:root[data-skin='standard'] .interchange.is-passed {
+  background: var(--success-weak);
+}
+:root[data-skin='standard'] .interchange .btn-primary {
+  min-height: var(--target);
+}
+
+/* ---------- Glossary ---------- */
+:root[data-skin='standard'] .glossary {
+  padding: var(--s1) 18px;
+  border: 1px solid var(--std-card-border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+:root[data-skin='standard'] .glossary > div {
+  padding: 14px 0;
+}
+:root[data-skin='standard'] .glossary > div:first-child {
+  border-top: 0;
+}
+:root[data-skin='standard'] .glossary dt {
+  color: var(--text);
+}
+:root[data-skin='standard'] .vendors .label,
+:root[data-skin='standard'] .term__vendors .label {
+  color: var(--accent);
+}
+:root[data-skin='standard'] .panel .glossary {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+/* ---------- Settings: appearance ---------- */
+:root[data-skin='standard'] .theme-cards {
+  gap: var(--s3);
+}
+:root[data-skin='standard'] .theme-card.is-on::after {
+  content: '✓';
+  top: var(--s2);
+  right: var(--s2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--action);
+  color: var(--action-ink);
+  font-size: 0.75rem;
+}
+:root[data-skin='standard'] .theme-card.is-on {
+  border-color: var(--action);
+  box-shadow: inset 0 0 0 1.5px var(--action);
+}
+:root[data-skin='standard'] .font-sample {
+  margin-top: var(--s3);
+  padding: var(--s3) 14px;
+  border-left: 0;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+/* This skin's own theme card: rounded swatches. Targets only the standard card, in any skin. */
+.theme-card.skin-sample[data-skin='standard'] .theme-card__swatches {
+  gap: 4px;
+}
+.theme-card.skin-sample[data-skin='standard'] .theme-card__swatch {
+  height: 16px;
+  border-radius: 999px;
+}
+
+/* ---------- Update bar ---------- */
+:root[data-skin='standard'] .updatebar {
+  border-top: 1px solid var(--rule);
+  border-radius: 20px 20px 0 0;
+  box-shadow: var(--std-pop-shadow);
+}
+
+/* ---------- App tour ---------- */
+:root[data-skin='standard'] .tour__dim {
+  background: rgb(26 16 51 / 0.55);
+}
+:root[data-skin='standard'] .tour__spot {
+  border: 2px solid var(--action);
+  border-radius: 16px;
+  box-shadow: 0 0 0 200vmax rgb(26 16 51 / 0.55);
+}
+:root[data-skin='standard'] .tour__card {
+  padding: var(--s5) 18px var(--s4);
+  border: 1px solid var(--std-card-border);
+  border-radius: 24px;
+  box-shadow: var(--std-pop-shadow);
+}
+:root[data-skin='standard'] .tour__card .label {
+  color: var(--accent);
+}
+:root[data-skin='standard'] .tour__progress span {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--std-track);
+}
+:root[data-skin='standard'] .tour__progress span.is-on {
+  background: var(--action);
+}
+:root[data-skin='standard'] .tour__actions .btn-primary,
+:root[data-skin='standard'] .tour__actions .btn-secondary {
+  min-height: var(--target);
+  padding: 0 18px;
+}

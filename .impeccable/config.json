@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "src/styles/skins/standard.css"
+        ],
+        "createdAt": "2026-12-01T08:17:23.294Z",
+        "reason": "Claude triage: L763 is the metric chart legend key, a 3 px line swatch with round caps, not a bordered card"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "src/styles/skins/super.css"
+        ],
+        "createdAt": "2026-12-01T08:17:23.298Z",
+        "reason": "Claude triage: super skin is square (border-radius 0); L1564 tour card top band sits on an unrounded card"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/styles/skins/super.css"
+        ],
+        "createdAt": "2026-12-01T08:17:23.303Z",
+        "reason": "Claude triage: L894 is the selected segment marker (inset top bar) on a square segmented control, radius 0"
+      }
+    ]
+  }
+}

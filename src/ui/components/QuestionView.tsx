@@ -11,10 +11,12 @@ import type {
   WrittenQuestion,
 } from '../../content/schema';
 import { grade, type Grade, type Response } from '../../engine/grading';
-import { CONFIDENCE_LABELS, type Confidence } from '../../engine/scheduler';
+import { CONFIDENCE_LABELS, review, type Confidence, type StoredCard } from '../../engine/scheduler';
+import type { Level } from '../../content/schema';
 import { shuffle } from '../../engine/assessment';
 import { ArtifactView } from './ArtifactView';
 import { Blocks } from './Blocks';
+import { formatInterval, TitleBlock } from './Band';
 import { DiagramView } from './Diagram';
 import { RichText } from './RichText';
 
@@ -100,6 +102,7 @@ function OptionFeedback({ options, selected }: { options: ChoiceOption[]; select
 }
 
 function Options({ q, selected, setSelected, locked }: { q: { id: string; options: ChoiceOption[]; multiple?: boolean }; selected: string[]; setSelected: (s: string[]) => void; locked: boolean }) {
+  // After the answer is locked: a picked wrong option gets a mark; the correct options get a class for skins.
   const order = useMemo(() => shuffle(q.options, seedOf(q.id)), [q]);
   const type = q.multiple ? 'checkbox' : 'radio';
   return (
@@ -108,8 +111,9 @@ function Options({ q, selected, setSelected, locked }: { q: { id: string; option
       {q.multiple && <p className="hint">Select all that apply.</p>}
       {order.map((o) => {
         const on = selected.includes(o.id);
+        const wrong = locked && on && !o.correct;
         return (
-          <label key={o.id} className={`option${on ? ' is-on' : ''}`}>
+          <label key={o.id} className={`option${on ? ' is-on' : ''}${wrong ? ' is-wrong' : ''}${locked && o.correct ? ' is-answer' : ''}`}>
             <input
               type={type}
               name={`q-${q.id}`}
@@ -122,6 +126,11 @@ function Options({ q, selected, setSelected, locked }: { q: { id: string; option
             <span className="option__text">
               <RichText text={o.text} />
             </span>
+            {wrong && (
+              <span className="option__mark" aria-hidden="true">
+                ✗
+              </span>
+            )}
           </label>
         );
       })}
@@ -129,11 +138,20 @@ function Options({ q, selected, setSelected, locked }: { q: { id: string; option
   );
 }
 
+/** Data for the drawing title block (shown only by skins that turn it on). */
+export interface SheetInfo {
+  lessonId: string;
+  level?: Level | undefined;
+  /** The review card, when the answer schedules it. Gives REV and the NEXT interval after the answer. */
+  card?: StoredCard | undefined;
+}
+
 interface Props {
   question: Question;
   onDone: (r: AnswerResult) => void;
   /** Label for the button after feedback. */
   continueLabel?: string;
+  sheet?: SheetInfo | undefined;
 }
 
 export function QuestionView(props: Props) {
@@ -141,7 +159,7 @@ export function QuestionView(props: Props) {
   return <QuestionInner key={props.question.id} {...props} />;
 }
 
-function QuestionInner({ question: q, onDone, continueLabel = 'Continue' }: Props) {
+function QuestionInner({ question: q, onDone, continueLabel = 'Continue', sheet }: Props) {
   const started = useRef(Date.now());
   const [confidence, setConfidence] = useState<Confidence | null>(null);
   const [result, setResult] = useState<Grade | null>(null);
@@ -157,8 +175,12 @@ function QuestionInner({ question: q, onDone, continueLabel = 'Continue' }: Prop
     setResult(grade(q, r));
   };
 
+  // Preview of the schedule after this answer. The answer is saved when the learner continues.
+  const after = sheet?.card && result && confidence !== null ? review(sheet.card, result.correct, confidence, started.current).card : undefined;
+
   return (
     <section className="question" aria-labelledby={`qp-${q.id}`}>
+      {sheet && !result && <TitleBlock sheet={sheet.lessonId} rev={sheet.card?.reps} level={sheet.level} />}
       <p className="label question__kind">{EXERCISE_LABEL[q.exercise]}</p>
       <div className="question__prompt" id={`qp-${q.id}`}>
         <RichText text={q.prompt} />
@@ -168,7 +190,7 @@ function QuestionInner({ question: q, onDone, continueLabel = 'Continue' }: Prop
 
       {q.type === 'choice' && <ChoiceBody q={q} result={result} confidence={confidence} setConfidence={setConfidence} onCheck={check} response={response} />}
       {q.type === 'order' && <OrderBody q={q} result={result} confidence={confidence} setConfidence={setConfidence} onCheck={check} />}
-      {q.type === 'numeric' && <NumericBody q={q} result={result} confidence={confidence} setConfidence={setConfidence} onCheck={check} response={response} />}
+      {q.type === 'numeric' && <NumericBody q={q} result={result} confidence={confidence} setConfidence={setConfidence} onCheck={check} />}
       {q.type === 'defect' && <DefectBody q={q} result={result} confidence={confidence} setConfidence={setConfidence} onCheck={check} />}
       {q.type === 'match' && <MatchBody q={q} result={result} confidence={confidence} setConfidence={setConfidence} onCheck={check} />}
       {q.type === 'written' && <WrittenBody q={q} result={result} confidence={confidence} setConfidence={setConfidence} onCheck={check} />}
@@ -176,12 +198,15 @@ function QuestionInner({ question: q, onDone, continueLabel = 'Continue' }: Prop
 
       {result && (
         <div className={`feedback ${result.correct ? 'feedback--ok' : 'feedback--bad'}`}>
+          {/* Verdict first, in every skin. Then the correction, then the explanation. */}
           <Status g={result} />
           {!result.correct && confidence !== null && confidence >= 3 && (
             <p className="feedback__flag">
               <span className="label">High-confidence error</span> You were sure, and the answer is not correct. This question comes back in each review until you answer it correctly on a later day.
             </p>
           )}
+          {sheet && <TitleBlock sheet={sheet.lessonId} rev={after?.reps} next={after ? formatInterval(after.due - started.current) : undefined} level={sheet.level} />}
+          <Solution q={q} response={response} />
           <div className="feedback__explain">
             <RichText text={q.explanation} />
           </div>
@@ -193,6 +218,96 @@ function QuestionInner({ question: q, onDone, continueLabel = 'Continue' }: Prop
       )}
     </section>
   );
+}
+
+/** The correction for the question types that have one. It shows in the feedback, after the verdict. */
+function Solution({ q, response }: { q: Question; response: Response | null }) {
+  if (q.type === 'order') {
+    return (
+      <div className="solution">
+        <p className="label">Correct order</p>
+        <ol>
+          {q.items.map((it) => (
+            <li key={it.id}>
+              <RichText text={it.text} />
+            </li>
+          ))}
+        </ol>
+      </div>
+    );
+  }
+  if (q.type === 'numeric' && response?.type === 'numeric') {
+    return (
+      <div className="solution">
+        <p>
+          <span className="label">Expected</span> {q.answer.toLocaleString('en-US')} {q.unit}. <span className="label">Yours</span> {Number.isFinite(response.value) ? response.value.toLocaleString('en-US') : '—'} {q.unit}.
+        </p>
+        <ol>
+          {q.steps.map((s, i) => (
+            <li key={i}>
+              <RichText text={s} />
+            </li>
+          ))}
+        </ol>
+      </div>
+    );
+  }
+  if (q.type === 'defect') {
+    return (
+      <>
+        {q.defects.length === 0 && (
+          <div className="solution">
+            <p className="defect__title">
+              <span className="label">Clean artifact</span> This artifact has no blocking defect. The correct decision is to approve it. A blocker on clean work costs the team time and trust.
+            </p>
+          </div>
+        )}
+        {(q.defects.length > 0 || (q.decoys ?? []).length > 0) && (
+          <div className="solution">
+            {q.defects.map((d, i) => (
+              <div key={i} className="defect">
+                <p className="defect__title">
+                  <span className="label">Defect {i + 1} · line {d.lines.join(', ')}</span>
+                  <RichText text={d.title} />
+                </p>
+                <p>
+                  <RichText text={d.why} />
+                </p>
+                <p>
+                  <span className="label">Fix</span> <RichText text={d.fix} />
+                </p>
+              </div>
+            ))}
+            {(q.decoys ?? []).map((d, i) => (
+              <div key={`x${i}`} className="defect defect--decoy">
+                <p className="defect__title">
+                  <span className="label">Not a defect · line {d.lines.join(', ')}</span>
+                </p>
+                <p>
+                  <RichText text={d.why} />
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </>
+    );
+  }
+  if (q.type === 'drill' && q.debrief.length > 0) {
+    return (
+      <div className="solution">
+        <p className="label">Debrief</p>
+        <ul>
+          {q.debrief.map((d, k) => (
+            <li key={k}>
+              <RichText text={d} />
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  return null;
 }
 
 interface BodyProps<Q> {
@@ -281,24 +396,12 @@ function OrderBody({ q, result, confidence, setConfidence, onCheck }: BodyProps<
           );
         })}
       </ol>
-      {locked && (
-        <div className="solution">
-          <p className="label">Correct order</p>
-          <ol>
-            {q.items.map((it) => (
-              <li key={it.id}>
-                <RichText text={it.text} />
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
       <CheckRow ready confidence={confidence} setConfidence={setConfidence} onCheck={() => onCheck({ type: 'order', order: order.map((o) => o.id) })} locked={locked} />
     </>
   );
 }
 
-function NumericBody({ q, result, confidence, setConfidence, onCheck, response }: BodyProps<NumericQuestion> & { response: Response | null }) {
+function NumericBody({ q, result, confidence, setConfidence, onCheck }: BodyProps<NumericQuestion>) {
   const [raw, setRaw] = useState('');
   const locked = result !== null;
   const value = parseNumber(raw);
@@ -315,20 +418,6 @@ function NumericBody({ q, result, confidence, setConfidence, onCheck, response }
           Accepted: {tol}. You can write 1.2k, 3M, or 2e6.
         </span>
       </label>
-      {locked && response?.type === 'numeric' && (
-        <div className="solution">
-          <p>
-            <span className="label">Expected</span> {q.answer.toLocaleString('en-US')} {q.unit}. <span className="label">Yours</span> {Number.isFinite(response.value) ? response.value.toLocaleString('en-US') : '—'} {q.unit}.
-          </p>
-          <ol>
-            {q.steps.map((s, i) => (
-              <li key={i}>
-                <RichText text={s} />
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
       <CheckRow ready={Number.isFinite(value)} confidence={confidence} setConfidence={setConfidence} onCheck={() => onCheck({ type: 'numeric', value })} locked={locked} />
     </>
   );
@@ -338,7 +427,6 @@ function DefectBody({ q, result, confidence, setConfidence, onCheck }: BodyProps
   const [sel, setSel] = useState<Set<number>>(new Set());
   const [approve, setApprove] = useState(false);
   const locked = result !== null;
-  const clean = q.defects.length === 0;
   const resultMap = useMemo(() => {
     if (!locked) return undefined;
     const m = new Map<number, 'hit' | 'missed' | 'false' | 'decoy-ok'>();
@@ -372,41 +460,6 @@ function DefectBody({ q, result, confidence, setConfidence, onCheck }: BodyProps
           />
           <span>Approve: I find no defect in this artifact.</span>
         </label>
-      )}
-      {locked && clean && (
-        <div className="solution">
-          <p className="defect__title">
-            <span className="label">Clean artifact</span> This artifact has no blocking defect. The correct decision is to approve it. A blocker on clean work costs the team time and trust.
-          </p>
-        </div>
-      )}
-      {locked && (
-        <div className="solution">
-          {q.defects.map((d, i) => (
-            <div key={i} className="defect">
-              <p className="defect__title">
-                <span className="label">Defect {i + 1} · line {d.lines.join(', ')}</span>
-                <RichText text={d.title} />
-              </p>
-              <p>
-                <RichText text={d.why} />
-              </p>
-              <p>
-                <span className="label">Fix</span> <RichText text={d.fix} />
-              </p>
-            </div>
-          ))}
-          {(q.decoys ?? []).map((d, i) => (
-            <div key={`x${i}`} className="defect defect--decoy">
-              <p className="defect__title">
-                <span className="label">Not a defect · line {d.lines.join(', ')}</span>
-              </p>
-              <p>
-                <RichText text={d.why} />
-              </p>
-            </div>
-          ))}
-        </div>
       )}
       <CheckRow ready={sel.size > 0 || approve} confidence={confidence} setConfidence={setConfidence} onCheck={() => onCheck({ type: 'defect', lines: approve ? [] : [...sel] })} locked={locked} />
     </>
@@ -560,18 +613,6 @@ function DrillBody({ q, result, confidence, setConfidence, onCheck }: BodyProps<
             </button>
           )}
         </>
-      )}
-      {locked && q.debrief.length > 0 && (
-        <div className="solution">
-          <p className="label">Debrief</p>
-          <ul>
-            {q.debrief.map((d, k) => (
-              <li key={k}>
-                <RichText text={d} />
-              </li>
-            ))}
-          </ul>
-        </div>
       )}
     </div>
   );

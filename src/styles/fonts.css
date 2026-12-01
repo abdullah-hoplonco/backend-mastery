@@ -1,0 +1,41 @@
+/* Font files (bundled, offline, latin subset) and the font choice (html[data-font]).
+   See docs/THEMES.md. A browser downloads a font file only when a rule uses that family and weight,
+   so a skin that does not use a family costs only precache bytes. Remove a weight here when no skin uses it. */
+
+/* Font choice: Handwritten and JetBrains Mono. */
+@import '@fontsource/patrick-hand/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-600.css';
+@import '@fontsource/jetbrains-mono/latin-700.css';
+
+/* Families for the skins. */
+@import '@fontsource/archivo/latin-400.css';
+@import '@fontsource/archivo/latin-600.css';
+@import '@fontsource/archivo/latin-800.css';
+@import '@fontsource/barlow-semi-condensed/latin-500.css';
+@import '@fontsource/barlow-semi-condensed/latin-600.css';
+@import '@fontsource/barlow-semi-condensed/latin-700.css';
+@import '@fontsource/source-sans-3/latin-400.css';
+@import '@fontsource/source-sans-3/latin-600.css';
+@import '@fontsource/source-sans-3/latin-700.css';
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-700.css';
+
+/* The font choice overrides the skin fonts for body, display and label text.
+   Code (--font-mono) does not change. ":root:root" is intentional: it wins over every skin token block
+   (":root[data-skin=x]") whatever the import order. */
+:root:root[data-font='hand'] {
+  --font-body: 'Patrick Hand', 'Comic Neue', 'Segoe Print', system-ui, sans-serif;
+  --font-display: 'Patrick Hand', 'Comic Neue', 'Segoe Print', system-ui, sans-serif;
+  --font-label: 'Patrick Hand', 'Comic Neue', 'Segoe Print', system-ui, sans-serif;
+}
+:root:root[data-font='mono'] {
+  --font-body: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --font-display: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --font-label: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+}
+/* Patrick Hand is smaller than the other families at the same size. */
+:root:root[data-font='hand'] body {
+  font-size: 1.0625rem;
+}

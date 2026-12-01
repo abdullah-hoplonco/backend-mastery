@@ -1,0 +1,1323 @@
+/* Skin: blueprint (Blueprint).
+   A drawing office: the page is a Prussian-blue sheet with a fine white grid. Reading content sits on
+   white paper sheets with an ink frame and a title block. Labels are Barlow Semi Condensed caps,
+   body text is Source Sans 3. Orange = action and "you are here". Red = correction only.
+   Contract: docs/THEMES.md.
+
+   Two token sets:
+   - GROUND tokens on the page root: light text on the blue grid (band, tab bar, stats, track, rail).
+   - PAPER tokens (--p-*): ink on the reading sheets. The "sheet" rule below maps the normal tokens
+     (--text, --surface, ...) to the paper set inside each sheet, so every component inside a sheet
+     uses paper colors with no extra rules. --focus and --dg-* are re-mapped too: tokens.css resolves
+     them on :root, where they would get the ground colors.
+   Extra skin tokens: --current (+ --current-weak) for the current position marker, --bp-deep (tab bar),
+   --bp-line (rules on the ground). */
+
+:root[data-skin='blueprint'],
+.skin-sample[data-skin='blueprint'] {
+  /* The ground is dark blue in both modes, so native controls on it use the dark scheme. */
+  color-scheme: dark;
+
+  /* Ground (light mode): Prussian-blue sheet. */
+  --bg: #0b3c8c;
+  --surface: #124a9e;
+  --surface-2: #0a3478;
+  --rule: #4f72ae;
+  --rule-strong: #9db3db;
+  --text: #ffffff;
+  --text-2: #d5dff0;
+  --text-3: #b4c4e0;
+  --accent: #ffffff;
+  --accent-ink: #0b3c8c;
+  --accent-weak: #1a55ae;
+  --error: #ff9a8f;
+  --error-weak: #3a2d72;
+  --warning: #ffd08a;
+  --warning-weak: #2a3f7a;
+  --success: #8ee3b0;
+  --success-weak: #0d4a6e;
+
+  --action: #c24a0a;
+  --action-ink: #ffffff;
+  --mark: #ff9a8f;
+  --mark-weak: #3a2d72;
+  --current: #ff8a3d;
+  --current-weak: #3b3a7a;
+
+  --band-bg: transparent;
+  --band-ink: #ffffff;
+  --band-ink-2: #d5dff0;
+  --band-pattern: linear-gradient(rgb(255 255 255 / 0.13) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.13) 1px, transparent 1px),
+    linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  --bp-deep: #082e6e;
+  --bp-line: rgb(255 255 255 / 0.5);
+
+  --l1: #ffffff;
+  --l2: #8fd3e0;
+  --l3: #ffd08a;
+  --l4: #d7b8ff;
+
+  /* Paper (light mode): white sheet, blueprint-blue ink. */
+  --p-scheme: light;
+  --p-surface: #ffffff;
+  --p-surface-2: #eaf0fa;
+  --p-rule: #b9c8e2;
+  --p-rule-strong: #6f88b5;
+  --p-text: #0b3c8c;
+  --p-text-2: #3d5c94;
+  --p-text-3: #52699a;
+  --p-accent: #0b3c8c;
+  --p-accent-ink: #ffffff;
+  --p-accent-weak: #eaf0fa;
+  --p-error: #c81e1e;
+  --p-error-weak: #fdecec;
+  --p-warning: #7a5200;
+  --p-warning-weak: #fff6dd;
+  --p-success: #0b6b3a;
+  --p-success-weak: #e4f2e9;
+  --p-mark: #d62828;
+  --p-mark-weak: #fff1ef;
+  --p-current: #c24a0a;
+  --p-current-weak: #fff4ec;
+  --p-l1: #0b3c8c;
+  --p-l2: #0e6e7e;
+  --p-l3: #8a5a00;
+  --p-l4: #6b3fa0;
+
+  --font-body: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --font-label: 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --label-case: uppercase;
+  --label-tracking: 0.08em;
+
+  --radius: 0px;
+  --radius-btn: 0px;
+  --radius-card: 0px;
+  --shadow-card: none;
+  --numeral-size: 8rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-skin='blueprint']:not([data-theme='light']),
+  :root:not([data-theme='light']) .skin-sample[data-skin='blueprint'] {
+    /* Ground (dark mode): deep navy, dimmer grid. */
+    --bg: #071b3f;
+    --surface: #0c2a5c;
+    --surface-2: #05152f;
+    --rule: #1f3d70;
+    --rule-strong: #6f8bbf;
+    --text: #e6edf8;
+    --text-2: #c2cfe6;
+    --text-3: #93a6c8;
+    --accent: #e6edf8;
+    --accent-ink: #071b3f;
+    --accent-weak: #15346a;
+    --error: #ff8f87;
+    --error-weak: #3a1a26;
+    --warning: #f2b35e;
+    --warning-weak: #33240e;
+    --success: #6fd49a;
+    --success-weak: #0f2a1c;
+
+    --action: #c24a0a;
+    --action-ink: #ffffff;
+    --mark: #ff7b7b;
+    --mark-weak: #3a1a26;
+    --current: #ff8a3d;
+    --current-weak: #3a2414;
+
+    --band-ink: #e6edf8;
+    --band-ink-2: #c2cfe6;
+    --band-pattern: linear-gradient(rgb(230 237 248 / 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(230 237 248 / 0.07) 1px, transparent 1px),
+      linear-gradient(rgb(230 237 248 / 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(230 237 248 / 0.03) 1px, transparent 1px);
+    --bp-deep: #04122c;
+    --bp-line: rgb(230 237 248 / 0.3);
+
+    --l1: #e6edf8;
+    --l2: #7fd0de;
+    --l3: #f2c46e;
+    --l4: #c9a8f5;
+
+    /* Paper (dark mode): navy reading panel, light ink. */
+    --p-scheme: dark;
+    --p-surface: #0f2547;
+    --p-surface-2: #152f58;
+    --p-rule: #2a4573;
+    --p-rule-strong: #6a86b8;
+    --p-text: #e6edf8;
+    --p-text-2: #b8c7e0;
+    --p-text-3: #93a6c8;
+    --p-accent: #e6edf8;
+    --p-accent-ink: #0f2547;
+    --p-accent-weak: #1a3766;
+    --p-error: #ff8f87;
+    --p-error-weak: #3a1a26;
+    --p-warning: #f2b35e;
+    --p-warning-weak: #33240e;
+    --p-success: #6fd49a;
+    --p-success-weak: #0f2a1c;
+    --p-mark: #ff7b7b;
+    --p-mark-weak: #3a1a26;
+    --p-current: #ff8a3d;
+    --p-current-weak: #3a2414;
+    --p-l1: #9cc1ff;
+    --p-l2: #7fd0de;
+    --p-l3: #f2c46e;
+    --p-l4: #c9a8f5;
+  }
+}
+
+:root[data-skin='blueprint'][data-theme='dark'],
+:root[data-theme='dark'] .skin-sample[data-skin='blueprint'] {
+  --bg: #071b3f;
+  --surface: #0c2a5c;
+  --surface-2: #05152f;
+  --rule: #1f3d70;
+  --rule-strong: #6f8bbf;
+  --text: #e6edf8;
+  --text-2: #c2cfe6;
+  --text-3: #93a6c8;
+  --accent: #e6edf8;
+  --accent-ink: #071b3f;
+  --accent-weak: #15346a;
+  --error: #ff8f87;
+  --error-weak: #3a1a26;
+  --warning: #f2b35e;
+  --warning-weak: #33240e;
+  --success: #6fd49a;
+  --success-weak: #0f2a1c;
+
+  --action: #c24a0a;
+  --action-ink: #ffffff;
+  --mark: #ff7b7b;
+  --mark-weak: #3a1a26;
+  --current: #ff8a3d;
+  --current-weak: #3a2414;
+
+  --band-ink: #e6edf8;
+  --band-ink-2: #c2cfe6;
+  --band-pattern: linear-gradient(rgb(230 237 248 / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(230 237 248 / 0.07) 1px, transparent 1px),
+    linear-gradient(rgb(230 237 248 / 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(230 237 248 / 0.03) 1px, transparent 1px);
+  --bp-deep: #04122c;
+  --bp-line: rgb(230 237 248 / 0.3);
+
+  --l1: #e6edf8;
+  --l2: #7fd0de;
+  --l3: #f2c46e;
+  --l4: #c9a8f5;
+
+  --p-scheme: dark;
+  --p-surface: #0f2547;
+  --p-surface-2: #152f58;
+  --p-rule: #2a4573;
+  --p-rule-strong: #6a86b8;
+  --p-text: #e6edf8;
+  --p-text-2: #b8c7e0;
+  --p-text-3: #93a6c8;
+  --p-accent: #e6edf8;
+  --p-accent-ink: #0f2547;
+  --p-accent-weak: #1a3766;
+  --p-error: #ff8f87;
+  --p-error-weak: #3a1a26;
+  --p-warning: #f2b35e;
+  --p-warning-weak: #33240e;
+  --p-success: #6fd49a;
+  --p-success-weak: #0f2a1c;
+  --p-mark: #ff7b7b;
+  --p-mark-weak: #3a1a26;
+  --p-current: #ff8a3d;
+  --p-current-weak: #3a2414;
+  --p-l1: #9cc1ff;
+  --p-l2: #7fd0de;
+  --p-l3: #f2c46e;
+  --p-l4: #c9a8f5;
+}
+
+/* JetBrains Mono is wide: a smaller numeral keeps the hero band inside 360 px. */
+:root[data-skin='blueprint'][data-font='mono'] {
+  --numeral-size: 6rem;
+}
+
+/* ======================================================================
+   Structure. Everything below is scoped to :root[data-skin='blueprint'].
+   ====================================================================== */
+
+/* ---------- Ground: the blue grid ---------- */
+:root[data-skin='blueprint'] body {
+  background-color: var(--bg);
+  background-image: var(--band-pattern);
+  background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px;
+  background-position: -1px -1px;
+}
+
+/* ---------- Paper sheets ----------
+   Reading content: panels (except the review panel on Today, which stays on the ground),
+   questions outside a lesson, the lesson part, the course map, the glossary, the tour card. */
+:root[data-skin='blueprint'] :is(.panel:not(:has(> .stats)), .question:not(.part .question), .part, .course-map, .screen > .glossary, .tour__card) {
+  color-scheme: var(--p-scheme);
+  --bg: var(--p-surface);
+  --surface: var(--p-surface);
+  --surface-2: var(--p-surface-2);
+  --rule: var(--p-rule);
+  --rule-strong: var(--p-rule-strong);
+  --text: var(--p-text);
+  --text-2: var(--p-text-2);
+  --text-3: var(--p-text-3);
+  --accent: var(--p-accent);
+  --accent-ink: var(--p-accent-ink);
+  --accent-weak: var(--p-accent-weak);
+  --error: var(--p-error);
+  --error-weak: var(--p-error-weak);
+  --warning: var(--p-warning);
+  --warning-weak: var(--p-warning-weak);
+  --success: var(--p-success);
+  --success-weak: var(--p-success-weak);
+  --mark: var(--p-mark);
+  --mark-weak: var(--p-mark-weak);
+  --current: var(--p-current);
+  --current-weak: var(--p-current-weak);
+  --l1: var(--p-l1);
+  --l2: var(--p-l2);
+  --l3: var(--p-l3);
+  --l4: var(--p-l4);
+  --focus: 2px solid var(--p-accent);
+  --dg-bg: var(--p-surface);
+  --dg-node: var(--p-surface);
+  --dg-ink: var(--p-text);
+  --dg-ink-2: var(--p-text-2);
+  --dg-ink-3: var(--p-text-3);
+  --dg-group: var(--p-rule-strong);
+  --dg-active: var(--p-current);
+  --dg-active-weak: var(--p-current-weak);
+  --dg-fail: var(--p-mark);
+  --dg-fail-weak: var(--p-mark-weak);
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* The sheet box: a white margin (the shadow), then a 1 px ink frame, then the content. */
+:root[data-skin='blueprint'] :is(.panel:not(:has(> .stats)), .question:not(.part .question), .part, .course-map, .screen > .glossary) {
+  margin: 5px 5px var(--s5);
+  padding: var(--s4);
+  border: 1px solid var(--text);
+  box-shadow: 0 0 0 5px var(--surface);
+}
+
+/* ---------- Top bar and ruler ---------- */
+:root[data-skin='blueprint'] .topbar {
+  padding: 0 var(--gutter);
+  padding-top: env(safe-area-inset-top);
+  background: transparent;
+  border-bottom: 0;
+}
+:root[data-skin='blueprint'] .brand {
+  padding-left: 0;
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+/* A drawing ruler under the top bar: a base line with a tick every 12 px. */
+:root[data-skin='blueprint'] .topbar::after {
+  content: '';
+  flex: 0 0 100%;
+  height: 8px;
+  border-top: 1px solid var(--bp-line);
+  background: repeating-linear-gradient(90deg, var(--bp-line) 0 1px, transparent 1px 12px) top left / 100% 5px no-repeat;
+}
+@media (min-width: 720px) {
+  :root[data-skin='blueprint'] .topbar {
+    background: var(--bp-deep);
+  }
+  :root[data-skin='blueprint'] .nav a {
+    font-family: var(--font-label);
+    font-weight: 600;
+    font-size: 0.8125rem;
+    letter-spacing: var(--label-tracking);
+    text-transform: uppercase;
+    color: var(--text-2);
+    border-bottom-width: 3px;
+  }
+  :root[data-skin='blueprint'] .nav a:hover,
+  :root[data-skin='blueprint'] .nav a.is-active {
+    color: var(--text);
+  }
+  :root[data-skin='blueprint'] .nav a.is-active {
+    border-bottom-color: var(--current);
+  }
+}
+
+/* ---------- Bottom tab bar (phones) ----------
+   The shared rules in components.css have a high specificity, so these rules repeat :root. */
+@media (max-width: 719px) {
+  :root:root[data-skin='blueprint'][data-skin] .topbar nav {
+    background: var(--bp-deep);
+    border-top: 1px solid var(--bp-line);
+  }
+  :root:root[data-skin='blueprint'][data-skin] .nav a {
+    gap: 3px;
+    font-family: var(--font-label);
+    font-weight: 600;
+    letter-spacing: var(--label-tracking);
+    text-transform: uppercase;
+    color: var(--text-2);
+  }
+  :root:root[data-skin='blueprint'][data-skin] .nav a.is-active {
+    color: var(--text);
+    border-top-color: var(--current);
+  }
+  :root:root[data-skin='blueprint'][data-skin] .nav__icon {
+    width: 22px;
+    height: 22px;
+    stroke-width: 1.6;
+    stroke-linecap: butt;
+    stroke-linejoin: miter;
+  }
+}
+
+/* ---------- Type ---------- */
+:root[data-skin='blueprint'] h1,
+:root[data-skin='blueprint'] h2,
+:root[data-skin='blueprint'] h3 {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+:root[data-skin='blueprint'] .label {
+  font-size: 0.8125rem;
+}
+:root[data-skin='blueprint'] .mono {
+  font-size: 0.875em;
+}
+
+/* ---------- Header band ---------- */
+:root[data-skin='blueprint'] .band:not(.band--row) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--s4);
+  align-items: end;
+  margin: var(--s3) 0 var(--s5);
+  color: var(--band-ink);
+}
+:root[data-skin='blueprint'] .band__kicker {
+  grid-column: 1 / -1;
+  margin-bottom: var(--s2);
+  color: var(--band-ink-2);
+}
+:root[data-skin='blueprint'] .band:not(.band--row) .band__numeral {
+  display: block;
+  grid-column: 1;
+  grid-row: 2;
+  margin-left: -0.04em;
+  line-height: 0.8;
+  letter-spacing: -0.02em;
+  color: var(--band-ink);
+}
+:root[data-skin='blueprint'] .band__title {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: end;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.5rem;
+  line-height: 1.75rem;
+  color: var(--band-ink);
+}
+/* Short screen names (no level) are set in caps, like a drawing title. */
+:root[data-skin='blueprint'] .band:not([data-level]) .band__title {
+  font-size: 1.625rem;
+  line-height: 1.75rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+:root[data-skin='blueprint'] .band:not(:has(.band__numeral)) .band__title {
+  grid-column: 1 / -1;
+}
+:root[data-skin='blueprint'] .band:not(.band--row):has(.band__meta) .band__numeral {
+  grid-row: 2 / span 2;
+}
+:root[data-skin='blueprint'] .band:not(.band--row) .band__meta {
+  grid-column: 2;
+  grid-row: 3;
+  color: var(--band-ink-2);
+}
+/* A level screen (lesson, course, exam) has a smaller numeral: a sheet number, not a hero. */
+:root[data-skin='blueprint'] .band[data-level]:not(.band--row) .band__numeral {
+  font-size: calc(var(--numeral-size) / 2);
+  line-height: 0.85;
+  padding: 0 var(--s2);
+  border: 1px solid var(--bp-line);
+}
+:root[data-skin='blueprint'] .band:not(.band--row) > .track {
+  grid-column: 1 / -1;
+  margin-top: var(--s4);
+  margin-bottom: 0;
+}
+
+/* Row band (review, exam and placement questions): a boxed question number, kicker, meta. */
+:root[data-skin='blueprint'] .band--row {
+  align-items: center;
+  gap: var(--s3);
+  margin: var(--s2) 0 var(--s3);
+  padding-bottom: 0;
+  border-bottom: 0;
+  color: var(--band-ink);
+}
+:root[data-skin='blueprint'] .band--row .band__numeral {
+  display: block;
+  order: -1;
+  min-width: 2.5rem;
+  padding: 2px var(--s2);
+  border: 1px solid var(--bp-line);
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+:root[data-skin='blueprint'] .band--row .band__kicker {
+  flex: 1;
+  margin: 0;
+  color: var(--band-ink);
+}
+:root[data-skin='blueprint'] .band--row .band__meta {
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--band-ink-2);
+}
+
+/* ---------- Track: tick marks ---------- */
+:root[data-skin='blueprint'] .track {
+  gap: 3px;
+  height: 6px;
+  background: none;
+}
+:root[data-skin='blueprint'] .band--row + .track {
+  margin: 0 0 var(--s4);
+}
+:root[data-skin='blueprint'] .track__stop {
+  background: var(--rule);
+}
+:root[data-skin='blueprint'] .track__stop.is-done {
+  background: var(--text);
+}
+:root[data-skin='blueprint'] .track__stop.is-current {
+  background: var(--current);
+}
+:root[data-skin='blueprint'] .track--lesson {
+  display: flex;
+}
+
+/* ---------- Title block ---------- */
+:root[data-skin='blueprint'] .titleblock {
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  margin: var(--s3) 0 var(--s4) auto;
+  border: 1px solid var(--text);
+  font-family: var(--font-label);
+}
+:root[data-skin='blueprint'] .titleblock__cell {
+  min-width: 56px;
+  padding: 4px 10px 5px;
+}
+:root[data-skin='blueprint'] .titleblock__cell + .titleblock__cell {
+  border-left: 1px solid var(--text);
+}
+:root[data-skin='blueprint'] .titleblock dt {
+  font-size: 0.6875rem;
+  line-height: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  color: var(--text-2);
+}
+:root[data-skin='blueprint'] .titleblock dd {
+  font-size: 1.125rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+/* The title block of a question or a lesson part sits at the foot of the sheet, as on a drawing. */
+:root[data-skin='blueprint'] :is(.question, .part) {
+  display: flex;
+  flex-direction: column;
+}
+:root[data-skin='blueprint'] :is(.question, .part) > * {
+  min-width: 0;
+}
+:root[data-skin='blueprint'] :is(.question, .part) > .titleblock {
+  order: 1;
+  align-self: flex-end;
+  margin-bottom: 0;
+}
+:root[data-skin='blueprint'] .question > .checkrow {
+  order: 2;
+}
+:root[data-skin='blueprint'] .question > .feedback {
+  order: 3;
+}
+:root[data-skin='blueprint'] .part > .titleblock {
+  margin-top: var(--s5);
+}
+
+/* ---------- Panels ---------- */
+:root[data-skin='blueprint'] .panel > h2 {
+  margin-bottom: var(--s3);
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--text);
+}
+:root[data-skin='blueprint'] .panel > :last-child {
+  margin-bottom: 0;
+}
+/* Next lesson: the lesson title is the headline of the sheet. */
+:root[data-skin='blueprint'] .lesson-ref {
+  font-size: 1.25rem;
+  line-height: 1.5625rem;
+}
+:root[data-skin='blueprint'] .lesson-ref .mono {
+  font-family: var(--font-label);
+  font-size: 1em;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+/* Today: the review panel stays on the ground. */
+:root[data-skin='blueprint'] .panel:has(> .stats) {
+  padding: 0 0 var(--s5);
+  border-top: 0;
+}
+:root[data-skin='blueprint'] .panel:has(> .stats) > h2 {
+  margin-bottom: var(--s2);
+  font-size: 0.8125rem;
+  line-height: 1rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+:root[data-skin='blueprint'] .panel:has(> .stats) > p {
+  color: var(--text-2);
+}
+/* A dimension line above the main action. Decorative. */
+:root[data-skin='blueprint'] .panel:has(> .stats) > .btn-primary {
+  position: relative;
+  margin-top: var(--s6);
+}
+:root[data-skin='blueprint'] .panel:has(> .stats) > .btn-primary::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(-1 * var(--s5) - 2px);
+  height: 14px;
+  background-color: var(--text-2);
+  pointer-events: none;
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'%3E%3Cpath d='M0 0h1v14H0zM1 7l11-4v8z'/%3E%3C/svg%3E") left center / 12px 14px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'%3E%3Cpath d='M11 0h1v14h-1zM11 7L0 3v8z'/%3E%3C/svg%3E") right center / 12px 14px no-repeat,
+    linear-gradient(#000 0 0) center / 100% 1px no-repeat;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'%3E%3Cpath d='M0 0h1v14H0zM1 7l11-4v8z'/%3E%3C/svg%3E") left center / 12px 14px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 14'%3E%3Cpath d='M11 0h1v14h-1zM11 7L0 3v8z'/%3E%3C/svg%3E") right center / 12px 14px no-repeat,
+    linear-gradient(#000 0 0) center / 100% 1px no-repeat;
+}
+
+/* ---------- Stats: a framed table of facts on the ground ---------- */
+:root[data-skin='blueprint'] .stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  border: 1px solid var(--bp-line);
+}
+/* Each cell is at least as wide as its longest word, so "High-confidence" does not break. */
+:root[data-skin='blueprint'] .stats div {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 10px 12px 11px;
+  border-top: 0;
+}
+:root[data-skin='blueprint'] .stats div + div {
+  border-left: 1px solid var(--bp-line);
+}
+:root[data-skin='blueprint'] .stats dt {
+  font-weight: 600;
+  font-size: 0.875rem;
+  line-height: 1.125rem;
+  color: var(--text-2);
+  overflow-wrap: break-word;
+}
+:root[data-skin='blueprint'] .stats dd {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  line-height: 2rem;
+}
+/* A high-confidence error count gets a warning triangle. */
+:root[data-skin='blueprint'] .stats dd.is-error::after {
+  content: '';
+  display: inline-block;
+  margin-left: 8px;
+  border: 7px solid transparent;
+  border-bottom: 12px solid var(--mark);
+  border-top: 0;
+  vertical-align: 5px;
+}
+
+/* ---------- Buttons ---------- */
+:root[data-skin='blueprint'] .btn-primary {
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: 56px;
+  padding: 0 18px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-align: left;
+}
+:root[data-skin='blueprint'] .btn-primary::after {
+  content: '';
+  flex: none;
+  width: 22px;
+  height: 22px;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M3 11H18M12 5L18 11L12 17' fill='none' stroke='%23000' stroke-width='2.4'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M3 11H18M12 5L18 11L12 17' fill='none' stroke='%23000' stroke-width='2.4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+:root[data-skin='blueprint'] .btn-primary:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+:root[data-skin='blueprint'] .btn-primary:disabled {
+  background: transparent;
+  color: var(--text-3);
+  border: 1.5px dashed var(--rule-strong);
+  opacity: 1;
+}
+:root[data-skin='blueprint'] .btn-secondary {
+  border: 1.5px solid var(--text);
+  color: var(--text);
+  font-weight: 600;
+}
+:root[data-skin='blueprint'] .btn-secondary:hover:not(:disabled) {
+  border-color: var(--text);
+  background: var(--accent-weak);
+}
+:root[data-skin='blueprint'] .btn-icon {
+  border-color: var(--rule-strong);
+}
+/* The main action of a block spans the full width. */
+:root[data-skin='blueprint'] :is(.checkrow, .feedback, .panel, .screen, .drill .actions) > .btn-primary {
+  align-self: stretch;
+  width: 100%;
+}
+:root[data-skin='blueprint'] .checkrow {
+  align-items: stretch;
+  margin-top: var(--s3);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--text);
+}
+:root[data-skin='blueprint'] .checkrow .hint {
+  text-align: center;
+}
+
+/* Lesson navigation on the ground: Back and Next side by side. */
+:root[data-skin='blueprint'] .screen > .part__nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
+  margin-top: var(--s4);
+  padding-top: 0;
+  border-top: 0;
+}
+:root[data-skin='blueprint'] .screen > .part__nav > :only-child {
+  grid-column: 1 / -1;
+}
+:root[data-skin='blueprint'] .screen > .part__nav > .btn-secondary {
+  min-height: 56px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+:root[data-skin='blueprint'] .part .part__nav {
+  margin-top: var(--s5);
+  border-top: 1px solid var(--text);
+}
+
+/* ---------- Questions ---------- */
+:root[data-skin='blueprint'] .question__kind {
+  color: var(--text-2);
+}
+:root[data-skin='blueprint'] .question__prompt {
+  font-size: 1.125rem;
+  line-height: 1.5625rem;
+  font-weight: 600;
+}
+:root[data-skin='blueprint'] .question__prompt :is(p, li) {
+  font-weight: 600;
+}
+
+/* Answer options: lettered like drawing callouts. The letter is decorative (empty alt text). */
+:root[data-skin='blueprint'] .options {
+  counter-reset: bp-opt;
+  display: grid;
+  gap: var(--s2);
+}
+:root[data-skin='blueprint'] .options .hint {
+  margin: 0;
+}
+:root[data-skin='blueprint'] .option {
+  margin-bottom: 0;
+  border: 1px solid var(--rule-strong);
+  background: var(--surface);
+}
+:root[data-skin='blueprint'] .options .option {
+  position: relative;
+  align-items: center;
+  min-height: 52px;
+  padding: 11px 12px;
+}
+:root[data-skin='blueprint'] .options .option::before {
+  counter-increment: bp-opt;
+  content: counter(bp-opt, upper-alpha) / '';
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--text);
+  border-radius: 50%;
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: 0.9375rem;
+  line-height: 1;
+  color: var(--text);
+}
+:root[data-skin='blueprint'] .options .option:has(input[type='checkbox'])::before {
+  border-radius: 0;
+}
+:root[data-skin='blueprint'] .options .option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+:root[data-skin='blueprint'] .options .option:has(input:focus-visible) {
+  outline: var(--focus);
+  outline-offset: 2px;
+}
+:root[data-skin='blueprint'] .option.is-on {
+  border: 2px solid var(--text);
+  padding: 10px 11px;
+  background: var(--accent-weak);
+  box-shadow: none;
+}
+:root[data-skin='blueprint'] .options .option.is-on::before {
+  background: var(--text);
+  color: var(--surface);
+}
+:root[data-skin='blueprint'] .option.is-wrong {
+  border: 2px solid var(--mark);
+  padding: 10px 11px;
+  background: var(--mark-weak);
+  box-shadow: none;
+}
+:root[data-skin='blueprint'] .options .option.is-wrong::before {
+  border-color: var(--mark);
+  background: var(--mark);
+  color: var(--surface);
+}
+:root[data-skin='blueprint'] .option__mark {
+  align-self: center;
+  font-size: 1.125rem;
+}
+/* After Check: the correct answer gets a heavy ink frame and a check mark; the others are dashed. */
+:root[data-skin='blueprint'] .option.is-answer {
+  border: 2px solid var(--text);
+  padding: 10px 11px;
+  font-weight: 600;
+}
+:root[data-skin='blueprint'] .options .option.is-answer::before {
+  background: var(--text);
+  color: var(--surface);
+}
+:root[data-skin='blueprint'] .options .option.is-answer::after {
+  content: '✓' / '';
+  flex: none;
+  margin-left: auto;
+  font-weight: 700;
+  font-size: 1.125rem;
+  color: var(--text);
+}
+:root[data-skin='blueprint'] fieldset:disabled .option:not(.is-answer):not(.is-wrong) {
+  border-style: dashed;
+  color: var(--text-2);
+}
+:root[data-skin='blueprint'] fieldset:disabled .options .option:not(.is-answer):not(.is-wrong)::before,
+:root[data-skin='blueprint'] fieldset:disabled.options .option:not(.is-answer):not(.is-wrong)::before {
+  border-color: var(--text-3);
+  color: var(--text-2);
+}
+:root[data-skin='blueprint'] .option input {
+  accent-color: var(--text);
+}
+
+/* Segmented controls (confidence, mode, font). */
+:root[data-skin='blueprint'] .segmented {
+  border: 1px solid var(--text);
+}
+:root[data-skin='blueprint'] .confidence .segmented {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+:root[data-skin='blueprint'] .segmented__item {
+  min-height: 52px;
+  padding: 0 var(--s1);
+  font-size: 0.9375rem;
+  line-height: 1.0625rem;
+  font-weight: 600;
+  background: var(--surface);
+}
+:root[data-skin='blueprint'] .segmented__item + .segmented__item {
+  border-left-color: var(--text);
+}
+:root[data-skin='blueprint'] .segmented__item.is-on {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  box-shadow: inset 0 -4px 0 var(--current);
+}
+:root[data-skin='blueprint'] .confidence legend,
+:root[data-skin='blueprint'] .segmented-field legend {
+  margin-bottom: var(--s2);
+}
+
+/* Order, match, numeric. */
+:root[data-skin='blueprint'] .order__item {
+  border-color: var(--rule-strong);
+}
+:root[data-skin='blueprint'] .order__n {
+  font-family: var(--font-label);
+  font-weight: 700;
+  color: var(--text-2);
+}
+:root[data-skin='blueprint'] .order__item.is-ok {
+  border: 2px solid var(--text);
+}
+:root[data-skin='blueprint'] .order__item.is-bad {
+  border: 2px solid var(--mark);
+  background: var(--mark-weak);
+}
+:root[data-skin='blueprint'] .is-ok .order__mark {
+  color: var(--text);
+}
+:root[data-skin='blueprint'] .match__row.is-ok select {
+  border: 2px solid var(--text);
+}
+:root[data-skin='blueprint'] .match__row.is-bad select {
+  border: 2px solid var(--mark);
+}
+
+/* ---------- Answer feedback ---------- */
+:root[data-skin='blueprint'] .feedback {
+  margin: var(--s4) 0 0;
+  padding: var(--s4) 0 0;
+  border: 0;
+  border-top: 2px solid var(--text);
+  background: none;
+  box-shadow: none;
+}
+:root[data-skin='blueprint'] .feedback--bad {
+  border-top: 4px solid var(--mark);
+}
+:root[data-skin='blueprint'] .feedback > .status {
+  margin-bottom: var(--s3);
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  line-height: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+:root[data-skin='blueprint'] .status--ok {
+  color: var(--text);
+}
+:root[data-skin='blueprint'] .feedback__flag {
+  margin: 0 0 var(--s3);
+  border-left: 4px solid var(--mark);
+}
+:root[data-skin='blueprint'] .feedback .titleblock {
+  margin-top: 0;
+}
+:root[data-skin='blueprint'] .solution {
+  border: 1px dashed var(--rule-strong);
+  background: var(--surface-2);
+}
+:root[data-skin='blueprint'] .optfb__item {
+  border-top: 1px dashed var(--rule-strong);
+}
+:root[data-skin='blueprint'] .optfb__mark {
+  font-size: 1.0625rem;
+}
+:root[data-skin='blueprint'] .is-correct .optfb__mark {
+  color: var(--text);
+}
+
+/* ---------- Lesson ---------- */
+/* Part rail on the ground. */
+:root[data-skin='blueprint'] .rail {
+  margin-bottom: var(--s4);
+  border-top: 1px solid var(--bp-line);
+  border-bottom: 1px solid var(--bp-line);
+}
+:root[data-skin='blueprint'] .rail button {
+  min-height: var(--target);
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--text-3);
+  border-bottom-width: 3px;
+}
+:root[data-skin='blueprint'] .rail .is-seen button {
+  color: var(--text-2);
+}
+:root[data-skin='blueprint'] .rail .is-current button {
+  color: var(--text);
+  font-weight: 700;
+  border-bottom-color: var(--current);
+}
+:root[data-skin='blueprint'] .rail__n {
+  font-family: var(--font-label);
+}
+:root[data-skin='blueprint'] .part__title {
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+}
+:root[data-skin='blueprint'] .part h3 {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+}
+:root[data-skin='blueprint'] .worked__step--faded {
+  border-color: var(--rule-strong);
+}
+:root[data-skin='blueprint'] .worked__result {
+  border-left: 4px solid var(--text);
+  background: var(--surface-2);
+}
+:root[data-skin='blueprint'] .failure {
+  border-top: 1px dashed var(--rule-strong);
+}
+:root[data-skin='blueprint'] .failures > .failure:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+:root[data-skin='blueprint'] .ask {
+  border-left: 4px solid var(--text);
+  background: var(--surface-2);
+}
+:root[data-skin='blueprint'] .checklist li::before {
+  border-color: var(--text);
+}
+
+/* Notices: a framed note with a heavy edge. */
+:root[data-skin='blueprint'] .notice {
+  border: 1px solid var(--rule-strong);
+  border-left: 4px solid var(--text-2);
+  background: var(--surface-2);
+}
+:root[data-skin='blueprint'] .notice__label {
+  font-size: 0.8125rem;
+  color: var(--text-2);
+}
+:root[data-skin='blueprint'] :is(.notice--warning, .notice--caution) {
+  border-left-color: var(--warning);
+}
+:root[data-skin='blueprint'] .notice--warning {
+  background: var(--warning-weak);
+}
+:root[data-skin='blueprint'] :is(.notice--warning, .notice--caution) .notice__label {
+  color: var(--warning);
+}
+
+/* Tables. */
+:root[data-skin='blueprint'] th {
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--text);
+  border-bottom: 1px solid var(--text);
+}
+:root[data-skin='blueprint'] .table-scroll {
+  border: 1px solid var(--rule-strong);
+}
+
+/* ---------- Diagrams, code, telemetry: framed figures ---------- */
+:root[data-skin='blueprint'] :is(.diagram, .artifact, .metric, .trace) {
+  border: 1px solid var(--text);
+}
+:root[data-skin='blueprint'] :is(.diagram__bar, .artifact__bar, .metric__head) {
+  border-bottom: 1px solid var(--text);
+}
+:root[data-skin='blueprint'] :is(.diagram__title, .artifact__title, .metric__title) {
+  font-family: var(--font-label);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+:root[data-skin='blueprint'] .diagram__steps {
+  border-top: 1px solid var(--text);
+}
+:root[data-skin='blueprint'] .diagram__count {
+  font-family: var(--font-label);
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+}
+:root[data-skin='blueprint'] .diagram__figcaption {
+  border-top: 1px dashed var(--rule-strong);
+}
+
+/* Code artifact: wrapped, numbered lines. No side scroll on a phone. */
+:root[data-skin='blueprint'] .artifact__scroll {
+  overflow-x: visible;
+}
+:root[data-skin='blueprint'] .artifact__lines {
+  min-width: 0;
+}
+:root[data-skin='blueprint'] :is(.artifact__static, .artifact__pick) {
+  align-items: flex-start;
+}
+:root[data-skin='blueprint'] .artifact__lines--pick .artifact__pick {
+  align-items: flex-start;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--rule);
+}
+:root[data-skin='blueprint'] .artifact__no {
+  margin-right: var(--s2);
+  border-right: 1px solid var(--rule);
+}
+:root[data-skin='blueprint'] .artifact__code {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+:root[data-skin='blueprint'] .artifact__line.is-selected :is(.artifact__pick, .artifact__static) {
+  background: var(--accent-weak);
+  border-left-color: var(--text);
+}
+:root[data-skin='blueprint'] .artifact__tag {
+  align-self: center;
+  font-family: var(--font-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+:root[data-skin='blueprint'] .is-hit .artifact__tag {
+  color: var(--text);
+}
+:root[data-skin='blueprint'] .artifact__line.is-hit :is(.artifact__static, .artifact__pick) {
+  background: var(--accent-weak);
+  border-left-color: var(--text);
+}
+
+/* Metric chart: series 2 uses the teal line color, so the two solid lines differ. */
+:root[data-skin='blueprint'] .metric__line--1 {
+  stroke: var(--l2);
+}
+:root[data-skin='blueprint'] .metric__key--1::before {
+  border-top-color: var(--l2);
+}
+:root[data-skin='blueprint'] .trace__bar {
+  background: var(--text);
+}
+
+/* ---------- Course map (one sheet) ---------- */
+:root[data-skin='blueprint'] .screen > .muted {
+  color: var(--text-2);
+}
+:root[data-skin='blueprint'] .level {
+  margin-top: 0;
+  padding: var(--s4) 0;
+}
+:root[data-skin='blueprint'] .level:first-child {
+  padding-top: 0;
+}
+:root[data-skin='blueprint'] .level:last-child {
+  padding-bottom: 0;
+}
+:root[data-skin='blueprint'] .level + .level {
+  border-top: 1px solid var(--text);
+}
+:root[data-skin='blueprint'] .level__head {
+  border-bottom: 1px solid var(--rule);
+}
+:root[data-skin='blueprint'] .level__head h2 {
+  font-family: var(--font-display);
+  font-size: 1.3125rem;
+  line-height: 1.625rem;
+}
+:root[data-skin='blueprint'] .level.is-locked .level__head h2 {
+  color: var(--text-3);
+}
+:root[data-skin='blueprint'] .module > summary {
+  grid-template-columns: 3rem minmax(0, 1fr) auto;
+}
+/* The module id is a station cell: filled when done, orange when current, hairline when locked. */
+:root[data-skin='blueprint'] .module__id {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  border: 1px solid var(--rule-strong);
+  font-family: var(--font-label);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+:root[data-skin='blueprint'] .station.is-done .module__id {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--surface);
+}
+:root[data-skin='blueprint'] .station.is-current .module__id {
+  border: 2px solid var(--current);
+  background: var(--current-weak);
+  color: var(--current);
+}
+:root[data-skin='blueprint'] .station.is-current > .module > summary {
+  margin: var(--s2) 0;
+  padding: var(--s2) var(--s3) var(--s2) var(--s2);
+  border: 2px solid var(--text);
+  border-left: 6px solid var(--current);
+}
+:root[data-skin='blueprint'] .station.is-locked .module__title {
+  color: var(--text-3);
+  font-weight: 400;
+}
+:root[data-skin='blueprint'] .module__status {
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+:root[data-skin='blueprint'] .lesson-row__id {
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: 0.875rem;
+  color: var(--text-2);
+}
+:root[data-skin='blueprint'] .lesson-row__mark {
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+:root[data-skin='blueprint'] .level__exam {
+  margin-top: var(--s2);
+  border-top: 1px dashed var(--rule-strong);
+}
+:root[data-skin='blueprint'] .level__exam.is-open {
+  padding: var(--s3);
+  border: 2px solid var(--text);
+  border-left: 6px solid var(--current);
+}
+
+/* ---------- Glossary ---------- */
+:root[data-skin='blueprint'] .screen > .glossary > div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+:root[data-skin='blueprint'] .glossary dt {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+:root[data-skin='blueprint'] .vendors .label {
+  color: var(--text-2);
+}
+:root[data-skin='blueprint'] .term__pop {
+  border: 1px solid var(--text);
+  box-shadow: 0 0 0 4px var(--surface), 0 0 0 5px var(--rule-strong);
+}
+:root[data-skin='blueprint'] .field :is(input[type='text'], input[type='search'], textarea, select),
+:root[data-skin='blueprint'] .match select {
+  border-color: var(--rule-strong);
+}
+:root[data-skin='blueprint'] .field :is(input, textarea)::placeholder {
+  color: var(--text-3);
+  opacity: 1;
+}
+
+/* ---------- Settings: theme picker ---------- */
+:root[data-skin='blueprint'] .theme-card.is-on {
+  border-color: var(--accent);
+}
+:root[data-skin='blueprint'] .font-sample {
+  border-left: 4px solid var(--text);
+  background: var(--surface-2);
+}
+/* The Blueprint card is a sample in every skin: blue grid and caps name. */
+.theme-card.skin-sample[data-skin='blueprint'] {
+  background-color: var(--bg);
+  background-image: var(--band-pattern);
+  background-size: 30px 30px, 30px 30px, 6px 6px, 6px 6px;
+}
+.theme-card.skin-sample[data-skin='blueprint'] .theme-card__name {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.theme-card.skin-sample[data-skin='blueprint'] .theme-card__swatch {
+  border-color: var(--bp-line);
+}
+
+/* ---------- Fixed layers ---------- */
+:root[data-skin='blueprint'] .updatebar {
+  background: var(--bp-deep);
+  border-top: 1px solid var(--bp-line);
+  color: var(--text);
+}
+:root[data-skin='blueprint'] .updatebar .btn-primary {
+  min-height: var(--target);
+}
+:root[data-skin='blueprint'] .tour__card {
+  border: 1px solid var(--text);
+  border-top: 4px solid var(--current);
+  box-shadow: 0 0 0 5px var(--surface);
+}
+:root[data-skin='blueprint'] .tour__spot {
+  border-color: var(--current);
+}
+:root[data-skin='blueprint'] .tour__card h2 {
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+}
+:root[data-skin='blueprint'] .tour__actions .btn-primary {
+  min-height: var(--target);
+}
+
+/* ---------- 404 and plain screens on the ground ---------- */
+:root[data-skin='blueprint'] .screen > h1 {
+  margin-bottom: var(--s4);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}

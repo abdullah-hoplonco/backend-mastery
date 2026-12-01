@@ -2,6 +2,31 @@
 
 All notable changes. Dates are ISO 8601.
 
+## [Unreleased] — themes
+
+### Added
+- Theme foundation (docs/THEMES.md). Five skins: Original, Super mix, Transit, Blueprint, Industry standard. Each skin has a light and a dark mode. Three fonts: Default, Handwritten (Patrick Hand), JetBrains Mono. Settings → Appearance has theme cards, Mode and Font.
+- The app applies the saved skin, mode and font before the first render (no flash of the wrong theme).
+- Shared markup for the skins: header band, progress track, title block, course map as lines and stations, nav icons. Skins other than Original show a bottom tab bar on phones.
+- Fonts are bundled offline (@fontsource, latin subset).
+- `e2e/theme-shots.mjs`: screenshots of the main screens in one theme. `e2e/shot-helpers.mjs` holds the shared seed and answer helpers.
+- Unit test: no diagram edge label covers a node.
+- Smoke test: theme, mode and font change the html attributes and persist after a reload.
+
+### Changed
+- Answer feedback shows the verdict first. The correction (correct order, expected value, defects, debrief) now shows in the feedback, after the verdict.
+- A wrong option that you selected gets a mark after Check.
+- A review session shows a thin progress bar. A diagram step-through shows one too.
+- Settings controls show the new value at once (the write to IndexedDB runs after).
+
+### Fixed
+- Diagram edge labels on short edges were under the nodes ("rget ti", "tream"). Labels now draw after the nodes, with a halo, at a place that does not cover a node.
+- QA pass on all skins: the "Loading the course." screen now has the saved theme too. A small script in `index.html` reads a copy of the appearance in localStorage (key `bm-appearance`) before the CSS loads. IndexedDB stays the source of truth.
+- Long glossary terms (`SETTINGS_MAX_CONCURRENT_STREAMS`) made the page scroll sideways at 360 px in Transit and Industry standard. Terms now wrap.
+- With JetBrains Mono, the "Mastered" mark in an open course module went past the screen edge (Transit) or into the frame (Blueprint). The lesson title now wraps instead.
+- Transit: the focus ring on the bottom tab bar was white on white in light mode. It now uses the text color on phones.
+- Transit: the "not a defect" tag on a picked code line was 4.31:1. `--warning` (light) is now #a84a14 (4.84:1).
+
 ## [0.2.0] — 2026-11-30
 
 ### Released

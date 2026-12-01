@@ -3,6 +3,7 @@ import { LEVEL_NAMES } from '../../content/schema';
 import { getLesson, planModule } from '../../content/registry';
 import { nextLesson } from '../../engine/gating';
 import { db } from '../../storage/db';
+import { Band, TitleBlock } from '../components/Band';
 import { Link } from '../components/Link';
 import { plans, useDueCount, useMinuteClock, useProgress, useSetting } from '../hooks';
 
@@ -27,10 +28,7 @@ export function Home() {
 
   return (
     <div className="screen">
-      <header className="screen__head">
-        <p className="label">Daily review</p>
-        <h1>Today</h1>
-      </header>
+      <Band kicker="Daily review" title="Today" numeral={due} />
 
       {fresh && !placementSeen && (
         <section className="panel" aria-labelledby="start-h">
@@ -87,6 +85,7 @@ export function Home() {
             <p className="lesson-ref">
               <span className="mono">{nextL.id}</span> {nextL.title}
             </p>
+            <TitleBlock sheet={nextL.id} rev={progress.lessons.get(nextL.id)?.attempts ?? 0} level={nextM.level} />
             <p className="muted">{nextL.objectives[0]}</p>
             <Link className={due > 0 ? 'btn-secondary' : 'btn-primary'} to={`/lesson/${nextL.id}`}>
               Open the lesson

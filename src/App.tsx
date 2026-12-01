@@ -2,20 +2,53 @@ import { useEffect, useState } from 'react';
 import type { Level } from './content/schema';
 import { Link } from './ui/components/Link';
 import { Tour } from './ui/components/Tour';
-import { usePath, useSetting } from './ui/hooks';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from './storage/db';
+import { usePath } from './ui/hooks';
 import { LevelExam, Placement } from './ui/screens/Assessments';
 import { Course } from './ui/screens/Course';
 import { Glossary } from './ui/screens/Glossary';
 import { Home } from './ui/screens/Home';
 import { LessonPlayer } from './ui/screens/LessonPlayer';
 import { Review } from './ui/screens/Review';
-import { Settings, type Theme } from './ui/screens/Settings';
+import { Settings } from './ui/screens/Settings';
+import { applyAppearance, normalizeAppearance, syncThemeColor } from './ui/appearance';
+
+/** Simple line icons (24 x 24, stroke = currentColor). Hidden from screen readers: the label names the link. */
+const ICONS: Record<string, React.ReactNode> = {
+  today: (
+    <>
+      <rect x="4" y="5" width="16" height="15" rx="1.5" />
+      <path d="M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4" />
+    </>
+  ),
+  course: (
+    <>
+      <circle cx="6" cy="6" r="2" />
+      <circle cx="18" cy="18" r="2" />
+      <path d="M8 6h6a3 3 0 0 1 0 6h-4a3 3 0 0 0 0 6h6" />
+    </>
+  ),
+  glossary: (
+    <>
+      <path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z" />
+      <path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 8h6M9 11h4" />
+    </>
+  ),
+  settings: (
+    <>
+      <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="10" cy="17" r="2" />
+    </>
+  ),
+};
 
 const NAV = [
-  { to: '/', label: 'Today' },
-  { to: '/course', label: 'Course' },
-  { to: '/glossary', label: 'Glossary' },
-  { to: '/settings', label: 'Settings' },
+  { to: '/', label: 'Today', icon: 'today' },
+  { to: '/course', label: 'Course', icon: 'course' },
+  { to: '/glossary', label: 'Glossary', icon: 'glossary' },
+  { to: '/settings', label: 'Settings', icon: 'settings' },
 ];
 
 function route(path: string) {
@@ -36,14 +69,25 @@ function route(path: string) {
   );
 }
 
-function useTheme() {
-  const [theme] = useSetting<Theme>('theme', 'system');
+/** Keep the <html> attributes in step with the settings. main.tsx applies them once before the first render. */
+function useAppearance() {
+  // undefined while the query loads: then keep what main.tsx applied (no flash of the default theme).
+  const rows = useLiveQuery(() => db.settings.bulkGet(['skin', 'theme', 'font']), []);
+  const a = rows ? normalizeAppearance({ skin: rows[0]?.value, theme: rows[1]?.value, font: rows[2]?.value }) : null;
+  const skin = a?.skin;
+  const theme = a?.theme;
+  const font = a?.font;
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'system') root.removeAttribute('data-theme');
-    else root.setAttribute('data-theme', theme);
-    const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg || '#f6f5f2');
+    if (skin && theme && font) applyAppearance({ skin, theme, font });
+  }, [skin, theme, font]);
+  // In System mode, the browser UI color must follow a change of the system color scheme.
+  useEffect(() => {
+    if (theme !== 'system') return;
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!mq) return;
+    const fn = () => syncThemeColor();
+    mq.addEventListener('change', fn);
+    return () => mq.removeEventListener('change', fn);
   }, [theme]);
 }
 
@@ -86,7 +130,7 @@ function UpdateBar() {
 
 export function App() {
   const path = usePath();
-  useTheme();
+  useAppearance();
   const active = (to: string) => (to === '/' ? path === '/' || path === '/review' : path.startsWith(to) || (to === '/course' && /^\/(lesson|exam|placement)/.test(path)));
   return (
     <>
@@ -102,7 +146,10 @@ export function App() {
             {NAV.map((n) => (
               <li key={n.to}>
                 <Link to={n.to} className={active(n.to) ? 'is-active' : undefined} aria-current={active(n.to) ? 'page' : undefined}>
-                  {n.label}
+                  <svg className="nav__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    {ICONS[n.icon]}
+                  </svg>
+                  <span className="nav__label">{n.label}</span>
                 </Link>
               </li>
             ))}

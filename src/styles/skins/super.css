@@ -1,0 +1,1590 @@
+/* Skin: super (Super mix). Contract: docs/THEMES.md.
+   A drawing set: a Prussian-blue title band with a fine drawing grid and one giant numeral,
+   on a white working sheet. Swiss grid, square corners, a title block on each sheet.
+   One meaning per color:
+   - blue (--action, --accent) = act and select,
+   - redline orange (--mark) = corrections and the current position only,
+   - green (--success) = correct.
+   Level lines: L1 blue, L2 teal, L3 violet, L4 ink.
+   Fonts: Barlow Semi Condensed (display and labels, caps, tracked), Source Sans 3 (body), IBM Plex Mono (code).
+
+   Token blocks match the page root when this skin is active, and the .skin-sample theme card in Settings.
+   Structure rules are scoped by :root[data-skin='super'], so that they do not change the other theme cards.
+   One exception at the end: .theme-card[data-skin='super'] styles the card of this skin in every skin. */
+
+:root[data-skin='super'],
+.skin-sample[data-skin='super'] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f2f4f7;
+  --rule: #d5dae1;
+  --rule-strong: #6b7380;
+  --text: #111418;
+  --text-2: #3f4754;
+  --text-3: #4f5867;
+  --accent: #0b3c8c;
+  --accent-ink: #ffffff;
+  --accent-weak: #edf2fa;
+  --error: #b42318;
+  --error-weak: #fdecea;
+  --warning: #855000;
+  --warning-weak: #fff4de;
+  --success: #007a33;
+  --success-weak: #e9f5ee;
+
+  --action: #0b3c8c;
+  --action-ink: #ffffff;
+  --mark: #b9460a;
+  --mark-weak: #fff1e8;
+
+  --band-bg: #0b3c8c;
+  --band-ink: #ffffff;
+  --band-ink-2: rgb(255 255 255 / 0.86);
+  --band-pattern: linear-gradient(90deg, rgb(255 255 255 / 0.16) 1px, transparent 1px),
+    linear-gradient(rgb(255 255 255 / 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px);
+
+  --l1: #2f6fd6;
+  --l2: #00897b;
+  --l3: #7a4fd0;
+  --l4: #111418;
+  /* Ink on a level chip (L4 is dark in light mode and light in dark mode). */
+  --l-ink: #ffffff;
+  --l4-ink: #ffffff;
+
+  /* Diagrams: blue ink on the white sheet, redline for the active step. */
+  --dg-bg: #ffffff;
+  --dg-node: #ffffff;
+  --dg-ink: #0b3c8c;
+  --dg-ink-2: #2c4f8f;
+  --dg-ink-3: #4a6396;
+  --dg-group: #8fa3c7;
+  --dg-active: #b9460a;
+  --dg-active-weak: #fff1e8;
+  --dg-fail: #a3123a;
+  --dg-fail-weak: #fbe7ec;
+
+  --font-body: 'Source Sans 3', 'Source Sans Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --font-label: 'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --label-case: uppercase;
+  --label-tracking: 0.07em;
+
+  --radius: 0px;
+  --radius-btn: 0px;
+  --radius-card: 0px;
+  --shadow-card: none;
+  --numeral-size: 150px;
+  --focus: 3px solid var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-skin='super']:not([data-theme='light']),
+  :root:not([data-theme='light']) .skin-sample[data-skin='super'] {
+    color-scheme: dark;
+    --bg: #12161d;
+    --surface: #171c25;
+    --surface-2: #1d232e;
+    --rule: #2e3644;
+    --rule-strong: #7d8798;
+    --text: #e6eaf0;
+    --text-2: #bac2ce;
+    --text-3: #a0aab8;
+    --accent: #8ab2f8;
+    --accent-ink: #0a1630;
+    --accent-weak: #1a2742;
+    --error: #ff8a80;
+    --error-weak: #3a1a1a;
+    --warning: #f0b957;
+    --warning-weak: #33280f;
+    --success: #5ccb8f;
+    --success-weak: #10291c;
+
+    --action: #8ab2f8;
+    --action-ink: #0a1630;
+    --mark: #ff9255;
+    --mark-weak: #3a2010;
+
+    --band-bg: #0b3c8c;
+    --band-ink: #ffffff;
+    --band-ink-2: rgb(255 255 255 / 0.86);
+
+    --l1: #6ea0f5;
+    --l2: #2ebfae;
+    --l3: #b095f5;
+    --l4: #d5dbe5;
+    --l-ink: #0a1630;
+    --l4-ink: #111418;
+
+    --dg-bg: #171c25;
+    --dg-node: #171c25;
+    --dg-ink: #a9c4f5;
+    --dg-ink-2: #93b0e6;
+    --dg-ink-3: #8299c4;
+    --dg-group: #4f6488;
+    --dg-active: #ff9a5c;
+    --dg-active-weak: #3a2416;
+    --dg-fail: #ff7a93;
+    --dg-fail-weak: #3a1420;
+  }
+}
+
+:root[data-skin='super'][data-theme='dark'],
+:root[data-theme='dark'] .skin-sample[data-skin='super'] {
+  color-scheme: dark;
+  --bg: #12161d;
+  --surface: #171c25;
+  --surface-2: #1d232e;
+  --rule: #2e3644;
+  --rule-strong: #7d8798;
+  --text: #e6eaf0;
+  --text-2: #bac2ce;
+  --text-3: #a0aab8;
+  --accent: #8ab2f8;
+  --accent-ink: #0a1630;
+  --accent-weak: #1a2742;
+  --error: #ff8a80;
+  --error-weak: #3a1a1a;
+  --warning: #f0b957;
+  --warning-weak: #33280f;
+  --success: #5ccb8f;
+  --success-weak: #10291c;
+
+  --action: #8ab2f8;
+  --action-ink: #0a1630;
+  --mark: #ff9255;
+  --mark-weak: #3a2010;
+
+  --band-bg: #0b3c8c;
+  --band-ink: #ffffff;
+  --band-ink-2: rgb(255 255 255 / 0.86);
+
+  --l1: #6ea0f5;
+  --l2: #2ebfae;
+  --l3: #b095f5;
+  --l4: #d5dbe5;
+  --l-ink: #0a1630;
+  --l4-ink: #111418;
+
+  --dg-bg: #171c25;
+  --dg-node: #171c25;
+  --dg-ink: #a9c4f5;
+  --dg-ink-2: #93b0e6;
+  --dg-ink-3: #8299c4;
+  --dg-group: #4f6488;
+  --dg-active: #ff9a5c;
+  --dg-active-weak: #3a2416;
+  --dg-fail: #ff7a93;
+  --dg-fail-weak: #3a1420;
+}
+
+/* The big numeral is narrower in the alternative fonts. */
+:root[data-skin='super'][data-font='mono'] {
+  --numeral-size: 112px;
+}
+
+/* ======================================================================
+   Structure
+   ====================================================================== */
+
+/* The band is full-bleed (it uses 100vw). Clip the overflow of the scrollbar width. */
+:root[data-skin='super'] body {
+  overflow-x: clip;
+}
+
+/* ---------- Shared: drawing-band surface (top bar and header band) ---------- */
+:root[data-skin='super'] .topbar,
+:root[data-skin='super'] .band {
+  background-color: var(--band-bg);
+  background-image: var(--band-pattern);
+  background-size:
+    92px 92px,
+    92px 92px,
+    23px 23px,
+    23px 23px;
+  color: var(--band-ink);
+}
+
+/* ---------- Top bar ---------- */
+:root[data-skin='super'] .topbar {
+  --focus: 3px solid var(--band-ink);
+  background-position:
+    var(--gutter) 0,
+    0 0,
+    var(--gutter) 0,
+    0 0;
+  border-bottom: 0;
+}
+:root[data-skin='super'] .brand {
+  color: var(--band-ink);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+:root[data-skin='super'] .nav a {
+  font-family: var(--font-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+@media (min-width: 720px) {
+  :root[data-skin='super'] .nav a {
+    color: var(--band-ink-2);
+    font-size: 0.8125rem;
+    border-bottom-width: 4px;
+  }
+  :root[data-skin='super'] .nav a:hover {
+    color: var(--band-ink);
+  }
+  :root[data-skin='super'] .nav a.is-active {
+    color: var(--band-ink);
+    border-bottom-color: var(--band-ink);
+  }
+}
+
+/* Bottom tab bar on phones: a drawing-sheet strip on the ground, the active item underlined in blue.
+   The longer prefix wins over the shared tab bar rules in components.css. */
+@media (max-width: 719px) {
+  html:root[data-skin='super']:not([data-skin='original']) .topbar nav {
+    --focus: 3px solid var(--accent);
+    background: var(--surface-2);
+    border-top: 1px solid var(--text);
+  }
+  html:root[data-skin='super']:not([data-skin='original']) .nav a {
+    gap: 4px;
+    color: var(--text-2);
+    font-size: 0.75rem;
+    line-height: 0.875rem;
+    border-top: 0;
+    border-bottom: 4px solid transparent;
+    padding-top: 4px;
+  }
+  html:root[data-skin='super']:not([data-skin='original']) .nav a:hover {
+    color: var(--text);
+  }
+  html:root[data-skin='super']:not([data-skin='original']) .nav a.is-active {
+    color: var(--text);
+    border-bottom-color: var(--action);
+  }
+  html:root[data-skin='super']:not([data-skin='original']) .nav__icon {
+    width: 22px;
+    height: 22px;
+    stroke-width: 2;
+  }
+}
+
+/* ---------- Header band ----------
+   Full-bleed blue band. It joins the top bar (same grid, the pattern continues).
+   Row 1: kicker + level chip. Row 2: the giant numeral, then the title (or the meta in a row band).
+   A drawing ruler runs along the foot. */
+:root[data-skin='super'] .band {
+  --band-top: 48px; /* height of the top bar: the band grid continues from it */
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 12px;
+  margin: calc(-1 * var(--s5)) calc(50% - 50vw) var(--s5);
+  padding: 2px calc(50vw - 50%) 26px;
+  background-position:
+    var(--gutter) calc(-1 * var(--band-top)),
+    0 calc(-1 * var(--band-top)),
+    var(--gutter) calc(-1 * var(--band-top)),
+    0 calc(-1 * var(--band-top));
+  border: 0;
+}
+:root[data-skin='super'] .band::after {
+  content: '';
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  bottom: 0;
+  height: 7px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.42);
+  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.42) 0 1px, transparent 1px 23px);
+  pointer-events: none;
+}
+:root[data-skin='super'] .band__kicker {
+  order: 0;
+  flex: 1 0 calc(100% - 56px);
+  align-self: center;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 12px 0 8px;
+  color: var(--band-ink-2);
+  font-size: 0.8125rem;
+}
+:root[data-skin='super'] .band > p {
+  max-width: none;
+}
+:root[data-skin='super'] .band:not([data-level]) .band__kicker {
+  flex-basis: 100%;
+}
+/* Level chip: a square in the level color with a white ring. Decorative (the screen states the level in text). */
+:root[data-skin='super'] .band[data-level]::before {
+  content: attr(data-level) / '';
+  order: 1;
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-right: 2px;
+  background: var(--band-lv, var(--l1));
+  color: var(--band-lv-ink, var(--l-ink));
+  box-shadow: 0 0 0 2px var(--band-ink);
+  font: 700 1.25rem/1 var(--font-display);
+}
+:root[data-skin='super'] .band[data-level='1'] {
+  --band-lv: var(--l1);
+}
+:root[data-skin='super'] .band[data-level='2'] {
+  --band-lv: var(--l2);
+}
+:root[data-skin='super'] .band[data-level='3'] {
+  --band-lv: var(--l3);
+}
+:root[data-skin='super'] .band[data-level='4'] {
+  --band-lv: var(--l4);
+  --band-lv-ink: var(--l4-ink);
+}
+:root[data-skin='super'] .band__numeral {
+  order: 2;
+  display: block;
+  flex: none;
+  max-width: 100%;
+  margin: 6px 0 0 -5px;
+  color: var(--band-ink);
+  font-family: var(--font-display);
+  font-size: var(--numeral-size);
+  line-height: 0.74;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+:root[data-skin='super'] .band__title {
+  order: 3;
+  flex: 1 1 150px;
+  min-width: 0;
+  margin: 8px 0 0;
+  color: var(--band-ink);
+  font-family: var(--font-display);
+  font-size: 1.875rem;
+  line-height: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  overflow-wrap: break-word;
+}
+:root[data-skin='super'] .band__meta {
+  order: 4;
+  flex-basis: 100%;
+  margin: 6px 0 0;
+  color: var(--band-ink-2);
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+}
+:root[data-skin='super'] .band > :not(.band__kicker):not(.band__numeral):not(.band__title):not(.band__meta) {
+  order: 5;
+  flex-basis: 100%;
+}
+/* Row band (review, exam and placement questions): numeral + "N left". */
+:root[data-skin='super'] .band--row {
+  --numeral-size: 112px;
+  justify-content: flex-start;
+  margin-bottom: 0;
+  padding-bottom: 26px;
+  border-bottom: 0;
+}
+:root[data-skin='super'][data-font='mono'] .band--row {
+  --numeral-size: 92px;
+}
+:root[data-skin='super'] .band--row .band__meta {
+  flex: 1 1 120px;
+  margin: 0;
+  color: var(--band-ink);
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+/* Lesson band: a smaller numeral and the title in body type (it is long). */
+:root[data-skin='super'] .lesson .band {
+  --numeral-size: 112px;
+}
+:root[data-skin='super'][data-font='mono'] .lesson .band {
+  --numeral-size: 88px;
+}
+:root[data-skin='super'] .lesson .band__title {
+  font-family: var(--font-body);
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+:root[data-skin='super'] .lesson .band .track {
+  margin: 16px 0 0;
+}
+
+/* ---------- Track: station dots on a rail ----------
+   Done = filled in the level color, current = redline ring, to do = open dot. */
+:root[data-skin='super'] .track {
+  --trk-rail: var(--rule);
+  --trk-todo: var(--rule-strong);
+  --trk-bg: var(--bg);
+  --trk-dot: 10px;
+  --trk-done-dot: 12px;
+  --trk-cur: 20px;
+  --trk-cur-w: 5px;
+  position: relative;
+  display: flex;
+  height: 20px;
+  margin: 0 0 var(--s4);
+  background: none;
+}
+:root[data-skin='super'] .track__stop {
+  --trk-done: var(--stop, var(--action));
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+}
+:root[data-skin='super'] .track__stop.is-done,
+:root[data-skin='super'] .track__stop.is-current {
+  background: none;
+}
+:root[data-skin='super'] .track__stop::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 100%;
+  height: 4px;
+  background: var(--trk-rail);
+}
+:root[data-skin='super'] .track__stop:last-child::after {
+  content: none;
+}
+:root[data-skin='super'] .track__stop.is-done::after {
+  background: var(--trk-done);
+}
+:root[data-skin='super'] .track__stop::before {
+  content: '';
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: var(--trk-dot);
+  height: var(--trk-dot);
+  border-radius: 50%;
+  background: var(--trk-bg);
+  border: 2px solid var(--trk-todo);
+}
+:root[data-skin='super'] .track__stop.is-done::before {
+  width: var(--trk-done-dot);
+  height: var(--trk-done-dot);
+  border: 0;
+  background: var(--trk-done);
+}
+:root[data-skin='super'] .track__stop.is-current::before {
+  width: var(--trk-cur);
+  height: var(--trk-cur);
+  border: var(--trk-cur-w) solid var(--mark);
+  background: var(--trk-bg);
+}
+/* Many stops: smaller dots. Very many: the rail only, with the current ring. */
+:root[data-skin='super'] .track:has(> .track__stop:nth-child(21)) {
+  --trk-dot: 6px;
+  --trk-done-dot: 6px;
+  --trk-cur: 14px;
+  --trk-cur-w: 4px;
+}
+:root[data-skin='super'] .track:has(> .track__stop:nth-child(41)) .track__stop:not(.is-current)::before {
+  content: none;
+}
+/* In the blue band: white stops. */
+:root[data-skin='super'] .band .track {
+  --trk-rail: rgb(255 255 255 / 0.3);
+  --trk-todo: rgb(255 255 255 / 0.75);
+  --trk-bg: var(--band-bg);
+}
+:root[data-skin='super'] .band .track__stop {
+  --trk-done: var(--band-ink);
+}
+:root[data-skin='super'] .band .track__stop.is-current::before {
+  background: var(--band-ink);
+}
+:root[data-skin='super'] .track--lesson {
+  display: flex;
+}
+/* Review: the track sits on the sheet, right under the band. */
+:root[data-skin='super'] .band--row + .track {
+  margin: 14px 0 var(--s4);
+}
+:root[data-skin='super'] .diagram__steps .track {
+  margin: 4px 0 var(--s2);
+}
+
+/* ---------- Title block: the record of the sheet ---------- */
+:root[data-skin='super'] .titleblock {
+  display: flex;
+  margin: 0 0 var(--s4);
+  border: 1px solid var(--text);
+  background: var(--surface);
+  font-family: var(--font-display);
+}
+:root[data-skin='super'] .titleblock__cell {
+  flex: 1 1 auto;
+  min-width: min-content;
+  padding: 4px 10px 5px;
+}
+:root[data-skin='super'] .titleblock__cell + .titleblock__cell {
+  border-left: 1px solid var(--text);
+}
+:root[data-skin='super'] .titleblock dt {
+  font-family: var(--font-label);
+  font-size: 0.6875rem;
+  line-height: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--text-2);
+}
+:root[data-skin='super'] .titleblock dd {
+  font-size: 1.125rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+:root[data-skin='super'][data-font='mono'] .titleblock dd {
+  font-size: 1rem;
+}
+/* Revision: a redline delta. */
+:root[data-skin='super'] .titleblock__cell--rev dd {
+  color: var(--mark);
+}
+:root[data-skin='super'] .titleblock__cell--rev dd::after {
+  content: '';
+  display: inline-block;
+  margin-left: 5px;
+  border: 6px solid transparent;
+  border-top: 0;
+  border-bottom: 10px solid var(--mark);
+  vertical-align: 2px;
+}
+
+/* ---------- Type ---------- */
+:root[data-skin='super'] .label,
+:root[data-skin='super'] .notice__label,
+:root[data-skin='super'] .failure dt {
+  font-size: 0.8125rem;
+  line-height: 1rem;
+  font-weight: 600;
+}
+:root[data-skin='super'] h2,
+:root[data-skin='super'] h3 {
+  font-weight: 700;
+  letter-spacing: 0.005em;
+}
+:root[data-skin='super'] .screen > h1:first-child {
+  margin-bottom: var(--s4);
+  font-size: 2.25rem;
+  line-height: 2.5rem;
+  font-weight: 700;
+}
+:root[data-skin='super'] code {
+  border-radius: 0;
+}
+:root[data-skin='super'] ::selection {
+  background: var(--accent-weak);
+  color: var(--text);
+}
+
+/* ---------- Panels ---------- */
+:root[data-skin='super'] .panel {
+  padding: var(--s5) 0;
+  border-top: 1px solid var(--rule);
+}
+:root[data-skin='super'] .band + .panel {
+  padding-top: 0;
+  border-top: 0;
+}
+:root[data-skin='super'] .panel h2 {
+  margin-bottom: var(--s3);
+  font-size: 1.0625rem;
+  line-height: 1.25rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---------- Buttons: blue = act. Square, flat. ---------- */
+:root[data-skin='super'] .btn-primary,
+:root[data-skin='super'] .btn-secondary,
+:root[data-skin='super'] .btn-danger {
+  min-height: var(--target);
+  gap: var(--s3);
+}
+:root[data-skin='super'] .btn-primary {
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 0 var(--s4);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+:root[data-skin='super'] .btn-primary::after {
+  content: '';
+  flex: none;
+  width: 22px;
+  height: 22px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M2 11h17M12 4l7 7-7 7' fill='none' stroke='black' stroke-width='2.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M2 11h17M12 4l7 7-7 7' fill='none' stroke='black' stroke-width='2.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+:root[data-skin='super'] .btn-primary:hover:not(:disabled) {
+  filter: none;
+  background: color-mix(in srgb, var(--action) 88%, var(--text));
+}
+:root[data-skin='super'] .btn-secondary {
+  border: 2px solid var(--action);
+  color: var(--action);
+  font-weight: 600;
+}
+:root[data-skin='super'] .btn-secondary:hover:not(:disabled) {
+  border-color: var(--action);
+  background: var(--accent-weak);
+}
+:root[data-skin='super'] .btn-icon {
+  min-width: 44px;
+  min-height: 44px;
+  border-color: var(--rule-strong);
+  border-radius: 0;
+}
+:root[data-skin='super'] .btn-icon:hover:not(:disabled) {
+  border-color: var(--action);
+  color: var(--action);
+}
+@media (max-width: 719px) {
+  :root[data-skin='super'] .main .btn-primary {
+    width: 100%;
+  }
+}
+
+/* ---------- Today: the facts list ---------- */
+:root[data-skin='super'] .stats {
+  display: block;
+  margin: 0 0 var(--s4);
+  border-top: 1px solid var(--text);
+}
+:root[data-skin='super'] .stats div {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+  min-height: 56px;
+  padding: 8px 0;
+  border-top: 0;
+  border-bottom: 1px solid var(--rule);
+}
+:root[data-skin='super'] .stats dt {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1.3125rem;
+  font-weight: 600;
+}
+:root[data-skin='super'] .stats dd {
+  grid-column: 1;
+  grid-row: 1;
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  line-height: 2.25rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* A high-confidence error count gets a redline delta. */
+:root[data-skin='super'] .stats dd.is-error::after {
+  content: '';
+  display: inline-block;
+  margin-left: 8px;
+  border: 8px solid transparent;
+  border-top: 0;
+  border-bottom: 14px solid var(--mark);
+  vertical-align: 7px;
+}
+:root[data-skin='super'] .lesson-ref {
+  margin-bottom: var(--s2);
+  font-family: var(--font-display);
+  font-size: 1.4375rem;
+  line-height: 1.625rem;
+  font-weight: 700;
+}
+:root[data-skin='super'] .lesson-ref .mono {
+  font-family: inherit;
+  font-size: inherit;
+  color: var(--text-2);
+}
+:root[data-skin='super'] .kv div {
+  border-top: 1px solid var(--text);
+}
+:root[data-skin='super'] .kv dt {
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+/* ---------- Notices ---------- */
+:root[data-skin='super'] .notice {
+  border-left-width: 4px;
+  background: var(--surface-2);
+}
+:root[data-skin='super'] .notice--warning {
+  background: var(--warning-weak);
+}
+:root[data-skin='super'] .notice__label {
+  letter-spacing: 0.08em;
+}
+:root[data-skin='super'] .notice--note {
+  border-left-color: var(--action);
+}
+:root[data-skin='super'] .notice--note .notice__label {
+  color: var(--accent);
+}
+
+/* ---------- Glossary term ---------- */
+:root[data-skin='super'] .term__pop {
+  border: 1px solid var(--text);
+  border-top: 4px solid var(--action);
+}
+:root[data-skin='super'] .term__name {
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+:root[data-skin='super'] .term__btn[aria-expanded='true'] {
+  text-decoration-style: solid;
+}
+
+/* On phones a term near the right edge opened its popover past the screen edge.
+   Here the popover takes the screen column as its box: it opens below the term line, from the left edge of the column. */
+@media (max-width: 719px) {
+  :root[data-skin='super'] .screen {
+    position: relative;
+  }
+  :root[data-skin='super'] .term {
+    position: static;
+  }
+  :root[data-skin='super'] .term__pop {
+    left: 0;
+    top: auto;
+    width: min(360px, 100%);
+    margin-top: 6px;
+  }
+}
+
+/* ---------- Questions ---------- */
+:root[data-skin='super'] .question__kind {
+  color: var(--accent);
+}
+:root[data-skin='super'] .question__prompt {
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+}
+:root[data-skin='super'] .options,
+:root[data-skin='super'] .rubric {
+  border-bottom: 1px solid var(--rule);
+}
+:root[data-skin='super'] .rubric > legend {
+  margin-bottom: var(--s2);
+}
+:root[data-skin='super'] .option {
+  gap: 12px;
+  min-height: 56px;
+  margin: 0;
+  padding: 14px 10px;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  background: transparent;
+}
+:root[data-skin='super'] .option:hover {
+  background: var(--surface-2);
+}
+:root[data-skin='super'] .option.is-on {
+  background: var(--accent-weak);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+:root[data-skin='super'] .option.is-answer {
+  background: var(--success-weak);
+  box-shadow: inset 4px 0 0 var(--success);
+}
+:root[data-skin='super'] .option.is-wrong {
+  background: var(--mark-weak);
+  box-shadow: inset 0 0 0 2px var(--mark);
+}
+:root[data-skin='super'] .option__mark {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+}
+/* Square selectors, like the letter boxes of a drawing. */
+:root[data-skin='super'] .option input {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 1.5px solid var(--text);
+  border-radius: 0;
+  background: var(--surface);
+  cursor: inherit;
+}
+:root[data-skin='super'] .option input:checked {
+  border-color: var(--action);
+  background: var(--action);
+  box-shadow: inset 0 0 0 4px var(--surface);
+}
+:root[data-skin='super'] .option input:focus-visible {
+  outline: var(--focus);
+  outline-offset: 2px;
+}
+:root[data-skin='super'] .option input:disabled {
+  opacity: 1;
+}
+@media (forced-colors: active) {
+  :root[data-skin='super'] .option input {
+    appearance: auto;
+    -webkit-appearance: auto;
+  }
+}
+
+/* Segmented control (confidence, mode, font): label at the foot, blue top bar when selected. */
+:root[data-skin='super'] .segmented {
+  border: 1px solid var(--rule-strong);
+  background: var(--rule-strong);
+  gap: 1px;
+}
+:root[data-skin='super'] .segmented__item {
+  align-items: flex-end;
+  justify-content: flex-start;
+  min-height: 52px;
+  padding: 0 8px 8px;
+  font-size: 0.9375rem;
+  line-height: 1.0625rem;
+  font-weight: 600;
+  text-align: left;
+}
+:root[data-skin='super'] .segmented__item + .segmented__item {
+  border-left: 0;
+}
+:root[data-skin='super'] .segmented__item:hover {
+  background: var(--surface-2);
+}
+:root[data-skin='super'] .segmented__item.is-on {
+  background: var(--accent-weak);
+  color: var(--accent);
+  box-shadow:
+    inset 0 5px 0 var(--accent),
+    inset 0 0 0 2px var(--accent);
+}
+:root[data-skin='super'] .confidence > legend,
+:root[data-skin='super'] .segmented-field > legend,
+:root[data-skin='super'] .theme-picker > legend {
+  margin-bottom: var(--s2);
+}
+:root[data-skin='super'] .checkrow {
+  align-items: stretch;
+}
+
+/* Inputs */
+:root[data-skin='super'] .field input[type='text'],
+:root[data-skin='super'] .field input[type='search'],
+:root[data-skin='super'] .field input[type='number'],
+:root[data-skin='super'] .field textarea,
+:root[data-skin='super'] .field select,
+:root[data-skin='super'] .match select {
+  border: 1px solid var(--rule-strong);
+  border-bottom: 2px solid var(--text);
+  border-radius: 0;
+  background: var(--surface);
+}
+:root[data-skin='super'] .field input:focus-visible,
+:root[data-skin='super'] .field textarea:focus-visible,
+:root[data-skin='super'] .field select:focus-visible,
+:root[data-skin='super'] .match select:focus-visible {
+  outline: var(--focus);
+  outline-offset: 0;
+}
+
+/* Order and match */
+:root[data-skin='super'] .order__item {
+  margin-bottom: 6px;
+  border-color: var(--rule-strong);
+}
+:root[data-skin='super'] .order__n {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+:root[data-skin='super'] .order__item.is-ok {
+  border-color: var(--success);
+  box-shadow: inset 4px 0 0 var(--success);
+}
+:root[data-skin='super'] .order__item.is-bad {
+  border-color: var(--mark);
+  background: var(--mark-weak);
+  box-shadow: inset 4px 0 0 var(--mark);
+}
+:root[data-skin='super'] .order__mark {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+:root[data-skin='super'] .match__row.is-bad select {
+  border-color: var(--mark);
+  border-bottom-color: var(--mark);
+}
+:root[data-skin='super'] .match__row.is-ok select {
+  border-color: var(--success);
+  border-bottom-color: var(--success);
+}
+
+/* ---------- Answer feedback: the verdict first, as a solid strip ---------- */
+:root[data-skin='super'] .feedback {
+  margin: var(--s4) 0;
+  padding: 0 var(--s4) var(--s4);
+  border: 1px solid var(--text);
+  background: var(--surface);
+}
+:root[data-skin='super'] .feedback .status {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  margin: 0 calc(-1 * var(--s4)) var(--s3);
+  padding: 8px var(--s4);
+  color: var(--bg);
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  line-height: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+:root[data-skin='super'] .feedback--ok .status {
+  background: var(--success);
+}
+:root[data-skin='super'] .feedback--bad .status {
+  background: var(--mark);
+}
+:root[data-skin='super'] .status {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+}
+:root[data-skin='super'] .feedback__flag {
+  margin: 0 0 var(--s3);
+  padding: var(--s2) var(--s3);
+  border-left: 4px solid var(--mark);
+  background: var(--mark-weak);
+}
+:root[data-skin='super'] .feedback .titleblock {
+  margin-bottom: var(--s3);
+}
+/* The correction: the answer key, in green. */
+:root[data-skin='super'] .solution {
+  margin: var(--s3) 0;
+  padding: var(--s3);
+  border-left: 4px solid var(--success);
+  background: var(--success-weak);
+}
+:root[data-skin='super'] .solution .label {
+  color: var(--success);
+}
+:root[data-skin='super'] .solution .defect--decoy .label {
+  color: var(--text-2);
+}
+:root[data-skin='super'] .defect + .defect {
+  border-top-color: color-mix(in srgb, var(--success) 35%, transparent);
+}
+/* Per-option feedback list */
+:root[data-skin='super'] .optfb {
+  border-top: 2px solid var(--text);
+}
+:root[data-skin='super'] .optfb__item:first-child {
+  border-top: 0;
+}
+:root[data-skin='super'] .optfb__mark {
+  width: 24px;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+}
+:root[data-skin='super'] .feedback .btn-primary {
+  margin-top: var(--s2);
+}
+
+/* ---------- Lesson ---------- */
+:root[data-skin='super'] .rail {
+  margin-bottom: var(--s5);
+  border-top: 0;
+  border-bottom: 1px solid var(--text);
+}
+:root[data-skin='super'] .rail button {
+  min-height: 48px;
+  padding: 0 10px;
+  border-bottom-width: 4px;
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+:root[data-skin='super'] .rail .is-seen button {
+  color: var(--text);
+}
+:root[data-skin='super'] .rail .is-current button {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 700;
+}
+:root[data-skin='super'] .rail__n {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+:root[data-skin='super'] .part__title {
+  margin-bottom: var(--s3);
+  font-size: 1.5rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+}
+:root[data-skin='super'] .part h3 {
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+}
+/* Back + Continue: two equal blocks. On phones they stay at the foot of the screen. */
+:root[data-skin='super'] .part__nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-top: var(--s6);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--rule);
+}
+:root[data-skin='super'] .part__nav > * {
+  width: 100%;
+}
+@media (max-width: 719px) {
+  :root[data-skin='super'] .lesson > .part__nav {
+    position: sticky;
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+    z-index: 4;
+    margin: var(--s6) calc(-1 * var(--gutter)) 0;
+    padding: 10px var(--gutter);
+    background: var(--surface-2);
+    border-top: 1px solid var(--rule-strong);
+  }
+}
+:root[data-skin='super'] .ask {
+  border-left-width: 4px;
+  background: var(--accent-weak);
+}
+:root[data-skin='super'] .ask__q .label {
+  color: var(--accent);
+}
+:root[data-skin='super'] .worked__step--faded {
+  border-color: var(--rule-strong);
+}
+:root[data-skin='super'] .worked__result {
+  border-left-width: 4px;
+  background: var(--surface-2);
+}
+:root[data-skin='super'] .failure {
+  border-top-color: var(--text);
+}
+:root[data-skin='super'] .checklist li::before {
+  top: 5px;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--text);
+}
+
+/* Tables: a drawing schedule. */
+:root[data-skin='super'] th {
+  background: var(--surface-2);
+  border-bottom: 2px solid var(--text);
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:root[data-skin='super'] .table-scroll table {
+  border-top: 1px solid var(--text);
+}
+
+/* ---------- Diagrams ---------- */
+:root[data-skin='super'] .diagram,
+:root[data-skin='super'] .artifact,
+:root[data-skin='super'] .metric,
+:root[data-skin='super'] .trace {
+  border: 1px solid var(--rule-strong);
+}
+:root[data-skin='super'] .diagram__bar,
+:root[data-skin='super'] .artifact__bar,
+:root[data-skin='super'] .metric__head {
+  min-height: 48px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+:root[data-skin='super'] .diagram__title,
+:root[data-skin='super'] .artifact__title,
+:root[data-skin='super'] .metric__title {
+  font-family: var(--font-label);
+  font-size: 0.875rem;
+  line-height: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:root[data-skin='super'] .diagram__steps {
+  border-top-color: var(--rule-strong);
+}
+:root[data-skin='super'] .diagram__count {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+:root[data-skin='super'] .diagram__figcaption {
+  border-top-color: var(--rule-strong);
+}
+:root[data-skin='super'] .dg-label {
+  font-family: var(--font-body);
+  font-weight: 700;
+}
+:root[data-skin='super'] .dg-active .dg-label {
+  fill: var(--dg-active);
+}
+:root[data-skin='super'] .dg-active.dg-edge-text .dg-edge-label {
+  fill: var(--dg-active);
+}
+:root[data-skin='super'] .dg-failed .dg-label,
+:root[data-skin='super'] .dg-failed.dg-edge-text .dg-edge-label {
+  fill: var(--dg-fail);
+}
+:root[data-skin='super'] .dg-failed .dg-shape,
+:root[data-skin='super'] .dg-failed .dg-shape rect,
+:root[data-skin='super'] .dg-failed .dg-shape path,
+:root[data-skin='super'] .dg-failed .dg-shape polygon {
+  stroke-width: 2;
+}
+
+/* ---------- Artifact (agent output): numbered lines that wrap ---------- */
+:root[data-skin='super'] .artifact__lang {
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:root[data-skin='super'] .artifact__scroll {
+  overflow-x: visible;
+}
+:root[data-skin='super'] .artifact__lines {
+  min-width: 0;
+  padding: 6px 0;
+}
+:root[data-skin='super'] .artifact__static,
+:root[data-skin='super'] .artifact__pick {
+  display: grid;
+  grid-template-columns: 4.5ch minmax(0, 1fr);
+  align-items: start;
+  padding: 0 var(--s3) 0 0;
+  border-left: 3px solid transparent;
+}
+:root[data-skin='super'] .artifact__lines--pick .artifact__pick {
+  min-height: 44px;
+  align-items: start;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  border-top: 1px solid var(--rule);
+}
+:root[data-skin='super'] .artifact__lines--pick li:first-child .artifact__pick {
+  border-top: 0;
+}
+:root[data-skin='super'] .artifact__no {
+  width: auto;
+  padding-right: 8px;
+  margin-right: 8px;
+  border-right: 1px solid var(--rule);
+  font-variant-numeric: tabular-nums;
+}
+:root[data-skin='super'] .artifact__code {
+  min-width: 0;
+  padding-left: 2ch;
+  text-indent: -2ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+:root[data-skin='super'] .artifact__tag {
+  grid-column: 2;
+  margin: 4px 0 0;
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:root[data-skin='super'] .artifact__line.is-selected .artifact__pick,
+:root[data-skin='super'] .artifact__line.is-selected .artifact__static {
+  background: var(--accent-weak);
+  border-left-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+:root[data-skin='super'] .artifact__pick:focus-visible {
+  outline-offset: -3px;
+}
+:root[data-skin='super'] .approve {
+  border: 1px solid var(--rule-strong);
+}
+
+/* ---------- Telemetry ---------- */
+:root[data-skin='super'] .metric__unit {
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:root[data-skin='super'] .metric__line--0 {
+  stroke: var(--dg-ink);
+  stroke-width: 2;
+}
+:root[data-skin='super'] .metric__line--1 {
+  stroke: var(--l2);
+  stroke-width: 2;
+}
+:root[data-skin='super'] .metric__line--2 {
+  stroke: var(--text-2);
+}
+:root[data-skin='super'] .metric__key::before {
+  border-top: 3px solid var(--dg-ink);
+}
+:root[data-skin='super'] .metric__key--1::before {
+  border-top-color: var(--l2);
+}
+:root[data-skin='super'] .metric__key--2::before {
+  border-top: 3px dashed var(--text-2);
+}
+:root[data-skin='super'] .trace__track {
+  background: var(--surface-2);
+}
+:root[data-skin='super'] .trace__bar {
+  background: var(--dg-ink);
+}
+:root[data-skin='super'] .trace__row--error .trace__bar {
+  background: var(--error);
+}
+
+/* ---------- Course map: a route drawing ----------
+   Each level is a line: a rail in the level color, a square level chip, a station per module,
+   and an interchange (the level exam) at the end. Rail centre: 24 px from the left. */
+:root[data-skin='super'] .course-map {
+  counter-reset: super-level;
+  margin-top: var(--s4);
+}
+:root[data-skin='super'] .level {
+  --line-ink: var(--l-ink);
+  counter-increment: super-level;
+  position: relative;
+  margin: 0;
+  padding: 0 0 var(--s4) 52px;
+}
+:root[data-skin='super'] .level[data-level='4'] {
+  --line-ink: var(--l4-ink);
+}
+:root[data-skin='super'] .level::before {
+  content: '';
+  position: absolute;
+  left: 20px;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  background: var(--line);
+}
+:root[data-skin='super'] .level:first-child::before {
+  top: 16px;
+}
+:root[data-skin='super'] .level:last-child::before {
+  bottom: 28px;
+}
+:root[data-skin='super'] .level.is-locked::before {
+  background: var(--bg);
+  border: solid var(--line);
+  border-width: 0 2px;
+}
+:root[data-skin='super'] .level__head {
+  position: relative;
+  display: block;
+  min-height: 48px;
+  padding: 8px 0 var(--s2);
+  border-bottom: 0;
+}
+:root[data-skin='super'] .level__head::before {
+  content: counter(super-level) / '';
+  position: absolute;
+  left: -44px;
+  top: 8px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: var(--line);
+  color: var(--line-ink);
+  font: 700 1.25rem/1 var(--font-display);
+}
+:root[data-skin='super'] .level.is-locked .level__head::before {
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: inset 0 0 0 3px var(--line);
+}
+:root[data-skin='super'] .level__head h2 {
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+}
+:root[data-skin='super'] .level.is-current .level__head h2 {
+  font-size: 1.5rem;
+  line-height: 1.75rem;
+}
+:root[data-skin='super'] .level__head .meta {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-2);
+}
+/* Stations */
+:root[data-skin='super'] .station {
+  position: relative;
+}
+:root[data-skin='super'] .station::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: -38px;
+  top: 14px;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 5px solid var(--line);
+}
+:root[data-skin='super'] .station.is-done::before {
+  background: var(--line);
+  border: 4px solid var(--bg);
+  box-shadow: 0 0 0 2px var(--line);
+}
+:root[data-skin='super'] .station.is-current::before {
+  left: -42px;
+  top: 10px;
+  width: 28px;
+  height: 28px;
+  border: 6px solid var(--mark);
+}
+:root[data-skin='super'] .station.is-locked::before {
+  left: -35px;
+  top: 17px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--line);
+}
+:root[data-skin='super'] .module {
+  border-bottom: 1px solid var(--rule);
+}
+:root[data-skin='super'] .module > summary {
+  grid-template-columns: 3.5ch minmax(0, 1fr) auto;
+  gap: 10px;
+}
+:root[data-skin='super'] .module__id {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-2);
+}
+:root[data-skin='super'] .station.is-current .module__title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+}
+:root[data-skin='super'] .module__status {
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+:root[data-skin='super'] .station.is-done .module__status {
+  color: var(--success);
+}
+:root[data-skin='super'] .station.is-current .module__status {
+  color: var(--mark);
+}
+:root[data-skin='super'] .module__outcome {
+  color: var(--text-2);
+}
+:root[data-skin='super'] .lesson-row {
+  grid-template-columns: 4.5ch minmax(0, 1fr) auto;
+  gap: 10px;
+}
+:root[data-skin='super'] .lesson-row__id {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--text-2);
+}
+:root[data-skin='super'] .lesson-row__body a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+:root[data-skin='super'] .lesson-row__mark {
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Interchange = the level exam. */
+:root[data-skin='super'] .level__exam {
+  position: relative;
+  min-height: 56px;
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--rule);
+}
+:root[data-skin='super'] .level__exam::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: -43px;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 30px;
+  height: 34px;
+  margin-top: -17px;
+  background: var(--bg);
+  border: 3px dashed var(--rule-strong);
+  color: var(--success);
+  font: 700 1rem/1 var(--font-display);
+}
+:root[data-skin='super'] .level__exam.is-passed::before {
+  content: '✓' / '';
+  border: 3px solid var(--success);
+}
+:root[data-skin='super'] .level__exam.is-open::before {
+  border: 3px solid var(--action);
+}
+:root[data-skin='super'] .level__exam strong {
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+/* ---------- Glossary ---------- */
+:root[data-skin='super'] .glossary > div {
+  border-top-color: var(--rule);
+}
+:root[data-skin='super'] .glossary > div:first-child {
+  border-top: 1px solid var(--text);
+}
+:root[data-skin='super'] .glossary dt {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+}
+:root[data-skin='super'] .vendors {
+  color: var(--text-2);
+}
+
+/* ---------- Settings: appearance ---------- */
+:root[data-skin='super'] .theme-cards {
+  gap: 10px;
+}
+:root[data-skin='super'] .font-sample {
+  border-left-width: 4px;
+  background: var(--surface-2);
+}
+
+/* ---------- Update bar: a blue strip above the tab bar ---------- */
+:root[data-skin='super'] .updatebar {
+  --focus: 3px solid var(--band-ink);
+  background: var(--band-bg);
+  color: var(--band-ink);
+  border-top: 0;
+}
+:root[data-skin='super'] .updatebar .btn-primary {
+  min-height: var(--target);
+  background: var(--band-ink);
+  color: var(--band-bg);
+}
+:root[data-skin='super'] .updatebar .btn-secondary {
+  border-color: var(--band-ink);
+  color: var(--band-ink);
+}
+:root[data-skin='super'] .updatebar .btn-secondary:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.12);
+}
+
+/* ---------- App tour ---------- */
+:root[data-skin='super'] .tour__spot {
+  border: 3px solid var(--action);
+  border-radius: 0;
+}
+:root[data-skin='super'] .tour__card {
+  border: 1px solid var(--text);
+  border-top: 8px solid var(--band-bg);
+  border-radius: 0;
+}
+:root[data-skin='super'] .tour__card h2 {
+  font-size: 1.375rem;
+  line-height: 1.625rem;
+  font-weight: 700;
+}
+:root[data-skin='super'] .tour__progress span {
+  height: 4px;
+}
+:root[data-skin='super'] .tour__progress span.is-on {
+  background: var(--action);
+}
+
+/* ---------- Theme card of this skin (in every skin): a strip of the blue band on top ---------- */
+.theme-card[data-skin='super'] {
+  border-top-width: 10px;
+}
+.theme-card.theme-card[data-skin='super'] {
+  border-top-color: var(--band-bg);
+}
+.theme-card[data-skin='super'] .theme-card__name {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
